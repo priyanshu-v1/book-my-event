@@ -1,0 +1,27 @@
+{
+  "name": "book-my-event",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thin root task runner for the backend/ and frontend/ packages — deliberately not an npm workspace root, so both apps stay independently installable and deployable (see project-context.md decision 7)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "migrate": "npm --prefix backend run migrate",
+    "migrate:test": "npm --prefix backend run migrate:test",
+    "seed": "npm --prefix backend run seed",
+    "dev": "concurrently --names api,web --prefix-colors blue,green \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "test": "npm --prefix backend run test && npm --prefix frontend run test",
+    "test:coverage": "npm --prefix backend run test:coverage && npm --prefix frontend run test:coverage",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.4.2"
+  }
+}

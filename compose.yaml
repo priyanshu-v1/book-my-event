@@ -1,0 +1,34 @@
+# Local development database for Book My Event.
+#
+#   npm run db:up    start it (detached)
+#   npm run db:down  stop it (the data volume is kept)
+#
+# PostgreSQL 16 is the only service: the API and the SPA run on the host through
+# `npm run dev`, and both the development and the test database live in this one
+# container so tests can never reach development data by accident.
+name: book-my-event
+
+services:
+  db:
+    image: postgres:16
+    container_name: book-my-event-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      # The development database. `book_my_event_test` is created by the init
+      # script below, which only runs the first time the volume is created.
+      POSTGRES_DB: book_my_event
+    ports:
+      - '5432:5432'
+    volumes:
+      - book-my-event-db:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d book_my_event']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  book-my-event-db:

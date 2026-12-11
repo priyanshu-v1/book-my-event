@@ -1,0 +1,13 @@
+# Prettier formats source code, never documentation or generated output.
+node_modules/
+dist/
+build/
+coverage/
+package-lock.json
+
+# Hand-maintained and agreed artefacts: specifications are reviewed by the
+# developer, and prompts/ holds raw, unedited conversation exports.
+*.md
+prompts/
+specs/
+docs/

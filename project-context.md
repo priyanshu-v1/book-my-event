@@ -21,19 +21,29 @@ events and seats. Nothing beyond the assessment is in scope.
 
 Tooling: VS Code, Cline (OpenRouter, DeepSeek V4.1 Flash), codebase-memory-mcp for code navigation.
 
-## Repository layout (monorepo, npm workspaces)
+## Repository layout (monorepo: two independent packages + a thin root task runner)
 
 ```
 book-my-event/
 ├── specs/               feature specifications (read before building a feature)
 ├── prompts/             raw, unedited AI conversation history
 ├── docs/                screenshots/ and test-report.md
+├── scripts/             local infrastructure (PostgreSQL first-boot script)
 ├── tasks.md             task tracker
 ├── project-context.md   this file
+├── package.json         thin root task runner, not a workspace root (decision 7)
+├── compose.yaml         local PostgreSQL 16 container
 ├── .env.example         master environment reference
 ├── backend/             Express + TypeScript API
 └── frontend/            React SPA
 ```
+
+`backend/` and `frontend/` are each a self-contained npm project — own `package.json`, own
+`package-lock.json`, own `node_modules` — so either one can be installed, built, deployed and hosted
+on its own. The root `package.json` only orchestrates them, delegating with
+`npm --prefix backend|frontend` (and `concurrently` for `npm run dev`); `workspaces` is deliberately
+absent so npm never hoists dependencies to the root or keeps the lockfile away from the app that is
+being deployed.
 
 Backend is module-per-feature: `src/modules/<feature>/{routes,controller,service,repository,schema}.ts`
 with `auth`, `events` and `bookings` as the only features. `src/app.ts` builds the Express app and
@@ -43,8 +53,8 @@ with `auth`, `events` and `bookings` as the only features. `src/app.ts` builds t
 Frontend groups by role: `src/api/`, `src/context/`, `src/hooks/`, `src/components/`, `src/pages/`,
 `src/lib/`, `src/types/`.
 
-Deliberately absent: memory bank, shared-types package, DI container, microservices, pattern
-layering for its own sake.
+Deliberately absent: memory bank, shared-types package, DI container, microservices, npm workspaces
+(see decision 7), pattern layering for its own sake.
 
 ## Key architectural decisions
 
@@ -63,6 +73,11 @@ layering for its own sake.
    (see `specs/00-system-overview.md`).
 6. **Admin is never hardcoded.** The seed script reads `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the
    environment; every other account registers normally.
+7. **The monorepo is not an npm workspace root.** `backend/` and `frontend/` are independent npm
+   projects with their own lockfile and `node_modules`, because the two are hosted separately. A root
+   `package.json` exists only as a task runner that delegates with `npm --prefix backend|frontend`;
+   `workspaces` is deliberately absent so npm never hoists a dependency out of the app being
+   deployed, and `npm ci` inside either app finds its own lockfile.
 
 ## Development conventions
 
@@ -105,7 +120,10 @@ and this list.
 
 ## Commands
 
-Planned; confirmed in Phase 0.
+Confirmed in Phase 0. Every command runs from the repository root and delegates to the app that owns
+it with `npm --prefix backend|frontend`; the same scripts can be run directly inside an app when
+working on that app alone. Each app is installed separately (`npm --prefix backend install`,
+`npm --prefix frontend install`).
 
 | Command | Purpose |
 | --- | --- |
