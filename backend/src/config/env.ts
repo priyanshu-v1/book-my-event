@@ -1,0 +1,155 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { config as loadDotenv } from 'dotenv';
+import { z } from 'zod';
+
+/**
+ * Environment configuration for the API.
+ *
+ * The environment is read and validated in one place, so a misconfigured process fails
+ * immediately with every problem listed at once rather than failing later, at the first use
+ * of a variable. Nothing else in the codebase reads `process.env` directly.
+ */
+
+// `backend/.env` sits two levels above this file in both layouts — `src/config/env.ts` while
+// developing and `dist/config/env.js` once built — so the path never depends on the working
+// directory the process was started from. Existing variables win and a missing file is fine,
+// which is what a hosted deployment that injects its own environment expects.
+loadDotenv({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../.env'), quiet: true });
+
+const nodeEnvSchema = z.enum(['development', 'test', 'production']);
+const portSchema = z.coerce.number().int().min(1).max(65535);
+
+const envSchema = z.object({
+  NODE_ENV: nodeEnvSchema.default('development'),
+  PORT: portSchema.default(4000),
+  DATABASE_URL: z.string().optional(),
+  TEST_DATABASE_URL: z.string().optional(),
+});
+
+export type NodeEnv = z.infer<typeof nodeEnvSchema>;
+
+export interface EnvIssue {
+  readonly path: string;
+  readonly message: string;
+}
+
+export interface Env {
+  readonly nodeEnv: NodeEnv;
+  readonly port: number;
+  readonly databaseUrl: string;
+}
+
+export class EnvValidationError extends Error {
+  readonly issues: readonly EnvIssue[];
+
+  constructor(issues: readonly EnvIssue[]) {
+    super(
+      [
+        'Invalid environment configuration:',
+        ...issues.map((issue) => `  - ${issue.path}: ${issue.message}`),
+      ].join('\n'),
+    );
+
+    this.name = 'EnvValidationError';
+    this.issues = issues;
+  }
+}
+
+/** The variable that holds the database URL: the test database in tests, the real one otherwise. */
+function databaseUrlField(nodeEnv: NodeEnv): 'DATABASE_URL' | 'TEST_DATABASE_URL' {
+  return nodeEnv === 'test' ? 'TEST_DATABASE_URL' : 'DATABASE_URL';
+}
+
+function isNodeEnv(value: string | undefined): value is NodeEnv {
+  return nodeEnvSchema.safeParse(value).success;
+}
+
+function isPostgresUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol.startsWith('postgres');
+  } catch {
+    return false;
+  }
+}
+
+type DatabaseUrlResolution = { readonly databaseUrl: string } | { readonly issue: EnvIssue };
+
+/** The connection string `nodeEnv` runs against, or the issue that blocks startup. */
+function resolveDatabaseUrl(nodeEnv: NodeEnv, source: NodeJS.ProcessEnv): DatabaseUrlResolution {
+  const field = databaseUrlField(nodeEnv);
+  const value = source[field];
+
+  if (!value) {
+    return { issue: { path: field, message: `${field} is required when NODE_ENV is ${nodeEnv}` } };
+  }
+
+  if (!isPostgresUrl(value)) {
+    return { issue: { path: field, message: `${field} must be a PostgreSQL connection string` } };
+  }
+
+  return { databaseUrl: value };
+}
+
+/**
+ * The database URL issues an environment that is already invalid still has to report.
+ *
+ * An unusable NODE_ENV contributes none: the schema reports it on its own, and without it there
+ * is no way to tell which of the two URLs the process would have run against.
+ */
+function databaseUrlIssues(source: NodeJS.ProcessEnv): EnvIssue[] {
+  const nodeEnv = source.NODE_ENV;
+
+  if (!isNodeEnv(nodeEnv)) {
+    return [];
+  }
+
+  const resolved = resolveDatabaseUrl(nodeEnv, source);
+
+  return 'issue' in resolved ? [resolved.issue] : [];
+}
+
+/**
+ * Validates an environment object and resolves the configuration the API runs with.
+ *
+ * Takes the environment as an argument instead of reading `process.env` so that the
+ * `NODE_ENV`-dependent database switch is testable without mutating the real environment.
+ *
+ * @throws {EnvValidationError} when a variable is missing or invalid.
+ */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = envSchema.safeParse(source);
+
+  if (!parsed.success) {
+    // The database URL is resolved even here, so one run reports everything that must be fixed.
+    const issues: EnvIssue[] = parsed.error.issues.map((issue) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
+    }));
+
+    throw new EnvValidationError([...issues, ...databaseUrlIssues(source)]);
+  }
+
+  const { NODE_ENV: nodeEnv, PORT: port } = parsed.data;
+  const resolved = resolveDatabaseUrl(nodeEnv, source);
+
+  if ('issue' in resolved) {
+    throw new EnvValidationError([resolved.issue]);
+  }
+
+  return { nodeEnv, port, databaseUrl: resolved.databaseUrl };
+}
+
+let cached: Env | undefined;
+
+/**
+ * The validated environment, read once per process.
+ *
+ * @throws {EnvValidationError} on the first call when the environment is invalid.
+ */
+export function getEnv(): Env {
+  cached ??= loadEnv();
+
+  return cached;
+}

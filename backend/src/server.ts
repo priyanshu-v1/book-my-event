@@ -1,8 +1,9 @@
 import { createApp } from './app.js';
+import { getEnv } from './config/env.js';
 
-// Read straight from the environment for now; `src/config/env.ts` takes over
-// this lookup (zod-validated, `TEST_DATABASE_URL` aware) in the next task.
-const port = Number(process.env.PORT ?? 4000);
+// Reading the validated environment first means a misconfigured process stops here, with every
+// problem listed, instead of failing at the first use of a variable.
+const { port } = getEnv();
 
 createApp().listen(port, () => {
   console.log(`Book My Event API listening on http://localhost:${port}`);
