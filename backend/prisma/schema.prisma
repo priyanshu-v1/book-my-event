@@ -1,0 +1,24 @@
+// Book My Event — database schema.
+//
+// The connection URL is not set here: Prisma 7 keeps connection details in `prisma.config.ts`, so
+// this file only declares the provider and what to generate.
+//
+// Models, enums and the database-level constraints (unique event code and email, the seat and price
+// CHECKs, foreign keys) are added by the data model task, which is why the schema is still empty.
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+
+  // The generated TypeScript lands inside `src` so it is type-checked and compiled with the rest of
+  // the API instead of being hidden in `node_modules`; ESLint ignores `src/generated`.
+  // The `.js` import extensions keep the generated code working both when `tsx` runs the sources in
+  // development and in the compiled `dist` build, which are the two ways this API runs.
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}

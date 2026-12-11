@@ -124,7 +124,7 @@ The user runs commands. Cline does not.
 - Never combine multiple TDD stages into one commit.
 - Never proceed to the next stage until the user approves.
 - If a stage requires no meaningful changes, explain why rather than creating an artificial commit.
-- Every AI-assisted commit ends with (note the two blank lines before the trailer): `Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>`
+- Every AI-assisted commit ends with (note the two blank lines before the trailer): `Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>`
 
 ### Commit message template
 
@@ -157,7 +157,7 @@ defaults, and reporting every invalid variable in one error for
 src/config/env.ts.
 
 
-Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 ```
 
 **Green — `feat:`**
@@ -172,7 +172,7 @@ variable in one error. server.ts now takes its port from the
 validated configuration.
 
 
-Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 ```
 
 **Refactor — `refactor:`**
@@ -185,7 +185,7 @@ environment schema: the URL rules live in one place, and nothing can
 read a raw URL and bypass the test database switch.
 
 
-Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 ```
 
 **Documentation — `docs:`**
@@ -198,7 +198,7 @@ Mark the env config task done in tasks.md and log the decisions
 database URL) plus the AI usage for the session.
 
 
-Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 ```
 
 ## Prefer Skills Over External Research

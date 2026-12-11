@@ -1,0 +1,41 @@
+# Book My Event API — ignore rules for this package.
+#
+# `backend/` and `frontend/` are independent npm projects (see project-context.md decision 7), so
+# this file keeps everything the API produces out of version control even when the app is worked on
+# or deployed on its own. The root `.gitignore` still covers the repository as a whole; the overlap is
+# deliberate.
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Generated Prisma client — recreate with `npm run generate` after installing
+src/generated/
+
+# Environment files — never commit real secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test output & coverage
+coverage/
+.vitest/
+
+# Tooling caches
+.cache/
+.eslintcache
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
