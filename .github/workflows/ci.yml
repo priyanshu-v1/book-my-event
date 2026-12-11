@@ -12,6 +12,31 @@ jobs:
     name: Backend Tests
     runs-on: ubuntu-latest
 
+    # The API suite runs against a real PostgreSQL database, exactly as it does locally: one
+    # throwaway container, and only the test database, so CI can never touch development data.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: book_my_event_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # NODE_ENV drives the database switch in src/config/env.ts, so the suite runs against
+    # TEST_DATABASE_URL. Both URLs are set because loading prisma.config.ts validates the
+    # environment for every Prisma command, including `generate`, which needs no connection.
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/book_my_event?schema=public
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/book_my_event_test?schema=public
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -26,11 +51,24 @@ jobs:
       - name: Install backend dependencies
         run: npm --prefix backend ci
 
+      # The generated client is not committed, so a fresh checkout has to build it before anything
+      # can type-check, build or test the API.
+      - name: Generate Prisma client
+        run: npm --prefix backend run generate
+
+      # A no-op while the schema is still empty; from the data model task on it brings the test
+      # database up to date before the suite runs.
+      - name: Apply migrations to the test database
+        run: npm run migrate:test
+
       - name: Run backend tests
         run: npm --prefix backend test
 
       - name: Typecheck
         run: npm --prefix backend run typecheck
+
+      - name: Lint
+        run: npm --prefix backend run lint
 
       - name: Build
         run: npm --prefix backend run build
