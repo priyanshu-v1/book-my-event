@@ -29,6 +29,7 @@ book-my-event/
 ├── prompts/             raw, unedited AI conversation history
 ├── docs/                screenshots/ and test-report.md
 ├── scripts/             local infrastructure (PostgreSQL first-boot script)
+├── .github/workflows/   backend CI (PostgreSQL service, Prisma generate, migrate, tests, lint, build)
 ├── tasks.md             task tracker
 ├── project-context.md   this file
 ├── package.json         thin root task runner, not a workspace root (decision 7)
@@ -47,8 +48,11 @@ being deployed.
 
 Backend is module-per-feature: `src/modules/<feature>/{routes,controller,service,repository,schema}.ts`
 with `auth`, `events` and `bookings` as the only features. `src/app.ts` builds the Express app and
-`src/server.ts` only listens, so Supertest tests need no port. Prisma files live in
-`backend/prisma/` (`schema.prisma`, `migrations/`, `seed.ts`).
+`src/server.ts` only listens, so Supertest tests need no port. Prisma is configured by
+`prisma.config.ts`, which takes the connection URL from the validated environment; the schema,
+migrations and seed script live in `backend/prisma/`, `src/database/prisma.ts` holds the client
+singleton (`@prisma/adapter-pg`), and the generated client under `src/generated/` is the only
+generated code in the tree — not committed, rebuilt with `npm run generate`.
 
 Frontend groups by role: `src/api/`, `src/context/`, `src/hooks/`, `src/components/`, `src/pages/`,
 `src/lib/`, `src/types/`.
@@ -147,5 +151,9 @@ working on that app alone. Each app is installed separately (`npm --prefix backe
 
 ## Current state
 
-Planning is complete; the planning documentation is committed and no application code exists yet.
-Phase 0 (project setup) is next.
+Phase 0 (project setup) is in progress. In place: the PostgreSQL Compose service, the root task
+runner, the backend scaffold, the validated environment module, and the Prisma wiring — CLI config,
+schema with the client generator, the singleton, and migrations run against the development and test
+databases — plus a CI workflow that runs the backend suite against a PostgreSQL service. Next in
+Phase 0: the Vitest + Supertest harness, the response envelope with its central error handler, and the
+frontend scaffold.

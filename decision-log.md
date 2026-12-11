@@ -44,3 +44,32 @@ import the module without a complete environment; the source parameter keeps the
 without mutating `process.env`, while `getEnv()` still stops a misconfigured process at boot with
 every problem listed at once. dotenv lives here rather than in each entry point because Prisma 7
 loads `.env` manually.
+
+## 2026-12-11 — The Prisma CLI borrows the validated environment
+
+**Decision:** `backend/prisma.config.ts` supplies `datasource.url` from `getEnv().databaseUrl`,
+deliberately not from `env('DATABASE_URL')`. `backend/package.json` gains `generate`, `migrate` and
+`migrate:test` (`NODE_ENV=test prisma migrate deploy`) for the root task runner to delegate to; the
+seed script and `migrations.seed` wait for the data model task, which owns the models and the first
+migration.
+
+**Reason:** Prisma 7 moved the connection URL out of `schema.prisma` into a config file the CLI loads
+for every command. Reading it through `getEnv()` keeps one definition of what `NODE_ENV` means —
+`env()` cannot express the switch and would let a command read a raw URL past `TEST_DATABASE_URL` —
+and keeps `src/config/env.ts` the only reader of the environment, so a misconfigured environment
+fails a migration with the same single error the API reports at boot.
+
+## 2026-12-11 — The generated Prisma client is not committed
+
+**Decision:** the `prisma-client` generator writes to `backend/src/generated/prisma` with `runtime`
+`nodejs`, `moduleFormat` `esm` and `importFileExtension` `js`. That directory is ignored by a new
+package-level `backend/.gitignore`, the client singleton lives in `backend/src/database/prisma.ts`
+using the mandatory `@prisma/adapter-pg`, and `npm run generate` is therefore a setup step after
+installing — in CI too, before tests, type-check and build.
+
+**Reason:** pinning the import extension gives one generated client that works both under `tsx` in
+development and in the compiled `dist` build, and an app-level ignore file matches the decision that
+`backend/` and `frontend/` are self-contained projects. Committing the generated TypeScript would
+have spared that step, but it puts generated code in every diff and lets the client drift from
+`schema.prisma`. The cost is accepted knowingly: generation validates the environment, so it needs a
+syntactically valid database URL present even though it connects to nothing.

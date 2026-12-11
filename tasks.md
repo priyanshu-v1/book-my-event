@@ -31,10 +31,11 @@ architecture decisions live in `project-context.md`.
 
 - [x] `git init` on `main`, first commit (repository must be fresh, created after the assessment)
 - [x] Thin root task-runner `package.json` + orchestration scripts (no npm workspaces — `npm --prefix backend|frontend`, see project-context decision 7)
-- [x] `compose.yaml`: PostgreSQL 16 service, init script creating `book_my_event` and `book_my_event_test` (runtime check pending `npm run db:up`)
+- [x] `compose.yaml`: PostgreSQL 16 service, init script creating `book_my_event` and `book_my_event_test` (verified with `npm run db:up`)
 - [x] Backend scaffold: Express + TypeScript, `tsconfig.json`, ESLint/Prettier, `backend/.env.example`
 - [x] `config/env.ts` with zod-validated env; `NODE_ENV=test` reads `TEST_DATABASE_URL` (`tests/config/env.test.ts`)
-- [ ] Prisma init: `schema.prisma`, client singleton, migrate against dev and test databases
+- [x] Prisma init: `prisma.config.ts` takes the URL from `getEnv()`, datasource + `prisma-client` generator schema, client singleton in `src/database/prisma.ts` with the pg adapter, `generate`/`migrate`/`migrate:test` scripts, migrated against both databases (`tests/database/prisma.test.ts`)
+- [x] GitHub Actions `ci.yml`: PostgreSQL 16 service with the test database, Prisma generate, test-database migrations, tests, lint, typecheck, build
 - [ ] Vitest + Supertest harness (test DB reset helper, truncate before each test) + one smoke test
 - [ ] Response-envelope serializer, central error handler, error-code catalogue from specs/00
 - [ ] Frontend scaffold: Vite + React + TypeScript + Tailwind + Vitest + RTL + MSW, `frontend/.env.example`

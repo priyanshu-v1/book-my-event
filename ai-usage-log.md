@@ -45,3 +45,20 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan before any file was written and ran the verification commands;
   running the suite exposed the one thing the assistant had to fix inside Green (only the first
   invalid variable was reported until the database-URL check moved out of the object parse).
+
+## 2026-12-11 — Phase 0: Prisma initialisation (Red → Green → Refactor)
+
+- **Assistant:** planned the wiring against the installed Prisma 7 rather than assuming v6 conventions,
+  wrote the failing client test first, then `prisma.config.ts` (URL from `getEnv()`, so the CLI obeys
+  the same `NODE_ENV` switch as the API), the schema with the ESM `prisma-client` generator, the client
+  singleton with the pg adapter, the `generate`/`migrate`/`migrate:test` scripts, `backend/.env` from
+  the example, and a package-level `.gitignore`; the Refactor pass removed comments that restated
+  themselves.
+- **Assistant:** diagnosed the CI failure the new ignore rule caused and extended the workflow with a
+  PostgreSQL 16 service, the environment the Prisma config validates, a generate step, a test-database
+  migration step and the missing lint step — after checking with the developer instead of widening scope
+  silently.
+- **Developer:** decided that the schema stays empty until the data model task, so the Phase 1
+  constraint tests still start Red; chose a package-level `.gitignore` over committing the generated
+  client; approved both the plan and the CI change; ran every command and committed each TDD stage. The
+  assistant executed no commands of its own.
