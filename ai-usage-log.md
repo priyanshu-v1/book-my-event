@@ -31,6 +31,6 @@ conversations live in `prompts/`.
   surfaced two traps now recorded in `decision-log.md`: the `prisma` CLI's `latest` tag is an
   `8.0.0-rc` while `@prisma/client` is stable at 7.10.1, and TypeScript 7 is outside
   `typescript-eslint`'s supported peer range.
-- **Developer:** approved the plan before any file was written, ran every install and verification
-  command (the assistant never executes project commands), and added the workflow rules that enforce
-  it — `Command Execution Ownership`, `One Session (Chat) per Task`, and this log.
+- **Developer:** approved the plan before any file was written, ran every install command, and granted
+  one explicit permission for the assistant to run the scaffold verification (`lint`, `typecheck`,
+  `build`, Prettier check) — running commands stays the developer's decision by default.
