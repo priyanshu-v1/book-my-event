@@ -77,13 +77,17 @@ Cline is responsible for the code; the user is responsible for source control.
 - Check specific environment details only when they are directly relevant to the assigned task, a dependency is missing, or an error needs investigation.
 - Prefer Codebase Memory MCP for repository understanding rather than broad filesystem inspection.
 
-## 8. Package Installation Ownership
+## 8. Command Execution Ownership
+
+The user runs commands. Cline does not.
 
 - Never execute `npm install`, `npm uninstall`, `npx` commands that install or modify packages, or other package-manager commands that change dependencies.
-- Whenever a dependency needs to be installed, provide the exact command in your response.
-- Briefly explain what the dependency is needed for.
-- Wait for the user to execute the command and confirm before continuing.
-- You may run read-only package inspection commands when genuinely necessary.
+- Never execute any other "running" command either: starting or stopping infrastructure (`docker compose up/down`), database commands (migrations, seeding, `psql`), test, lint, build, format, coverage or development-server runs, HTTP requests against the API, or any other command that executes project code or changes machine state.
+- Never start a dev server, a watch process, or a long-running background process.
+- Whenever a dependency needs to be installed, a command needs to be run, or a verification step needs to happen: state the exact command, say **when** it should be run and **why** (what it proves), then stop and wait for the result.
+- Explain what each dependency is needed for.
+- If the result is needed to continue, ask for the command output instead of running it.
+- Read-only repository inspection is handled through the Codebase Memory MCP (rule 2); do not shell out for it. A read-only package-inspection command may be requested from the user when the MCP cannot answer the question.
 
 ## 9. Decision Log
 - Maintain a root-level `decision-log.md` for important project decisions that are not already documented in `project-context.md`, specs, or other project files.
@@ -92,3 +96,11 @@ Cline is responsible for the code; the user is responsible for source control.
 - Do not duplicate information already documented elsewhere. If a decision becomes part of the formal architecture or specification, update the relevant document and remove the redundant log entry.
 - At the beginning of every new chat, read `decision-log.md` along with the mandatory context files.
 - Never silently change a recorded decision. Discuss it with the user first.
+
+## 10. One Session (Chat) per Task
+
+- Strictly **one Cline chat per task**: each chat carries exactly one clearly defined task from `tasks.md` from start to finish.
+- Never continue into the next task in the same chat, even when the current task finishes early or the next task looks small, obvious or closely related.
+- A task is finished only when its deliverable is complete, the verification commands the user runs are green, and `tasks.md` reflects the real state. Then stop and hand back.
+- Start every new chat by loading the mandatory context (rule 1) again, so no chat depends on the memory of a previous one.
+- If a chat cannot finish its task, leave `tasks.md` marked `[~]`, summarise exactly what remains, and let the user open a new chat to continue.
