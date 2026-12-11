@@ -104,3 +104,10 @@ The user runs commands. Cline does not.
 - A task is finished only when its deliverable is complete, the verification commands the user runs are green, and `tasks.md` reflects the real state. Then stop and hand back.
 - Start every new chat by loading the mandatory context (rule 1) again, so no chat depends on the memory of a previous one.
 - If a chat cannot finish its task, leave `tasks.md` marked `[~]`, summarise exactly what remains, and let the user open a new chat to continue.
+
+## 11. AI Usage Documentation
+- Maintain a root-level `ai-usage-log.md` documenting meaningful AI contributions throughout development.
+- After each feature chat, briefly record what AI assisted with and what the user reviewed, changed, or implemented themselves.
+- Avoid repetitive entries and unnecessary detail.
+- Keep the README's "My AI Usage" section concise and polished; do not turn it into a chronological log.
+- At project completion, use the log to prepare the final README section and ensure it accurately reflects actual AI usage.
