@@ -33,7 +33,7 @@ architecture decisions live in `project-context.md`.
 - [x] Thin root task-runner `package.json` + orchestration scripts (no npm workspaces — `npm --prefix backend|frontend`, see project-context decision 7)
 - [x] `compose.yaml`: PostgreSQL 16 service, init script creating `book_my_event` and `book_my_event_test` (runtime check pending `npm run db:up`)
 - [x] Backend scaffold: Express + TypeScript, `tsconfig.json`, ESLint/Prettier, `backend/.env.example`
-- [~] `config/env.ts` with zod-validated env; `NODE_ENV=test` reads `TEST_DATABASE_URL` (RED: `tests/config/env.test.ts`)
+- [x] `config/env.ts` with zod-validated env; `NODE_ENV=test` reads `TEST_DATABASE_URL` (`tests/config/env.test.ts`)
 - [ ] Prisma init: `schema.prisma`, client singleton, migrate against dev and test databases
 - [ ] Vitest + Supertest harness (test DB reset helper, truncate before each test) + one smoke test
 - [ ] Response-envelope serializer, central error handler, error-code catalogue from specs/00

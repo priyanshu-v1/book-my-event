@@ -28,3 +28,19 @@ with a stable client. TypeScript `latest` (7.x) is outside `typescript-eslint@8.
 (`<6.1.0`), and Prisma 7 recommends 5.9.x. Prisma 7 is also ESM-only (matches the entry above),
 moves the datasource URL out of `schema.prisma` into `prisma.config.ts`, requires the new
 `prisma-client` generator with an explicit `output`, and loads `.env` manually through dotenv.
+
+## 2026-12-11 — Environment configuration: one module, validated lazily
+
+**Decision:** `backend/src/config/env.ts` is the only place the backend reads the environment. It
+loads `backend/.env` itself (dotenv, path derived from `import.meta.url`, not the working directory)
+and exposes a pure `loadEnv(source)` plus a memoised `getEnv()`. `NODE_ENV=test` resolves
+`TEST_DATABASE_URL`; every other environment resolves `DATABASE_URL`. Only the URL in use is required
+and format-checked, and the URL rules deliberately sit outside the zod object schema (zod skips
+refinements once the base object fails), with both URL variables kept out of the parsed data so
+nothing can read a raw URL and bypass the switch.
+
+**Reason:** an eager `export const env` validates as an import side effect, so a unit test could not
+import the module without a complete environment; the source parameter keeps the switch testable
+without mutating `process.env`, while `getEnv()` still stops a misconfigured process at boot with
+every problem listed at once. dotenv lives here rather than in each entry point because Prisma 7
+loads `.env` manually.

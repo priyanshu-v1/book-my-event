@@ -34,3 +34,14 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan before any file was written, ran every install command, and granted
   one explicit permission for the assistant to run the scaffold verification (`lint`, `typecheck`,
   `build`, Prettier check) — running commands stays the developer's decision by default.
+
+## 2026-12-11 — Phase 0: environment configuration (`backend/src/config/env.ts`)
+
+- **Assistant:** wrote the Red tests first (13 cases: the `NODE_ENV`-driven database switch, required
+  and malformed connection strings, port and environment validation, defaults, and reporting every
+  invalid variable in one error), then the module — zod schema, `EnvValidationError`, dotenv loaded
+  once, pure `loadEnv(source)` and memoised `getEnv()` — wired `server.ts` to it, and in the Refactor
+  pass removed two schema entries that nothing read.
+- **Developer:** approved the plan before any file was written and ran the verification commands;
+  running the suite exposed the one thing the assistant had to fix inside Green (only the first
+  invalid variable was reported until the database-URL check moved out of the object parse).

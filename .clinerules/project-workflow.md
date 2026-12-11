@@ -124,6 +124,4 @@ The user runs commands. Cline does not.
 - Never combine multiple TDD stages into one commit.
 - Never proceed to the next stage until the user approves.
 - If a stage requires no meaningful changes, explain why rather than creating an artificial commit.
-- Every AI-assisted commit ends with (note the two blank lines before the trailer):
-
-   `Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>`
+- Every AI-assisted commit ends with (note the two blank lines before the trailer): `Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>`

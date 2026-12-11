@@ -21,11 +21,11 @@ loadDotenv({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../.env'
 const nodeEnvSchema = z.enum(['development', 'test', 'production']);
 const portSchema = z.coerce.number().int().min(1).max(65535);
 
+// NODE_ENV and PORT are the variables every run needs; the database URL is resolved separately
+// below, because which of the two URL variables applies depends on NODE_ENV.
 const envSchema = z.object({
   NODE_ENV: nodeEnvSchema.default('development'),
   PORT: portSchema.default(4000),
-  DATABASE_URL: z.string().optional(),
-  TEST_DATABASE_URL: z.string().optional(),
 });
 
 export type NodeEnv = z.infer<typeof nodeEnvSchema>;
