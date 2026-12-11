@@ -125,3 +125,78 @@ The user runs commands. Cline does not.
 - Never proceed to the next stage until the user approves.
 - If a stage requires no meaningful changes, explain why rather than creating an artificial commit.
 - Every AI-assisted commit ends with (note the two blank lines before the trailer): `Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>`
+
+### Commit message template
+
+Every stage's commit is a conventional commit: an imperative subject (72 characters or fewer), a body
+saying what changed and why (wrapped at 72 columns), then two blank lines, then the trailer above.
+
+```
+<type>: <imperative summary — 72 characters or fewer>
+
+<body: what changed and why>
+
+
+Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+```
+
+Type by stage: `test:` proves Red, `feat:` (or `fix:`) is Green, `refactor:` is the cleanup, and
+`docs:` covers `tasks.md`, `decision-log.md`, `ai-usage-log.md` and README updates. One stage per
+commit; the trailer is never omitted.
+
+Reference examples — the environment configuration task (Phase 0):
+
+**Red — `test:`**
+
+```
+test: add failing env config tests
+
+Cover the NODE_ENV-driven database URL switch, the required and
+malformed connection strings, port and environment validation,
+defaults, and reporting every invalid variable in one error for
+src/config/env.ts.
+
+
+Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+```
+
+**Green — `feat:`**
+
+```
+feat: validate backend environment with zod
+
+Add src/config/env.ts as the single place the backend reads its
+environment: NODE_ENV, PORT and the database URL, resolving
+TEST_DATABASE_URL when NODE_ENV=test and reporting every invalid
+variable in one error. server.ts now takes its port from the
+validated configuration.
+
+
+Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+```
+
+**Refactor — `refactor:`**
+
+```
+refactor: let the NODE_ENV switch own the database URL
+
+Drop the unused DATABASE_URL and TEST_DATABASE_URL entries from the
+environment schema: the URL rules live in one place, and nothing can
+read a raw URL and bypass the test database switch.
+
+
+Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+```
+
+**Documentation — `docs:`**
+
+```
+docs: record the environment configuration task
+
+Mark the env config task done in tasks.md and log the decisions
+(lazy getEnv, dotenv loaded once, the NODE_ENV switch owning the
+database URL) plus the AI usage for the session.
+
+
+Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
+```
