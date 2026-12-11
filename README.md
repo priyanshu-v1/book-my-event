@@ -99,5 +99,5 @@ implementation, then a refactor — one commit per step, so the Red → Green �
 in the history. Every AI-assisted commit carries an AI co-author trailer:
 
 ```
-Co-authored-by: Cline <AI@users.noreply.github.com>
+Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
 ```

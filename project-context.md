@@ -86,7 +86,7 @@ Deliberately absent: memory bank, shared-types package, DI container, microservi
 2. Commit messages follow conventional commits.
 3. Every AI-assisted commit ends with (note the two blank lines before the trailer):
 
-   `Co-authored-by: Cline <AI@users.noreply.github.com>`
+   `Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>`
 4. Each session's raw AI conversation is exported into `prompts/` — never edited or summarised.
 5. Specs stay directional. No code, no pseudo-code, no step-by-step algorithms in `specs/`.
 6. Business rules live in services, not controllers or routes. Validation happens before the
