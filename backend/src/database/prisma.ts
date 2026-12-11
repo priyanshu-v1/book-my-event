@@ -8,8 +8,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
  *
  * Prisma reads no environment of its own, so the connection string comes from the validated
  * environment: `TEST_DATABASE_URL` in tests, `DATABASE_URL` everywhere else. Building the client
- * opens no connection — the pg pool connects on the first query — so importing this module is cheap
- * and cannot fail just because the database is not running yet.
+ * opens no connection — the pool connects on the first query — so importing this module is cheap.
  */
 export const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: getEnv().databaseUrl }),
