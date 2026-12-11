@@ -29,7 +29,7 @@ architecture decisions live in `project-context.md`.
 
 ## Phase 0 — Project setup
 
-- [ ] `git init` on `main`, first commit (repository must be fresh, created after the assessment)
+- [x] `git init` on `main`, first commit (repository must be fresh, created after the assessment)
 - [~] Thin root task-runner `package.json` + orchestration scripts (no npm workspaces — `npm --prefix backend|frontend`, see project-context decision 7)
 - [x] `compose.yaml`: PostgreSQL 16 service, init script creating `book_my_event` and `book_my_event_test` (runtime check pending `npm run db:up`)
 - [ ] Backend scaffold: Express + TypeScript, `tsconfig.json`, ESLint/Prettier, `backend/.env.example`

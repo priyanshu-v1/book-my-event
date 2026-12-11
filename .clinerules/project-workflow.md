@@ -84,3 +84,11 @@ Cline is responsible for the code; the user is responsible for source control.
 - Briefly explain what the dependency is needed for.
 - Wait for the user to execute the command and confirm before continuing.
 - You may run read-only package inspection commands when genuinely necessary.
+
+## 9. Decision Log
+- Maintain a root-level `decision-log.md` for important project decisions that are not already documented in `project-context.md`, specs, or other project files.
+- Keep entries brief: date, decision, and a short reason where useful.
+- Record decisions as they are made, not retrospectively.
+- Do not duplicate information already documented elsewhere. If a decision becomes part of the formal architecture or specification, update the relevant document and remove the redundant log entry.
+- At the beginning of every new chat, read `decision-log.md` along with the mandatory context files.
+- Never silently change a recorded decision. Discuss it with the user first.
