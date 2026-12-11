@@ -112,3 +112,15 @@ The user runs commands. Cline does not.
 - Avoid repetitive entries and unnecessary detail.
 - Keep the README's "My AI Usage" section concise and polished; do not turn it into a chronological log.
 - At project completion, use the log to prepare the final README section and ensure it accurately reflects actual AI usage.
+
+## 12. Mandatory TDD and Commit Workflow
+- Every feature must follow three distinct stages: Red, Green, and Refactor.
+- **Red:** Write the tests first and run them to confirm they fail for the expected reason.
+- Stop and provide a suggested conventional commit message. Wait for the user to commit before proceeding.
+- **Green:** Implement the minimum code required to make the tests pass.
+- Stop and provide a suggested conventional commit message. Wait for the user to commit before proceeding.
+- **Refactor:** Review and improve the implementation without changing behaviour. Run the relevant tests again to confirm everything still passes.
+- Stop and provide a suggested conventional commit message. Wait for the user to commit before proceeding.
+- Never combine multiple TDD stages into one commit.
+- Never proceed to the next stage until the user approves.
+- If a stage requires no meaningful changes, explain why rather than creating an artificial commit.
