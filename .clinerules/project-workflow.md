@@ -200,3 +200,24 @@ database URL) plus the AI usage for the session.
 
 Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
 ```
+
+## Prefer Skills Over External Research
+
+- Before researching a technology, library, framework, or tool, check whether a relevant installed skill is available.
+- Prefer using relevant installed skills and their bundled references over performing fresh searches through Tavily.
+- Use only skills relevant to the current task; do not load unrelated skills.
+- Check compatibility with the project's installed dependency versions. Do not blindly assume a skill's guidance matches our versions.
+- If the skill does not cover the question, consult official documentation where necessary.
+- Use Tavily or other external research tools only when the required information cannot be obtained from available skills or documentation, or when current information is genuinely needed.
+- Avoid repeated searches to investigate hypothetical issues. Resolve technical uncertainties when they become relevant to the assigned task.
+
+## Research and Investigation Discipline
+
+- During initial task assessment, inspect the mandatory context, relevant specifications, existing code, and relevant installed skills.
+- Gather only enough information to propose a sound implementation approach.
+- Prefer installed skills and local dependency documentation over external research.
+- Do not exhaustively investigate hypothetical compatibility issues or implementation details before they become relevant.
+- Avoid repeated Tavily searches and documentation extraction for minor uncertainties.
+- If a genuine architectural or implementation decision remains uncertain, identify it and ask the user when appropriate.
+- Investigate technical uncertainties during implementation when they actually arise.
+- Keep the initial approach proposal concise and focused.

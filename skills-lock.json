@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "express": {
+      "commit": "7124d2c36b96a3a730754bba5f02dc6619125ae6",
+      "computedHash": "da18ebc425d5e60bfdc69390956d0ab1207a4316f030d4152d80a7573c21b148",
+      "skillPath": "skills/express/SKILL.md",
+      "source": "full-stack-skills/nodejs-skills",
+      "sourceType": "github"
+    },
+    "prisma-cli": {
+      "commit": "4d24bca610f6abe794a3f973c906d1fa0526a366",
+      "computedHash": "410b5b91579a3a5c7588089c2ab6b0d92b85afe925cf0f3dff21ff527d815adf",
+      "skillPath": "prisma-cli/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-client-api": {
+      "commit": "4d24bca610f6abe794a3f973c906d1fa0526a366",
+      "computedHash": "74f1588304b61af83b53ab51f6cf3b53b1661fdbdc5f38e7e2c6d0fc354c6e61",
+      "skillPath": "prisma-client-api/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "4d26183aa3b91563455ad335ddaecd110711b59c",
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
+      "skillPath": "skills/vitest/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
