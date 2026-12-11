@@ -124,3 +124,4 @@ The user runs commands. Cline does not.
 - Never combine multiple TDD stages into one commit.
 - Never proceed to the next stage until the user approves.
 - If a stage requires no meaningful changes, explain why rather than creating an artificial commit.
+- For each commit message make sure to follow git commit convetion specified in project-context.md Development conventions section.
