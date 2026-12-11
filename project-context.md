@@ -1,0 +1,133 @@
+# Book My Event — Project Context
+
+> Read this file, `tasks.md`, and the relevant spec in `specs/` at the start of every session.
+> Keep this file short. Update `tasks.md` as work progresses, not this file.
+
+## Overview
+
+Full-stack Event Ticket Booking System built as an Incubyte internship take-home assessment
+(TDD kata). Guests browse and register; registered users book and cancel tickets; admins manage
+events and seats. Nothing beyond the assessment is in scope.
+
+## Technology stack
+
+| Area | Choice |
+| --- | --- |
+| Backend | Node.js, Express, TypeScript, JWT, zod |
+| Database | PostgreSQL via Prisma ORM + Prisma migrations |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend testing | Vitest + Supertest against a real PostgreSQL test database |
+| Frontend testing | Vitest + React Testing Library + MSW |
+
+Tooling: VS Code, Cline (OpenRouter, DeepSeek V4.1 Flash), codebase-memory-mcp for code navigation.
+
+## Repository layout (monorepo, npm workspaces)
+
+```
+book-my-event/
+├── specs/               feature specifications (read before building a feature)
+├── prompts/             raw, unedited AI conversation history
+├── docs/                screenshots/ and test-report.md
+├── tasks.md             task tracker
+├── project-context.md   this file
+├── .env.example         master environment reference
+├── backend/             Express + TypeScript API
+└── frontend/            React SPA
+```
+
+Backend is module-per-feature: `src/modules/<feature>/{routes,controller,service,repository,schema}.ts`
+with `auth`, `events` and `bookings` as the only features. `src/app.ts` builds the Express app and
+`src/server.ts` only listens, so Supertest tests need no port. Prisma files live in
+`backend/prisma/` (`schema.prisma`, `migrations/`, `seed.ts`).
+
+Frontend groups by role: `src/api/`, `src/context/`, `src/hooks/`, `src/components/`, `src/pages/`,
+`src/lib/`, `src/types/`.
+
+Deliberately absent: memory bank, shared-types package, DI container, microservices, pattern
+layering for its own sake.
+
+## Key architectural decisions
+
+1. **PostgreSQL is mandatory** (no in-memory DB). Docker Compose runs it locally; a hosted instance
+   is adopted by changing `DATABASE_URL` / `TEST_DATABASE_URL` only.
+2. **Prisma** is the only data-access layer; migrations are the single source of truth for schema.
+   Database-level constraints (unique event code, unique email, CHECKs) are used deliberately so the
+   rules are enforced and testable at the lowest level.
+3. **Seat model**: `totalSeats` is capacity, `seatsAvailable` is bookable seats. Booking decrements
+   available atomically (guarded update, impossible to oversell); a user cancellation returns tickets
+   to available; adding seats raises both.
+4. **Event deletion is logical**: `status` moves `ACTIVE → CANCELLED` (with `cancelledAt`). Rows are
+   never removed, so booking history survives; confirmed bookings of that event become `CANCELLED`,
+   and event codes of cancelled events stay reserved.
+5. **One response envelope** for every endpoint, success and failure alike
+   (see `specs/00-system-overview.md`).
+6. **Admin is never hardcoded.** The seed script reads `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the
+   environment; every other account registers normally.
+
+## Development conventions
+
+1. **Strict TDD.** Failing test first → minimum implementation → refactor, each step its own commit
+   (`test:` proves Red, `feat:`/`fix:` is Green, `refactor:` is the cleanup).
+2. Commit messages follow conventional commits.
+3. Every AI-assisted commit ends with (note the two blank lines before the trailer):
+
+   `Co-authored-by: Cline <AI@users.noreply.github.com>`
+4. Each session's raw AI conversation is exported into `prompts/` — never edited or summarised.
+5. Specs stay directional. No code, no pseudo-code, no step-by-step algorithms in `specs/`.
+6. Business rules live in services, not controllers or routes. Validation happens before the
+   controller. Tests assert behaviour, not implementation details.
+7. Keep the implementation proportional to an internship assessment.
+
+## Assumptions & defaults adopted
+
+Chosen by recommendation during planning. Changing one means updating the affected spec, `tasks.md`
+and this list.
+
+1. Docker Compose (PostgreSQL 16) provides both `book_my_event` and `book_my_event_test`.
+2. Test isolation: `prisma migrate deploy` against the test database, then
+   `TRUNCATE ... RESTART IDENTITY CASCADE` before each test.
+3. `category` is a database enum of the four assessment categories (concert, conference, sports,
+   theatre).
+4. `GET /api/events` returns `ACTIVE` events starting now or later, for every role. An admin
+   `?includePast=true` flag is noted as optional and is **not** implemented by default.
+5. Search defaults to active + upcoming; an explicit date range may surface past events.
+6. Express 5, `tsx` for development, `tsc` for builds, `bcrypt` for password hashing, `jsonwebtoken`
+   for tokens, one access token kept in `localStorage` and sent as a bearer token. No refresh tokens.
+7. Frontend: TanStack Query + a thin typed API client, `react-router-dom` with auth/admin route
+   guards, Tailwind v4, gradient/illustrated event cards instead of external image URLs, no E2E suite.
+8. Work happens on `main` with small commits — no feature branches.
+9. Money is stored `DECIMAL(10,2)`, computed with `Prisma.Decimal` server-side, and serialised as a
+   JSON number with two decimals; the client never does money arithmetic. Single currency (₹ in the
+   UI) with no currency column.
+10. Registration collects `name`, `email`, `password`; the name is required and passwords are at
+    least 8 characters.
+11. `DELETE /api/events/:id` on an already-cancelled event returns 409 `EVENT_CANCELLED`.
+
+## Commands
+
+Planned; confirmed in Phase 0.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run db:up` / `db:down` | start / stop the PostgreSQL container |
+| `npm run migrate` | `prisma migrate dev` |
+| `npm run seed` | create the admin account from environment variables |
+| `npm run dev` | backend and frontend together |
+| `npm test` | backend + frontend test suites |
+| `npm run test:coverage` | test suites with coverage |
+| `npm run build` / `lint` / `format` | production build, ESLint, Prettier |
+
+## Instructions for future sessions
+
+1. Read this file, `tasks.md`, and the spec for the feature being built.
+2. Mark the feature in progress in `tasks.md`; follow Red → Green → Refactor; commit each step.
+3. Update `tasks.md` when tasks complete. Only edit this file when an architectural decision changes.
+4. Use codebase-memory-mcp (`search_graph`, `trace_path`, `get_code_snippet`) to navigate code once
+   the repository is indexed, instead of grep.
+5. A task is done only when tests pass, `tasks.md` is updated, and that session's raw conversation
+   has been exported into `prompts/`.
+
+## Current state
+
+Planning is complete; the planning documentation is committed and no application code exists yet.
+Phase 0 (project setup) is next.

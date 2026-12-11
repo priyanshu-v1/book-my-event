@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment files — never commit real secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test output & coverage
+coverage/
+.vitest/
+
+# Tooling caches
+.cache/
+.eslintcache
+.codebase-memory/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
