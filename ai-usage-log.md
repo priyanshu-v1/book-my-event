@@ -671,3 +671,30 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and decisions A–J, granted permission to run the verification at each
   stage, reviewed and committed each stage separately (`test:`, `feat:`, `refactor:`), and asked that
   the next task — the login and register screens — be divided one stage per chat.
+
+## 2026-12-12 — Phase 6: the login and register screens (Green)
+
+- **Assistant:** planned the Green stage from the four committed Red suites and `specs/06`'s "Screens
+  and routes", "Session" and "Feedback and states" sections, and settled six decisions with the
+  developer before writing anything — how the login screen learns the interrupted route, the
+  per-screen refusal reading this stage's Refactor will hoist, the values sent as typed because the API
+  normalises the email, `noValidate` so the client's checks report first, a form-level refusal as a
+  `Notice`, and what an unexpected fault should look like. It then wrote `lib/formChecks.ts` (the three
+  shape checks and the length `specs/02` asks for), `components/RequireGuest.tsx`, the two screens with
+  their controlled forms, busy submit and refusals, and mounted both under one `RequireGuest` route
+  inside the layout.
+- **Assistant:** fixed the bug the plan's one open decision was about — `AppLayout` had been clearing
+  *every* history state, so `RequireAuth`'s `from` was destroyed before the login screen could read it
+  — by emptying the entry only when it actually carried a reason, and changed nothing else there. It
+  kept each submit handler synchronous at the JSX boundary (`void`ed async work) so
+  `no-misused-promises` and `no-floating-promises` stay satisfied, hand-wrapped every comment and JSX
+  line to Prettier's 100 columns, and kept the input handlers short for the same reason. It also
+  reported that the repo-wide Prettier check still fails on 23 files that are not this stage's (the
+  generated Prisma client, `index.css` among the committed files missing a final newline, the installed
+  skills' YAML) and left them alone as outside the task.
+- **Developer:** approved the plan with one change — narrow the layout's clearing rather than capture
+  the destination in the page — and set the unexpected-fault rule (a logged, generic message, never an
+  unhandled rejection) and the scope (the five planned files plus that one `AppLayout` change, no test
+  edits). Granted one explicit permission for the five verification commands — 118 frontend tests green
+  across 26 files, typecheck, lint and build clean, and Prettier clean on the six touched files — then
+  reviewed the implementation and committed the `feat:` stage before this documentation update.

@@ -99,7 +99,7 @@ decisions live in `project-context.md`.
 - [x] RED/GREEN: API client with envelope parsing, `AuthContext`, token persistence, protected + admin route guards
 - [x] RED/GREEN: layout, navigation, loading/error/empty states
 - [x] RED: login and register screens — `src/lib/formChecks.test.ts` for the client's own field-shape checks, `src/pages/LoginPage.test.tsx` and `src/pages/RegisterPage.test.tsx` for the two screens (the session's `signIn`, the API's refusals and the busy control), `src/components/RequireGuest.test.tsx` for the guest-only redirect, and the two authentication routes in `src/App.test.tsx`
-- [~] GREEN: the login and register screens, with their two routes in the layout
+- [x] GREEN: the login and register screens — `src/lib/formChecks.ts` for the client's shape checks, `LoginPage` and `RegisterPage` with their controlled forms, busy submit and the API's refusals, `RequireGuest`, and the two routes mounted under it in the layout (the layout now empties a history entry only when it carried a notice, so the route `RequireAuth` interrupted survives)
 - [ ] REFACTOR: the two screens' cleanup, once the suites are green
 - [ ] `docs:` `specs/06-frontend-app.md` — its home table says "the two route guards"; it names the route guards, since the guest-only redirect adds `RequireGuest` as a third
 

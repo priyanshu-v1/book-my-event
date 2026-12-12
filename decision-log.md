@@ -1278,3 +1278,30 @@ Refactor — each with its own review and commit, rather than as one chat carryi
 route and the guest-only redirect, so one chat would have to hold the whole of it while writing the
 suites and then the implementation — the size case rule 17's fallback exists for. The commit
 boundaries are unchanged: `test:`, `feat:` and `refactor:`, one stage each.
+
+## 2026-12-12 — The layout empties only an entry that carried a reason
+
+**Decision:** `AppLayout` takes the notice out of the history entry only when that entry carried one
+(`noticeFrom(location.state) !== null`), where it had replaced the entry whenever any state was present.
+This narrows the `state: null` recorded in "A guard's reason is read once out of the history entry".
+
+**Reason:** `RequireAuth` sends a guest to login with `state.from` and the login screen returns them to
+it (`specs/06`, "Screens and routes"), so a layout that cleared every entry was destroying the
+destination before the visitor could use it. No suite could see it: the interrupted-route case renders
+its own router without the layout, and the layout's own suite only ever states a notice. The notice is
+still consumed, which is what stops a refresh re-showing a message about a screen the visitor has
+already been sent to.
+
+## 2026-12-12 — The two authentication screens read a refusal the same way
+
+**Decision:** each screen turns a failure into the fields the API named plus, when it named none, the
+API's own message shown as a `Notice tone="danger"`; a `details` entry marks the field it names and
+suppresses the form-level message. A failure that is not an `ApiError` is logged and reported as a plain
+failure rather than dressed up as a refusal.
+
+**Reason:** `specs/06` asks for the API's `details` beside the fields they name — so the visitor keeps
+what they typed — and for the API's message where the action was attempted, and one mistake reported
+twice would be the reversal of the closing-bound rule `specs/04` follows. A fault in the client is not
+the API's answer, so showing it as one would tell the visitor to correct input the API never saw. The
+refusal reading and the per-field updaters are deliberately stated once per screen for now: hoisting
+them is this task's own Refactor, the boundary the event helpers and the seat accounting were left at.
