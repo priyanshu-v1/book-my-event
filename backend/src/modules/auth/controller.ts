@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 
-import { sendSuccess } from '../../http/envelope.js';
-import { loginSchema, parseBody, registerSchema } from './schema.js';
+import { sendSuccess, sendSuccessData } from '../../http/envelope.js';
+import { validate } from '../../http/validate.js';
+import { loginSchema, registerSchema } from './schema.js';
 import { loginUser, registerUser } from './service.js';
 
 /**
@@ -14,14 +15,14 @@ import { loginUser, registerUser } from './service.js';
 
 /** `POST /api/auth/register` — creates the account and answers 201 with it. */
 export async function register(request: Request, response: Response): Promise<void> {
-  const user = await registerUser(parseBody(registerSchema, request.body));
+  const user = await registerUser(validate(registerSchema, request.body));
 
   sendSuccess(response, 'user', user, 201);
 }
 
 /** `POST /api/auth/login` — answers the token together with the user it belongs to. */
 export async function login(request: Request, response: Response): Promise<void> {
-  const session = await loginUser(parseBody(loginSchema, request.body));
+  const session = await loginUser(validate(loginSchema, request.body));
 
-  response.status(200).json({ success: true, data: session });
+  sendSuccessData(response, session);
 }
