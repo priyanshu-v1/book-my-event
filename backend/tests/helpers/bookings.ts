@@ -120,6 +120,17 @@ export function getMyBookings(token: string | null) {
   return withToken(request(app).get('/api/bookings/me'), token);
 }
 
+/**
+ * Calls `POST /api/bookings/:id/cancel` with the token the case is about.
+ *
+ * The token is required rather than defaulted, as it is for the other booking calls, because this
+ * endpoint decides whether the caller owns the booking: a token signed for an id that owns nothing
+ * would be a 403 the case never meant to assert. `null` is the request that carries none.
+ */
+export function cancelBooking(bookingId: string, token: string | null) {
+  return withToken(request(app).post(`/api/bookings/${bookingId}/cancel`), token);
+}
+
 /** The booking stored under `id`, so a case can assert what was written as well as what came back. */
 export function storedBooking(id: string) {
   return prisma.booking.findUniqueOrThrow({ where: { id } });
