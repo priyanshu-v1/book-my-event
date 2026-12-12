@@ -1,4 +1,91 @@
 /* The single stylesheet Vite processes. Tailwind v4 is configured in CSS, so this import brings in
-   preflight and the default theme — there is no tailwind.config.js. The design foundation (colour
-   scale, typography, shared components) arrives in Phase 6. */
+   preflight and the default theme — there is no tailwind.config.js. Everything below is the design
+   foundation of `specs/06-frontend-app.md`: the colour roles, the type scale, the spacing rhythm, the
+   radii and the two elevations are declared once as `@theme` tokens, so a component names a role
+   rather than a hue and no screen invents a look of its own.
+
+   Two naming rules keep the tokens honest. A colour is named for the role it carries — a surface, a
+   line, the primary accent, a category, a status — never for the hue it happens to be, so the palette
+   can be adjusted here alone. And the type scale and the text colours share no name: both namespaces
+   feed the same `text-*` utility, so a `--text-body` beside a `--color-body` would emit one class
+   carrying two roles. The contrast of every pair that carries text — the light tone on the primary,
+   the light tone on the dark band, each badge tone on its tint — was checked against WCAG AA rather
+   than assumed. */
+
 @import 'tailwindcss';
+
+@theme {
+  /* Surfaces — a warm neutral page rather than the usual cool grey-blue. */
+  --color-page: #faf6f1;
+  --color-surface: #ffffff;
+  --color-field: #f3ede6;
+  --color-ink: #171310;
+
+  /* Text — one deep ink tone serves the dark band and the most important headings. */
+  --color-ink-soft: #3b332c;
+  --color-ink-muted: #6f6459;
+  --color-on-ink: #f7f2ec;
+  --color-on-primary: #ffffff;
+
+  /* Lines — a hairline for structure, a stronger tone for emphasis. */
+  --color-line: #e5dbd0;
+  --color-line-strong: #c2b3a3;
+
+  /* Primary — one coral-orange carries every action of importance, the focus ring included. */
+  --color-primary: #c2410c;
+  --color-primary-hover: #a8380a;
+  --color-primary-pressed: #8d2f08;
+  --color-primary-soft: #fde8dc;
+
+  /* Category — four accents, visibly related, each with the soft tint a badge sits on. */
+  --color-concert: #b0306a;
+  --color-concert-soft: #fbe9f0;
+  --color-conference: #0f6f6c;
+  --color-conference-soft: #e6f2f1;
+  --color-sports: #8a6200;
+  --color-sports-soft: #f7efd8;
+  --color-theatre: #6b3fa0;
+  --color-theatre-soft: #f0e9f8;
+
+  /* Status — always paired with words, never colour alone. */
+  --color-success: #0f6f34;
+  --color-success-soft: #e7f4ea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #f9efd9;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+  --color-cancelled: #5f564d;
+  --color-cancelled-soft: #efeae4;
+
+  /* Typography — a small fixed scale on the platform's own UI stack; no webfont is fetched. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.15;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.25;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+
+  /* Spacing — one rhythm, derived from this single step. */
+  --spacing: 0.25rem;
+
+  /* Radii — gently rounded, never pill-shaped. */
+  --radius-field: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-overlay: 1rem;
+
+  /* Elevation — two levels, so a raised surface means something. */
+  --shadow-card: 0 1px 2px rgb(23 19 16 / 0.05), 0 10px 24px -16px rgb(23 19 16 / 0.25);
+  --shadow-overlay: 0 24px 60px -20px rgb(23 19 16 / 0.35);
+}
+
+@layer base {
+  /* The page surface and the default text colour belong to the foundation, so no screen sets them. */
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink-soft);
+  }
+}
