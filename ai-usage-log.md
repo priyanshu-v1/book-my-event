@@ -134,3 +134,24 @@ conversations live in `prompts/`.
   1 branch, moved the password helper into the auth module instead of a new `src/lib/`, approved chaining
   generation into `migrate` (and recording it in `project-context.md`), and ran every command in every
   stage — Red, Green and Refactor, each verified and committed on its own.
+
+## 2026-12-12 — Phase 2: authentication (Red → Green → Refactor)
+
+- **Assistant:** planned Phase 2 from `specs/02`/`specs/00` against the code already in place and wrote
+  the failing suites first — registration (user shape, normalisation, bcrypt storage, duplicate email,
+  per-field `details`, no self-assigned role), login (token and user, the token read back with
+  `jsonwebtoken` itself, anti-enumeration, validation) and the guards through a probe app (missing,
+  malformed, foreign-signature, expired and payload-less tokens, 403 for a non-admin) — then the
+  minimum implementation: JWT configuration in the validated environment, strict schemas, `token.ts`,
+  password verification, the repository/service/controller/routes split, both middleware, the
+  `/api/auth` mount and CI's throwaway signing values.
+- **Assistant:** in the Refactor moved validation into `src/http/validate.ts`, added `sendSuccessData`
+  and made the request augmentation a declaration file, and fixed two faults of its own that the runs
+  exposed: an expired-token helper signing `expiresIn` beside an `exp` claim, which jsonwebtoken
+  refuses, and a `declare global` block that `no-namespace` rejects.
+- **Assistant:** raised one decision beyond the approved plan — shared validation as a function rather
+  than middleware, because Express types `request.body` as `any` — and recorded it in
+  `decision-log.md` for review.
+- **Developer:** approved the plan and the four decisions it raised (32-character secret floor,
+  middleware file placement, refactor scope, `feature/authentication`), ran every verification at every
+  stage, and reviewed each stage's run before approving the next.
