@@ -94,7 +94,7 @@ decisions live in `project-context.md`.
 
 - [x] Agree `specs/06-frontend-app.md`
 - [x] RED: design foundation suites — the button's, text input's and select's states, the badge's words, the modal's dialog semantics, focus and Escape, the notice's announcements and the category artwork hidden from assistive technology, plus the contract's category values the suites are typed against (`test:` committed)
-- [ ] GREEN: the design foundation — `@theme` tokens (typography, colour roles, spacing, radii, two elevations), `cn.ts`, the category treatment map, and the shared components (button, text input, select, card, badge, modal, notice, category artwork)
+- [x] GREEN: the design foundation — `@theme` tokens (typography, colour roles, spacing, radii, two elevations), `cn.ts`, the category treatment map, and the shared components (button, text input, select, card, badge, modal, notice, category artwork)
 - [ ] REFACTOR: design foundation cleanup (one home per treatment, no duplication across the components)
 - [ ] RED/GREEN: API client with envelope parsing, `AuthContext`, token persistence, protected + admin route guards
 - [ ] RED/GREEN: layout, navigation, loading/error/empty states

@@ -1000,3 +1000,88 @@ decoding the token in the browser to re-derive its id and role — was rejected 
 format the API owns and still cannot produce a name. What follows from the choice is stated in the spec
 rather than here: the first protected request is what tests a restored token, and a `401` clears the
 stored pair.
+
+## 2026-12-12 — The design tokens state a role, and the two `text-*` namespaces never collide
+
+**Decision:** `frontend/src/index.css` declares the whole foundation in one `@theme` block. A colour is
+named for the role it carries — `--color-page`, `--color-surface`, `--color-field`, the `ink` family
+(`ink`, `ink-soft`, `ink-muted`, `on-ink`, `on-primary`), `line`, `line-strong`, `primary` with its
+hover, pressed and soft states, the four category accents with their tints, and the four status tones
+with theirs — never for its hue. The type scale and the text colours deliberately share no name: the
+steps are `--text-display`, `--text-heading`, `--text-body` and `--text-small`, the colours are the
+`ink` family. The page surface and the default text colour are set once in a `@layer base` block, and
+Tailwind's own palette stays available for now.
+
+**Reason:** `--text-*` and `--color-*` both feed the same `text-*` utility, so a `--text-body` beside a
+`--color-body` would emit one class carrying two roles — a size and a colour — and a component naming
+either would silently get both. Role names are what let the palette move here alone, which is what
+`specs/06`'s colour-role table asks for, and the base layer keeps the warm neutral page a foundation
+decision rather than something every screen sets. Clearing Tailwind's palette (`--color-*: initial`)
+would enforce the roles, but `App.tsx` still names `slate-*` until the layout task replaces it, so that
+decision belongs where it can be seen and judged. Two facts worth knowing when reading a build: only
+the tokens a class actually uses reach the stylesheet, because Tailwind omits unused theme variables
+(the display step appears when the layout names it), and a `--shadow-*` value is inlined into its
+utility rather than referenced through the variable.
+
+## 2026-12-12 — The foundation's helpers live in `src/lib/`
+
+**Decision:** `frontend/src/lib/cn.ts` joins the class names a component composes — a filter and a join
+that appends a caller's `className` rather than reconciling it — and
+`frontend/src/lib/categoryTreatments.ts` holds `CATEGORY_TREATMENTS`, the one map a category is
+described in: `Record<EventCategory, CategoryTreatment>` carrying the accent, the soft tint, the
+two-stop gradient and the motif name, each as a complete utility class.
+
+**Reason:** `src/lib/` is the spec's home for helpers that hold no rule, and both hold none, which keeps
+`src/components/` to components and their suites. The map is keyed by the contract's own type, so a
+category the API answers without a treatment is a compile error rather than a blank card — the guarantee
+the artwork suite's docblock names. The classes are whole strings because Tailwind reads the source for
+complete class names and cannot build one from a name at runtime, and no `tailwind-merge` is installed,
+so `cn` deliberately only joins. The map states all four parts of a treatment although only the accent
+and the motif are read today: the card and the badge that follow read the tint and the gradient, and the
+treatment is then described once rather than in two passes.
+
+## 2026-12-12 — The field wrapper is one component from the first Green
+
+**Decision:** `frontend/src/components/Field.tsx` is the spec's "field wrapper that ties a message to its
+input", shared by `TextInput` and `Select`, while each control keeps its own `id`, `aria-describedby` and
+`aria-invalid`. `FieldTone` is `'hint' | 'error'` and defaults to `hint`.
+
+**Reason:** `specs/06` lists the wrapper among the shared set, and both controls' suites state the same
+wiring — a label, an optional message, an invalid state — so writing it twice would only be work for the
+phase Refactor to undo. The attributes stay on the control because they describe the control rather than
+the wrapper: `aria-describedby` has to point from the element that is described.
+
+## 2026-12-12 — The notice carries four tones, and only a refusal interrupts
+
+**Decision:** `Notice` takes `info | success | warning | danger`; the first three render `role="status"`
+and `danger` renders `role="alert"`. A dismiss control exists only when the caller passes `onDismiss`.
+
+**Reason:** the two suites pin `info` and `danger`, while `specs/06`'s status role group and its feedback
+table — a brief confirmation, a warning — need the other two before the screens that use them exist, and
+a tone added later would be a second pass over the same map. The split itself is the accessibility rule
+the spec states: a refusal is announced assertively, anything else politely.
+
+## 2026-12-12 — The category artwork inherits the treatment's accent
+
+**Decision:** `CategoryMotif` renders one `<svg aria-hidden="true" focusable="false">` whose shapes take
+`fill="currentColor"` (or a stroke) at three opacity tiers, with the treatment's accent class on the
+`<svg>` itself. No `<linearGradient>` is drawn and no per-instance id is generated; the gradient stays in
+the map for the card to apply.
+
+**Reason:** one accent class per category keeps a treatment to a single class string and lets the tint be
+the same tone at a lower opacity, which is what keeps the four drawings visibly related. A gradient
+inside the artwork would need a unique id per instance, and `useId` returns one containing colons, which
+is exactly what a `url(#…)` reference is unhappy with — while the gradient belongs to the card's surface
+rather than to the drawing.
+
+## 2026-12-12 — The modal owns its focus contract
+
+**Decision:** `Modal` renders nothing while closed; when it opens it records `document.activeElement`,
+focuses its own `role="dialog"` container (`tabIndex={-1}`, named by `aria-labelledby`, `aria-modal`),
+and restores focus to the recorded element in the effect's cleanup. Escape is handled by a document-level
+`keydown` listener that exists only while it is open, and the dialog renders its own `Close` control.
+
+**Reason:** all four promises are `specs/06`'s accessibility rules and all four are pinned by the suite,
+so they belong to the one overlay every screen uses rather than to each caller. The document listener is
+what makes Escape work wherever focus has moved inside the dialog, and recording the opener is what makes
+the hand-back honest instead of a guess at an id.

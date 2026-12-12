@@ -580,3 +580,26 @@ conversations live in `prompts/`.
 - **Developer:** approved all four correction groups, chose the automatic sign-in after registration
   with the credentials still in form state, and required the stored user to stay UI-only with the
   backend authoritative. Committed the revised specification, the only file the change touched.
+
+## 2026-12-12 — Phase 6: the design foundation (Green)
+
+- **Assistant:** planned the Green stage from the seven failing suites and `specs/06`, and settled the
+  three decisions it raised with the developer before writing anything — `cn.ts` and the category
+  treatment map in `src/lib/`, the field wrapper shared from the start rather than duplicated for the
+  Refactor to hoist, and four notice tones with only a refusal assertive — then wrote the `@theme` block
+  in `src/index.css` (role-named colours, a four-step type scale on the platform's own UI stack, one
+  spacing rhythm, three radii, two elevations, and the page surface in a base layer), `src/lib/cn.ts`,
+  `src/lib/categoryTreatments.ts` and the eight components — `Field`, `Button`, `TextInput`, `Select`,
+  `Card`, `Badge`, `Modal`, `Notice` and `CategoryMotif`.
+- **Assistant:** checked Tailwind v4's theme-variable namespaces against the official documentation
+  instead of assuming them, which is what settled the naming rule the tokens follow: `--text-*` and
+  `--color-*` both feed the `text-*` utility, so a name shared between the two would emit one class
+  carrying two roles. It left `App.tsx` and every backend file untouched, since the layout task owns the
+  shell, and reported two limits rather than hiding them: `cn` appends a caller's `className` instead of
+  reconciling it (no `tailwind-merge` in the bundle), and Tailwind omits theme variables no class uses,
+  so `--text-display` reaches the stylesheet when the layout names it.
+- **Developer:** approved the plan and its three decisions, granted one explicit permission for the
+  assistant to run the stage's verification, and committed the `feat:` stage before this documentation
+  update. The Red baseline was confirmed first — 7 of the 9 suite files failing to resolve their
+  component imports, the expected reason — then 9 files and 33 tests green, typecheck and lint clean, and
+  the production build carrying the tokens and every role utility the components name.
