@@ -72,7 +72,7 @@ architecture decisions live in `project-context.md`.
 - [x] RED: combined filters are AND; no match → empty list; cancelled events never appear
 - [x] RED: invalid params (reversed ranges, unknown category, malformed date/price) → 400
 - [x] GREEN: `GET /api/events/search`
-- [ ] REFACTOR: query-object builder shared with `GET /api/events`
+- [x] REFACTOR: query-object builder shared with `GET /api/events`
 
 ## Phase 5 — Bookings
 

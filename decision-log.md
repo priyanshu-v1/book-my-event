@@ -497,3 +497,18 @@ access and belongs in the repository. Leaving the listing's read as it was keeps
 additive — the existing suites prove the listing unchanged — and leaves the Refactor a real subject
 rather than a rename.
 
+## 2026-12-12 — One filter builder and one read serve the listing and the search
+
+**Decision:** `modules/events/service.ts` states the event query object once, in `eventFilterOf(query,
+now)`, which `listUpcomingEvents` calls with no filters and `searchEvents` calls with the parameters the
+caller supplied; `repository.findUpcomingEvents` is gone, so `findEvents(where)` — with `orderBy: {
+startsAt: 'asc' }` — is the one read behind `GET /api/events` and `GET /api/events/search`.
+
+**Reason:** the listing *is* the search with no parameters (`specs/04`'s own edge case), so the two
+endpoints had been stating "active, starting now or later, soonest first" twice — as a literal in the
+repository and as a builder in the service — and a change to that rule could have been made in one and
+missed in the other. This follows through on the note in "Search builds its filter in the service; the
+read is shared" that left `findUpcomingEvents` untouched for the phase's Refactor. The listing keeps its
+own `now` and its own call rather than delegating to `searchEvents`, so each endpoint's behaviour and its
+single clock read stay stated where they are.
+

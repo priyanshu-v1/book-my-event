@@ -308,3 +308,18 @@ conversations live in `prompts/`.
 - **Developer:** approved decisions A–E before any file was written and gave one explicit permission for
   the assistant to run this stage's verification — typecheck and lint clean, 203 backend tests green
   including the 34 search cases — then committed the `feat:` stage.
+
+## 2026-12-12 — Phase 4: event search refactor pass
+
+- **Assistant:** reviewed the events module for the duplication the Green had knowingly left — the
+  visibility rule written as a repository literal in `findUpcomingEvents` and again as the service's
+  filter builder — and consolidated it: `searchFilterOf` became `eventFilterOf(query, now)`, the
+  listing calls it with no filters, and `findUpcomingEvents` was deleted so `findEvents(where)` is the
+  one read behind both endpoints. The comments were rewritten to state the shared rule where it now
+  lives, and no test, endpoint or schema was touched.
+- **Assistant:** raised the one design choice the refactor had — whether the listing keeps its own
+  `findEvents(eventFilterOf({}, new Date()))` call or simply delegates to `searchEvents({})` — and
+  recommended the first, so each endpoint keeps its own `now` read and its own doc.
+- **Developer:** approved the plan and chose the recommended option, then permitted the assistant to
+  run the stage's verification — typecheck, lint and Prettier clean, and all 203 backend tests green
+  with the list and search suites included — before committing the `refactor:` stage.
