@@ -1,0 +1,41 @@
+# Book My Event SPA — ignore rules for this package.
+#
+# `frontend/` and `backend/` are independent npm projects (see project-context.md decision 7), so this
+# file keeps everything the SPA produces out of version control even when the app is worked on or
+# deployed on its own. The root `.gitignore` still covers the repository as a whole; the overlap is
+# deliberate.
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Vite and Vitest caches
+.vite/
+.vitest/
+
+# Environment files — never commit real secrets. `.env.example` stays tracked as the template.
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test output & coverage
+coverage/
+
+# Tooling caches
+.cache/
+.eslintcache
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -126,7 +126,7 @@ The user runs commands. Cline does not.
 - If a stage requires no meaningful changes, explain why rather than creating an artificial commit.
 - Every AI-assisted commit ends with (note the two blank lines before the trailer): `Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>`
 
-### Commit message template
+## 13. Commit message template
 
 Every stage's commit is a conventional commit: an imperative subject (72 characters or fewer), a body
 saying what changed and why (wrapped at 72 columns), then two blank lines, then the trailer above.
@@ -201,7 +201,7 @@ database URL) plus the AI usage for the session.
 Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 ```
 
-## Prefer Skills Over External Research
+## 14. Prefer Skills Over External Research
 
 - Before researching a technology, library, framework, or tool, check whether a relevant installed skill is available.
 - Prefer using relevant installed skills and their bundled references over performing fresh searches through Tavily.
@@ -211,7 +211,7 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - Use Tavily or other external research tools only when the required information cannot be obtained from available skills or documentation, or when current information is genuinely needed.
 - Avoid repeated searches to investigate hypothetical issues. Resolve technical uncertainties when they become relevant to the assigned task.
 
-## Research and Investigation Discipline
+## 15. Research and Investigation Discipline
 
 - During initial task assessment, inspect the mandatory context, relevant specifications, existing code, and relevant installed skills.
 - Gather only enough information to propose a sound implementation approach.
@@ -221,3 +221,11 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - If a genuine architectural or implementation decision remains uncertain, identify it and ask the user when appropriate.
 - Investigate technical uncertainties during implementation when they actually arise.
 - Keep the initial approach proposal concise and focused.
+
+### 16. Phase Branching Strategy
+- At the beginning of each new development phase, suggest a descriptive feature branch name based on that phase's scope (e.g., `feature/backend-foundation`, `feature/authentication`, `feature/event-management`).
+- Present the suggested branch name before implementation and wait for the user to create and switch to the branch.
+- All tasks and commits belonging to that phase should be completed on that branch.
+- Once the entire phase is completed, tested, and approved by the user, the user will merge the feature branch into `main`.
+- Never create, switch, merge, or delete branches yourself. All Git operations remain under the user's control.
+- Do not suggest a new branch for every individual task within the same phase.
