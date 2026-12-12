@@ -9,6 +9,13 @@ const PROBE_TABLE = 'harness_probe';
 
 useTestDatabase();
 
+/** Inserts two rows, so the reset has something to remove and an identity counter to rewind. */
+async function insertProbeRows(): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO ${PROBE_TABLE} (note) VALUES ('first'), ('second')`,
+  );
+}
+
 describe('resetDatabase', () => {
   beforeAll(async () => {
     await prisma.$executeRawUnsafe(
@@ -21,9 +28,7 @@ describe('resetDatabase', () => {
   });
 
   it('empties every table it finds', async () => {
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO ${PROBE_TABLE} (note) VALUES ('first'), ('second')`,
-    );
+    await insertProbeRows();
 
     await resetDatabase();
 
@@ -33,17 +38,15 @@ describe('resetDatabase', () => {
   });
 
   it('restarts identity counters so the next row is the first again', async () => {
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO ${PROBE_TABLE} (note) VALUES ('first'), ('second')`,
-    );
+    await insertProbeRows();
 
     await resetDatabase();
 
-    const rows = await prisma.$queryRawUnsafe<{ id: number }[]>(
+    const inserted = await prisma.$queryRawUnsafe<{ id: number }[]>(
       `INSERT INTO ${PROBE_TABLE} (note) VALUES ('after the reset') RETURNING id`,
     );
 
-    expect(rows[0]?.id).toBe(1);
+    expect(inserted[0]?.id).toBe(1);
   });
 });
 
