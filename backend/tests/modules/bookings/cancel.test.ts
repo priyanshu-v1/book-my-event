@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Booking } from '../../../src/generated/prisma/client.js';
 import { tokenFor } from '../../helpers/auth.js';
 import {
   BOOKING_EVENT_FIELDS,
   BOOKING_FIELDS,
   bookingOf,
   cancelBooking,
+  expectBookingUntouched,
   storedBooking,
 } from '../../helpers/bookings.js';
 import { useTestDatabase } from '../../helpers/database.js';
@@ -59,27 +59,6 @@ const BOUNDARY_MARGIN_MS = 5_000;
  * earlier request wrote.
  */
 const STAMP_MARGIN_MS = 5_000;
-
-/**
- * Asserts the booking a refused request named still holds every field the last write left behind.
- *
- * `status` and `cancelledAt` are the witnesses that matter most: a refusal that cancelled
- * anything would have moved one of them. `tickets` and `totalPrice` are checked because the
- * snapshot rule (`specs/05`, business rule 3) has to survive a refusal too, and `updatedAt` is
- * what proves no write reached the row at all.
- */
-async function expectBookingUntouched(id: string, before: Booking): Promise<void> {
-  const after = await storedBooking(id);
-
-  expect(after.userId).toBe(before.userId);
-  expect(after.eventId).toBe(before.eventId);
-  expect(after.tickets).toBe(before.tickets);
-  expect(after.totalPrice.toFixed(2)).toBe(before.totalPrice.toFixed(2));
-  expect(after.bookedAt).toEqual(before.bookedAt);
-  expect(after.status).toBe(before.status);
-  expect(after.cancelledAt).toEqual(before.cancelledAt);
-  expect(after.updatedAt).toEqual(before.updatedAt);
-}
 
 describe('POST /api/bookings/:id/cancel', () => {
   it('cancels the booking and answers 200 with it', async () => {

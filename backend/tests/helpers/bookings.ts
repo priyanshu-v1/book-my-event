@@ -1,15 +1,18 @@
 import request from 'supertest';
+import { expect } from 'vitest';
 
 import { prisma } from '../../src/database/prisma.js';
+import type { Booking } from '../../src/generated/prisma/client.js';
 import { app } from './app.js';
 import { dataOf } from './response.js';
 
 /**
  * The booking feature's test vocabulary (`specs/05-bookings.md`), stated once for the booking suites.
  *
- * Four things live here because every booking suite needs them and none of them belongs to a single
- * endpoint: the contract a booking response carries, the request bodies a case starts from, the calls
- * the endpoints answer, and the rows those calls leave behind. A suite states the case it is about —
+ * Five things live here because every booking suite needs them and none of them belongs to a single
+ * endpoint: the contract a booking response carries, the request bodies a case starts from, the
+ * calls the endpoints answer, the rows those calls leave behind, and the assertion that a row was
+ * left alone. A suite states the case it is about —
  * `postBooking(event.id, token, { tickets: 0 })` — and reads the outcome through these, so no suite
  * re-describes the contract or the caller convention.
  */
@@ -160,4 +163,27 @@ export function storedBooking(id: string) {
  */
 export function bookingCount() {
   return prisma.booking.count();
+}
+
+/**
+ * Asserts the booking a request must not have touched still holds every field the last write left.
+ *
+ * The field list is one contract: a booking is read the same way wherever it must have been left
+ * alone. `status` and `cancelledAt` are the witnesses that matter most — a refusal that cancelled
+ * anything, or a cascade that reached a booking it had to leave alone, would have moved one of
+ * them — `tickets` and `totalPrice` are checked because the snapshot rule (`specs/05`, business
+ * rule 3) has to survive a refusal too, and `updatedAt` is what proves no write reached the row at
+ * all, which is how a second cascade is told apart from a first.
+ */
+export async function expectBookingUntouched(id: string, before: Booking): Promise<void> {
+  const after = await storedBooking(id);
+
+  expect(after.userId).toBe(before.userId);
+  expect(after.eventId).toBe(before.eventId);
+  expect(after.tickets).toBe(before.tickets);
+  expect(after.totalPrice.toFixed(2)).toBe(before.totalPrice.toFixed(2));
+  expect(after.bookedAt).toEqual(before.bookedAt);
+  expect(after.status).toBe(before.status);
+  expect(after.cancelledAt).toEqual(before.cancelledAt);
+  expect(after.updatedAt).toEqual(before.updatedAt);
 }

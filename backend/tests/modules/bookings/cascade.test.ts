@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Booking } from '../../../src/generated/prisma/client.js';
 import { tokenFor } from '../../helpers/auth.js';
-import { bookingsOf, getMyBookings, storedBooking } from '../../helpers/bookings.js';
+import {
+  bookingsOf,
+  expectBookingUntouched,
+  getMyBookings,
+  storedBooking,
+} from '../../helpers/bookings.js';
 import { useTestDatabase } from '../../helpers/database.js';
 import { deleteEvent, eventOf, expectUntouched, storedEvent } from '../../helpers/events.js';
 import { createBooking, createEvent, createUser } from '../../helpers/factories.js';
@@ -40,26 +44,6 @@ const STAMP_MARGIN_MS = 5_000;
 
 /** A start date comfortably in the past: the event is over, and withdrawing it still cascades. */
 const STARTED = new Date('2020-01-01T00:00:00.000Z');
-
-/**
- * Asserts the booking a request must not have touched still holds every field the last write left.
- *
- * `status` and `cancelledAt` are the witnesses that matter most: a cascade that reached a booking
- * it had to leave alone would have moved one of them, and `updatedAt` is what proves no write
- * reached the row at all — which is how a second cascade is told apart from a first.
- */
-async function expectBookingUntouched(id: string, before: Booking): Promise<void> {
-  const after = await storedBooking(id);
-
-  expect(after.userId).toBe(before.userId);
-  expect(after.eventId).toBe(before.eventId);
-  expect(after.tickets).toBe(before.tickets);
-  expect(after.totalPrice.toFixed(2)).toBe(before.totalPrice.toFixed(2));
-  expect(after.bookedAt).toEqual(before.bookedAt);
-  expect(after.status).toBe(before.status);
-  expect(after.cancelledAt).toEqual(before.cancelledAt);
-  expect(after.updatedAt).toEqual(before.updatedAt);
-}
 
 describe('DELETE /api/events/:id — the booking cascade', () => {
   it('cancels every confirmed booking of the event', async () => {
