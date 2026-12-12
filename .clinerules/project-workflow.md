@@ -39,7 +39,16 @@ Do not introduce unnecessary features, abstractions, dependencies, or architectu
 
 ## 4. Development Discipline
 
-- Follow the TDD workflow: **Red → Green → Refactor**.
+- Follow the TDD workflow — **Red → Green → Refactor** — for every task that carries testable behaviour.
+- The `RED/GREEN` label in `tasks.md` marks a TDD task and decides the flow: a labelled task always goes
+  through Red, Green and Refactor, each stage its own commit. When a task is planned, its line is
+  labelled accordingly, so no chat has to guess which kind of task it is.
+- A task **without** the label is built in one commit and given no `test:` stage: it has no behaviour to
+  pin — pure configuration, design tokens, routing and other wiring, presentational markup — so a test
+  written for it could only assert appearance or wiring. Prove it with what actually applies:
+  type-check, lint, production build, or a manual check in the browser.
+- If an unlabelled task plainly does carry behaviour a test could pin, say so and ask before writing
+  tests rather than deciding either way silently (rule 5).
 - Work on one clearly defined task or feature at a time.
 - Do not move on to another feature without completing the current task and receiving approval.
 - Keep implementation consistent with the relevant specification.
@@ -114,7 +123,8 @@ The user runs commands. Cline does not.
 - At project completion, use the log to prepare the final README section and ensure it accurately reflects actual AI usage.
 
 ## 12. Mandatory TDD and Commit Workflow
-- Every feature must follow three distinct stages: Red, Green, and Refactor.
+- Every TDD task (rule 4) must follow three distinct stages: Red, Green, and Refactor. A task with no
+  behaviour to test has one stage instead: implement it, verify it, commit it once.
 - **Red:** Write the tests first and run them to confirm they fail for the expected reason.
 - Stop and provide a suggested conventional commit message. Wait for the user to commit before proceeding.
 - **Green:** Implement the minimum code required to make the tests pass.
@@ -124,6 +134,8 @@ The user runs commands. Cline does not.
 - Never combine multiple TDD stages into one commit.
 - Never proceed to the next stage until the user approves.
 - If a stage requires no meaningful changes, explain why rather than creating an artificial commit.
+- A task with no TDD stages is committed once as `feat:`, `fix:` or `chore:`. It has no `test:` stage and
+  no `refactor:` stage, and none is invented to imitate one.
 - Every AI-assisted commit ends with (note the two blank lines before the trailer): `Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>`
 
 ## 13. Commit message template
@@ -143,6 +155,10 @@ Co-authored-by: 4. Cline <205137888+cline[bot]@users.noreply.github.com>
 Type by stage: `test:` proves Red, `feat:` (or `fix:`) is Green, `refactor:` is the cleanup, and
 `docs:` covers `tasks.md`, `decision-log.md`, `ai-usage-log.md` and README updates. One stage per
 commit; the trailer is never omitted.
+
+For a task with no TDD stages (rule 12) the single commit is `feat:`, `fix:` or `chore:`, and the
+`docs:` rule is unchanged: a `tasks.md`, `decision-log.md` or `ai-usage-log.md` change is its own
+commit, never part of the implementation one.
 
 Reference examples — the environment configuration task (Phase 0):
 
@@ -237,11 +253,12 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - For larger features involving substantial test suites, multiple business rules, or complex implementation, use separate chats for Red, Green, and Refactor.
 - When using separate chats, each chat must focus exclusively on its assigned TDD stage. Do not begin the next stage in the same chat.
 - At the end of each stage, stop, summarize the changes and verification results, provide the suggested commit message, and wait for the user to review and commit before proceeding.
-- A new chat must load the mandatory project context and identify the exact feature and TDD stage to continue. It must respect all previous decisions, test contracts, and completed work.
+- A new chat must load the mandatory project context and identify the exact feature and TDD stage to continue — read from `tasks.md` (the `RED/GREEN` label and the `[~]`/`[x]` marks) and from the last commit for that task (`test:` is Red, `feat:`/`fix:` is Green, `refactor:` is Refactor). It must respect all previous decisions, test contracts, and completed work.
 - All stages of a feature must remain on the same phase feature branch. Starting a new chat or TDD stage does not mean creating a new branch.
 - Do not split small tasks into separate chats unnecessarily. Choose boundaries based on actual complexity, not a fixed number of chats.
 - **A task labeled `RED/GREEN` in `tasks.md` is one chat.** Such a task is small enough to carry end to end in a single chat: Red, then Green, then Refactor, then the documentation update — stopping for review and its own commit at every stage (`test:`, `feat:`/`fix:`, `refactor:`, `docs:`) before the next one begins. The chat boundary moves; the commit boundary and the review stop at each stage do not. If such a task turns out to be substantially larger than its line in `tasks.md` suggests, fall back to separate chats for its stages, as the bullets above describe.
 - **Separate implementation and documentation commits:** When a stage requires both code/test changes and documentation updates, complete the stage's implementation or test work first. Stop and provide its suggested commit message, allowing the user to review and commit those changes. Only after the user confirms the commit, proceed with the related documentation updates (`tasks.md`, `decision-log.md`, `ai-usage-log.md`, etc.) and provide a separate documentation commit message. Never combine stage changes and documentation changes into one commit. This applies whether the stage is completed in one chat or across multiple chats.
+- **A task with no TDD stages is one chat and one commit.** There are no Red, Green or Refactor boundaries to stop at, because the task has none: it is implemented, verified, and handed over for a single commit, with its `docs:` update still a separate commit afterwards.
 
 ## 18. Line Length and Formatting**
 - Do not proactively refactor code solely to bring lines under an arbitrary character limit (e.g. 100 characters).
