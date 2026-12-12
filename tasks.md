@@ -42,10 +42,10 @@ architecture decisions live in `project-context.md`.
 
 ## Phase 1 — Data model & seed
 
-- [ ] RED: schema and constraint tests (unique event code, unique email, CHECKs on seats/tickets/price, FK behaviour)
-- [ ] GREEN: Prisma schema + migration applied to dev and test databases
-- [ ] Seed script: admin created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (never hardcoded), safe to re-run
-- [ ] REFACTOR: shared test factories for users, events and bookings
+- [x] RED: schema and constraint tests (unique event code, unique email, CHECKs on seats/tickets/price, FK behaviour) — `tests/database/constraints.test.ts`, `tests/database/seed.test.ts`
+- [x] GREEN: Prisma schema + migration applied to dev and test databases; the five CHECK constraints Prisma cannot express are written by hand in that migration
+- [x] Seed script: admin created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (never hardcoded), safe to re-run (`prisma/seed.ts`, `prisma/seed-admin.ts`)
+- [x] REFACTOR: shared test factories for users, events and bookings (`tests/helpers/factories.ts`)
 
 ## Phase 2 — Authentication
 

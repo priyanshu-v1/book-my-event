@@ -179,3 +179,39 @@ install settles their versions instead of leaving an errand — nothing imports 
 none of them and the production bundle stays React alone. The workflow change puts both apps under CI
 on every push, which is also the only place a lockfile-keyed `npm ci` can be proved.
 
+## 2026-12-12 — Database identifiers are snake_case
+
+**Decision:** every Prisma model and field keeps its PascalCase/camelCase name for TypeScript, while
+`@@map` puts each model on a snake_case table (`users`, `events`, `bookings`) and `@map` puts every
+column and enum type in snake_case (`seats_available`, `event_status`, …). The migration, the CHECK
+constraints and the raw seat-accounting statements Phase 5 will write are all snake_case.
+
+**Reason:** `specs/01-data-model.md` states its storage invariants in that form
+(`CHECK (seats_available >= 0)`), and SQL this project hand-writes — the guarded seat decrement, the
+cancellation cascade — reads better without quoted camelCase identifiers. Keeping the TypeScript-facing
+names unchanged means nothing outside `schema.prisma` pays for the choice.
+
+## 2026-12-12 — `migrate` regenerates the client, and create-only gets its own script
+
+**Decision:** `backend/package.json` runs `prisma migrate dev && prisma generate` for `migrate`, adds
+`migrate:create` (`prisma migrate dev --create-only`) for authoring a migration before it is applied,
+and adds `db:setup` (generate, deploy to the development database, `migrate:test`, seed) as the single
+command a fresh checkout runs after `db:up`. The root task runner delegates all three.
+
+**Reason:** Prisma 7 does not refresh the generated client as part of a schema sync, so `migrate` on its
+own left `src/generated/prisma` describing the previous schema and the suite failed with `prisma.user`
+undefined until `generate` was run by hand. `--create-only` needs its own script because npm appends
+extra arguments to the end of a chained script, so `npm run migrate -- --create-only` would have handed
+that flag to `prisma generate`.
+
+## 2026-12-12 — The seed borrows the auth module's password helper
+
+**Decision:** password hashing lives in `src/modules/auth/password.ts` with the bcrypt cost in one
+constant, and `prisma/seed-admin.ts` imports it, so the seed and Phase 2's registration hash the same
+way. The rest of the auth module arrives with Phase 2.
+
+**Reason:** `specs/01-data-model.md` requires the seed to hash "exactly like a registered account", and a
+second copy of bcrypt in the seed would be a second cost to keep in step. The helper sits in the feature
+folder rather than a new `src/lib/`, which keeps `project-context.md`'s statement that only
+`src/errors/` and `src/http/` live outside a feature true.
+
