@@ -1,18 +1,18 @@
 import { AppError, ErrorCode } from '../../errors/app-error.js';
-import type { Event } from '../../generated/prisma/client.js';
+import type { Event, Prisma } from '../../generated/prisma/client.js';
 import {
   findEventByCode,
   findEventById,
-  findUpcomingEvents,
+  findEvents,
   insertEvent,
   markEventCancelled,
   saveEvent,
   type EditableEvent,
 } from './repository.js';
-import type { CreateEventInput, UpdateEventInput } from './schema.js';
+import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from './schema.js';
 
 /**
- * The rules of event management (`specs/03-events.md`).
+ * The rules of event management and search (`specs/03-events.md`, `specs/04-event-search.md`).
  *
  * The stored row never leaves this module: what a response carries is assembled here, so no endpoint
  * can hand out a column the contract does not name, and money leaves as a two-decimal JSON number
@@ -79,11 +79,87 @@ export async function createEvent(input: CreateEventInput): Promise<PublicEvent>
 /**
  * The upcoming active events, soonest first (`specs/03`, List).
  *
- * One `now` is read for the whole request, so an event cannot slip out of the list part-way through
- * building the answer.
+ * The listing is the search with no filters (`specs/04`, edge case): the same query object, built
+ * the same way and run by the same read. One `now` is read for the whole request, so an event
+ * cannot slip out of the list part-way through building the answer.
  */
 export async function listUpcomingEvents(): Promise<readonly PublicEvent[]> {
-  return (await findUpcomingEvents(new Date())).map(toPublicEvent);
+  return (await findEvents(eventFilterOf({}, new Date()))).map(toPublicEvent);
+}
+
+/**
+ * The active events matching `query`, soonest first (`specs/04-event-search.md`).
+ *
+ * Search is the listing with filters: one `now` is read for the whole request, as in the listing,
+ * and every parameter the caller supplied becomes one more condition, so the conditions combine
+ * with AND by construction.
+ */
+export async function searchEvents(query: SearchEventsInput): Promise<readonly PublicEvent[]> {
+  return (await findEvents(eventFilterOf(query, new Date()))).map(toPublicEvent);
+}
+
+/**
+ * The filter a query describes (`specs/03`, List, and `specs/04`, Behaviour).
+ *
+ * One object serves both endpoints, which keeps the listing's rule — active, starting now or
+ * later, soonest first — in a single place: the listing passes no filters, search passes what the
+ * caller sent.
+ *
+ * `status` is unconditional, because a cancelled event is invisible to both however well it
+ * matches. The date bounds carry the rule that sets search apart from the listing: an explicit
+ * bound replaces the clock, so a `dateFrom` in the past reaches past events and a `dateTo` on its
+ * own is not narrowed by "now".
+ */
+function eventFilterOf(query: SearchEventsInput, now: Date): Prisma.EventWhereInput {
+  const filter: Prisma.EventWhereInput = {
+    status: 'ACTIVE',
+    startsAt: startsAtFilterOf(query, now),
+  };
+
+  if (query.name !== undefined) {
+    filter.name = { contains: query.name, mode: 'insensitive' };
+  }
+
+  if (query.venue !== undefined) {
+    filter.venue = { contains: query.venue, mode: 'insensitive' };
+  }
+
+  if (query.category !== undefined) {
+    filter.category = query.category;
+  }
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    filter.ticketPrice = priceBoundsFilterOf(query);
+  }
+
+  return filter;
+}
+
+/**
+ * The start-date condition (`specs/03`, List, and `specs/04`, Behaviour 4 and 8).
+ *
+ * Both bounds are inclusive, and the clock supplies a lower bound only while neither bound is
+ * given — which is also what makes the unfiltered query the listing. An explicit `dateFrom` is
+ * what lets a search reach past events, and a `dateTo` alone must not be narrowed by "now", or the
+ * past events it names would be unreachable.
+ */
+function startsAtFilterOf(query: SearchEventsInput, now: Date): Prisma.DateTimeFilter {
+  if (query.dateFrom === undefined && query.dateTo === undefined) {
+    return { gte: now };
+  }
+
+  return {
+    ...(query.dateFrom === undefined ? {} : { gte: query.dateFrom }),
+    ...(query.dateTo === undefined ? {} : { lte: query.dateTo }),
+  };
+}
+
+/** The price bounds the query supplied (`specs/04` rule 5), each kept as it was spelled. */
+function priceBoundsFilterOf(query: SearchEventsInput): Prisma.DecimalFilter {
+  return {
+    ...(query.minPrice === undefined ? {} : { gte: query.minPrice }),
+    ...(query.maxPrice === undefined ? {} : { lte: query.maxPrice }),
+  };
 }
 
 /**

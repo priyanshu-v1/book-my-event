@@ -2,11 +2,22 @@ import type { Request, Response } from 'express';
 
 import { sendSuccess } from '../../http/envelope.js';
 import { validate } from '../../http/validate.js';
-import { createEventSchema, eventIdSchema, updateEventSchema } from './schema.js';
-import { cancelEvent, createEvent, listUpcomingEvents, updateEvent } from './service.js';
+import {
+  createEventSchema,
+  eventIdSchema,
+  searchEventsSchema,
+  updateEventSchema,
+} from './schema.js';
+import {
+  cancelEvent,
+  createEvent,
+  listUpcomingEvents,
+  searchEvents,
+  updateEvent,
+} from './service.js';
 
 /**
- * The four event endpoints (`specs/03-events.md`).
+ * The five event endpoints (`specs/03-events.md`, `specs/04-event-search.md`).
  *
  * A controller validates the request, calls one service function and answers in the shared envelope;
  * no rule lives here. A handler may be async and let its promise reject — Express 5 forwards that to
@@ -24,6 +35,13 @@ export async function create(request: Request, response: Response): Promise<void
 /** `GET /api/events` — the upcoming active events, soonest first. */
 export async function list(_request: Request, response: Response): Promise<void> {
   sendSuccess(response, 'events', await listUpcomingEvents());
+}
+
+/** `GET /api/events/search` — the active events matching the query, soonest first. */
+export async function search(request: Request, response: Response): Promise<void> {
+  const query = validate(searchEventsSchema, request.query);
+
+  sendSuccess(response, 'events', await searchEvents(query));
 }
 
 /** `PUT /api/events/:id` — replaces the editable fields and answers 200 with the event. */

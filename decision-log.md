@@ -394,3 +394,121 @@ event is refused before the code it keeps is.
 `specs/03` states and the suites pin, so two copies were two places to change it wrongly. The guard
 sits beside `assertEventCodeFree` and states its rule in the same shape.
 
+## 2026-12-12 — Search query parameters are validated like any other input
+
+**Decision:** `GET /api/events/search` reads its query through one strict object in
+`modules/events/schema.ts`: `name` and `venue` are trimmed and must be non-empty (with no length cap),
+`category` must be one of the four exact enum values, `dateFrom`/`dateTo` reuse the full ISO-8601
+instant rule the event bodies already use — a date-only string names no instant and is refused — and
+`minPrice`/`maxPrice` must spell an amount the way money is spelled everywhere else in the API (at most
+two decimals, no sign), with `0` accepted because both `specs/04` edge cases depend on it. Unknown
+parameters are refused by the same strict object.
+
+**Reason:** `specs/00` rule 1 validates all request input before a controller sees it, and rule 6
+refuses a field that does not fit rather than coercing it — which is also why a parameter sent twice
+(an array, not a string) is a 400. Query strings are text, so each parameter needs a reader that turns
+it into the value the spec means; reusing the body schemas' primitives keeps one definition of "an
+instant" and one of "an amount" inside the feature. A text fragment longer than the column can hold
+simply matches nothing, so no cap is invented for it.
+
+## 2026-12-12 — A price bound keeps the decimal spelling it arrived as
+
+**Decision:** `minPrice` and `maxPrice` are validated as strings and reach Prisma as the same string —
+its decimal filter accepts one — and are never converted to a JavaScript number. `specs/04` asks for
+bounds inclusive at both ends, so `maxPrice=1250.5` must include an event priced `1250.50`.
+
+**Reason:** the column is `DECIMAL(10,2)` and Prisma compares decimals, so handing over the validated
+spelling keeps the comparison exact by construction rather than relying on a float round trip being
+lossless for every amount. The value is a filter: it is never stored and never returned, so no contract
+changes with it.
+
+## 2026-12-12 — A reversed range names the closing bound
+
+**Decision:** `dateFrom` after `dateTo`, and `minPrice` greater than `maxPrice`, are 400
+`VALIDATION_ERROR` details naming only the **closing** bound (`dateTo`, `maxPrice`) with a message that
+states the relationship between the two. The check lives in the query schema, so it never reaches the
+service.
+
+**Reason:** `specs/00` rule 1 makes this input validity rather than a business rule, and one `details`
+entry is one place for the client to show a message; naming the bound that closes the range points at
+the value that has to change, while the message carries the pair so the client is not left guessing
+which field was accepted. Refusing both would report one mistake twice.
+
+## 2026-12-12 — One suite owns the search endpoint
+
+**Decision:** `backend/tests/modules/events/search.test.ts` holds the whole of `specs/04` — the filters
+one at a time, their AND combination, visibility (cancelled and already-started), the shared contract,
+the guards and every rejected query — and this phase's three Red tasks were all written into it in one
+pass.
+
+**Reason:** Phase 3's suites were split per endpoint and then per rule, but search states one endpoint's
+behaviour, so a suite per rule would have re-described the same route, call and fixtures three times.
+What genuinely belongs elsewhere stays there: the unfiltered list and its order in `list.test.ts`, the
+contract asserted here once, and the guard's malformed/expired-token behaviour in
+`authorization.test.ts`.
+
+## 2026-12-12 — An explicit date bound replaces the clock rather than narrowing it
+
+**Decision:** `GET /api/events/search` supplies the implicit "now or later" lower bound only while
+**neither** `dateFrom` nor `dateTo` is given. Either bound on its own replaces it: `dateFrom` alone
+sets the lower bound — a past one is what reaches past events — and `dateTo` alone sets only the upper
+one.
+
+**Reason:** `specs/04` rule 8 states the clock's bound for the case where neither bound is given, and
+rule 1 calls an explicit bound the reason the endpoint exists separately from `GET /api/events`. Had
+the clock's bound stayed alongside `dateTo`, a `dateTo` in the past would have intersected with "now"
+and returned nothing — the opposite of the edge case the spec names, and of the two cases that pin it.
+
+## 2026-12-12 — Two price bounds are ordered without becoming numbers
+
+**Decision:** the reversed-range check for `minPrice`/`maxPrice` compares the two validated amounts as
+exact counts of hundredths (`BigInt`), so a bound is never converted to a JavaScript number — the same
+rule the earlier decision records for the value that reaches Prisma. The query's amount reader reuses
+the body schema's `TWO_DECIMAL_AMOUNT` pattern, and `dateFrom`/`dateTo` reuse the body's instant
+schema, renamed `instantSchema` because `startsAt` is no longer its only reader.
+
+**Reason:** comparing the two spellings as strings is wrong (`'1000'` sorts below `'900'`), and
+`Number()` would make the recorded "never converted" rule untrue at the one place money is compared
+during validation. Exact hundredths keeps the comparison exact for any amount the API accepts, and one
+pattern plus one instant schema means "an amount" and "an instant" each have one definition.
+
+## 2026-12-12 — A reversed range is reported against its closing bound
+
+**Decision:** `searchEventsSchema` refuses `dateFrom` after `dateTo`, and `minPrice` above `maxPrice`,
+in one `superRefine` that adds a `custom` issue with an explicit `path` (`['dateTo']`, `['maxPrice']`),
+so `details` names one field per mistake. A check is skipped by zod once a field's own parse aborted,
+which is what keeps a bound that is not an amount at all away from the comparison.
+
+**Reason:** the closing bound is the value that has to change, and naming both ends would report one
+mistake twice — the reasoning the query schema was planned around. `superRefine` is used rather than
+`refine`'s `path` parameter because `ctx.addIssue` states the path where the rule is stated, and
+because the aborted-parse rule is what makes `minPrice=cheap` the price reader's refusal alone rather
+than a comparison that cannot be made.
+
+## 2026-12-12 — Search builds its filter in the service; the read is shared
+
+**Decision:** `searchEvents` builds a `Prisma.EventWhereInput` — the `ACTIVE` status, the date bounds,
+and one condition per supplied filter — and hands it to a new `findEvents(where)`, which runs it with
+`orderBy: { startsAt: 'asc' }`. `findUpcomingEvents` stays untouched for now: consolidating the two
+reads and sharing the filter builder is the phase's Refactor task.
+
+**Reason:** what may be listed is a rule, so it belongs in the service, while running the query is data
+access and belongs in the repository. Leaving the listing's read as it was keeps the Green change
+additive — the existing suites prove the listing unchanged — and leaves the Refactor a real subject
+rather than a rename.
+
+## 2026-12-12 — One filter builder and one read serve the listing and the search
+
+**Decision:** `modules/events/service.ts` states the event query object once, in `eventFilterOf(query,
+now)`, which `listUpcomingEvents` calls with no filters and `searchEvents` calls with the parameters the
+caller supplied; `repository.findUpcomingEvents` is gone, so `findEvents(where)` — with `orderBy: {
+startsAt: 'asc' }` — is the one read behind `GET /api/events` and `GET /api/events/search`.
+
+**Reason:** the listing *is* the search with no parameters (`specs/04`'s own edge case), so the two
+endpoints had been stating "active, starting now or later, soonest first" twice — as a literal in the
+repository and as a builder in the service — and a change to that rule could have been made in one and
+missed in the other. This follows through on the note in "Search builds its filter in the service; the
+read is shared" that left `findUpcomingEvents` untouched for the phase's Refactor. The listing keeps its
+own `now` and its own call rather than delegating to `searchEvents`, so each endpoint's behaviour and its
+single clock read stay stated where they are.
+

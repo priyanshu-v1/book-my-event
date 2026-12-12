@@ -183,4 +183,9 @@ environment, and the shared `validate` helper and `sendSuccessData` envelope the
 on. Phase 3 added events: create, list, update and logical delete over strict zod schemas, the unique
 event code rule spanning both write endpoints (a lost race answers the same 409), the upcoming-active
 listing ordered by start date, one `assertEventActive` precondition behind the two write endpoints, and
-the shared event test vocabulary in `tests/helpers/events.ts`. Next: Phase 4, event search.
+the shared event test vocabulary in `tests/helpers/events.ts`. Phase 4 added event search:
+`GET /api/events/search` over strict query readers (a trimmed non-empty fragment, the exact
+category, the body's instant rule, an amount spelling that keeps `0`), a reversed range reported
+against its closing bound alone, and one `eventFilterOf` query object shared by the listing and the
+search — the listing being the search with no filters — run by the single `findEvents(where)` read.
+Next: Phase 5, bookings.
