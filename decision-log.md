@@ -394,3 +394,56 @@ event is refused before the code it keeps is.
 `specs/03` states and the suites pin, so two copies were two places to change it wrongly. The guard
 sits beside `assertEventCodeFree` and states its rule in the same shape.
 
+## 2026-12-12 — Search query parameters are validated like any other input
+
+**Decision:** `GET /api/events/search` reads its query through one strict object in
+`modules/events/schema.ts`: `name` and `venue` are trimmed and must be non-empty (with no length cap),
+`category` must be one of the four exact enum values, `dateFrom`/`dateTo` reuse the full ISO-8601
+instant rule the event bodies already use — a date-only string names no instant and is refused — and
+`minPrice`/`maxPrice` must spell an amount the way money is spelled everywhere else in the API (at most
+two decimals, no sign), with `0` accepted because both `specs/04` edge cases depend on it. Unknown
+parameters are refused by the same strict object.
+
+**Reason:** `specs/00` rule 1 validates all request input before a controller sees it, and rule 6
+refuses a field that does not fit rather than coercing it — which is also why a parameter sent twice
+(an array, not a string) is a 400. Query strings are text, so each parameter needs a reader that turns
+it into the value the spec means; reusing the body schemas' primitives keeps one definition of "an
+instant" and one of "an amount" inside the feature. A text fragment longer than the column can hold
+simply matches nothing, so no cap is invented for it.
+
+## 2026-12-12 — A price bound keeps the decimal spelling it arrived as
+
+**Decision:** `minPrice` and `maxPrice` are validated as strings and reach Prisma as the same string —
+its decimal filter accepts one — and are never converted to a JavaScript number. `specs/04` asks for
+bounds inclusive at both ends, so `maxPrice=1250.5` must include an event priced `1250.50`.
+
+**Reason:** the column is `DECIMAL(10,2)` and Prisma compares decimals, so handing over the validated
+spelling keeps the comparison exact by construction rather than relying on a float round trip being
+lossless for every amount. The value is a filter: it is never stored and never returned, so no contract
+changes with it.
+
+## 2026-12-12 — A reversed range names the closing bound
+
+**Decision:** `dateFrom` after `dateTo`, and `minPrice` greater than `maxPrice`, are 400
+`VALIDATION_ERROR` details naming only the **closing** bound (`dateTo`, `maxPrice`) with a message that
+states the relationship between the two. The check lives in the query schema, so it never reaches the
+service.
+
+**Reason:** `specs/00` rule 1 makes this input validity rather than a business rule, and one `details`
+entry is one place for the client to show a message; naming the bound that closes the range points at
+the value that has to change, while the message carries the pair so the client is not left guessing
+which field was accepted. Refusing both would report one mistake twice.
+
+## 2026-12-12 — One suite owns the search endpoint
+
+**Decision:** `backend/tests/modules/events/search.test.ts` holds the whole of `specs/04` — the filters
+one at a time, their AND combination, visibility (cancelled and already-started), the shared contract,
+the guards and every rejected query — and this phase's three Red tasks were all written into it in one
+pass.
+
+**Reason:** Phase 3's suites were split per endpoint and then per rule, but search states one endpoint's
+behaviour, so a suite per rule would have re-described the same route, call and fixtures three times.
+What genuinely belongs elsewhere stays there: the unfiltered list and its order in `list.test.ts`, the
+contract asserted here once, and the guard's malformed/expired-token behaviour in
+`authorization.test.ts`.
+

@@ -272,3 +272,21 @@ conversations live in `prompts/`.
 - **Developer:** chose the refactor's scope — hoist the shared data and assertions *and* the request
   helpers, extract the service guard, and leave the completed Phase 2 suite untouched — then committed
   the `refactor:` stage.
+
+## 2026-12-12 — Phase 4: event search Red tests
+
+- **Assistant:** planned the Red stage from `specs/04`/`specs/00` against the events module and the five
+  existing suites, settling five decisions with the developer before writing anything — one suite for the
+  whole endpoint, strict query readers (trimmed non-empty text, exact category, full ISO instant, amount
+  spelling with `0` allowed, unknown parameters refused), price bounds kept as the validated decimal
+  strings, a reversed range naming only its closing bound, and the implicit "now or later" bound living in
+  the service. It then wrote `tests/modules/events/search.test.ts`: 34 cases over the filters, their AND
+  combination, visibility, the contract, the guards and every rejected query, with `searchEvents` added to
+  the event helper and the name, venue and category a filter case states added to the event factory.
+- **Assistant:** checked the installed Supertest 7.3.2 declarations for `.query()` before relying on them
+  (it takes an object or a raw string, which is what let the repeated-parameter case stay inside the shared
+  helper), and kept the suite free of clock-sensitive boundary cases — rule 8 is pinned by an explicit past
+  bound instead, which is deterministic.
+- **Developer:** approved the plan and decisions A–F, chose one Red chat for all three Phase 4 Red tasks,
+  and ran the stage's verification — typecheck and lint clean, the 34 new cases failing with 404 because
+  the route is not mounted yet — before committing the `test:` stage. The assistant ran no commands.

@@ -68,9 +68,9 @@ architecture decisions live in `project-context.md`.
 
 ## Phase 4 — Event search
 
-- [ ] RED: name (partial, case-insensitive), venue, category, date range, price range
-- [ ] RED: combined filters are AND; no match → empty list; cancelled events never appear
-- [ ] RED: invalid params (reversed ranges, unknown category, malformed date/price) → 400
+- [x] RED: name (partial, case-insensitive), venue, category, date range, price range
+- [x] RED: combined filters are AND; no match → empty list; cancelled events never appear
+- [x] RED: invalid params (reversed ranges, unknown category, malformed date/price) → 400
 - [ ] GREEN: `GET /api/events/search`
 - [ ] REFACTOR: query-object builder shared with `GET /api/events`
 
