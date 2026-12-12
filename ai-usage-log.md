@@ -323,3 +323,22 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and chose the recommended option, then permitted the assistant to
   run the stage's verification — typecheck, lint and Prettier clean, and all 203 backend tests green
   with the list and search suites included — before committing the `refactor:` stage.
+
+## 2026-12-12 — Phase 5: booking success Red tests
+
+- **Assistant:** planned the Red stage from `specs/05`/`specs/00` against the events module and the
+  four event suites, settling six decisions with the developer before writing anything — the booking
+  contract (seven fields plus a nested event summary, no `cancelledAt`), the booking test vocabulary
+  as a helper from the first suite rather than at the phase Refactor, the `tickets` rules and every
+  refusal left to the next Red tasks, the price snapshot left to `update.test.ts`, both authentication
+  cases kept here, and the `feature/bookings` branch. It then wrote `tests/helpers/bookings.ts` and
+  the seven-case suite `tests/modules/bookings/book.test.ts`, and gave `createUser` an optional role.
+- **Assistant:** raised the one trap the event helpers would have carried over — a defaulted token
+  names no row, which for a booking is a foreign-key violation reported as a 500 — and made the
+  booking helper's token a required argument instead; it also chose `19.99 × 3` for the
+  decimal-arithmetic case because a float round trip makes that amount visibly wrong, and kept every
+  case's status assertion ahead of reading `data` so a Red cannot fail on a helper `TypeError`.
+- **Developer:** approved the plan and decisions A–F, chose the optional `role` parameter, created and
+  switched to the `feature/bookings` branch, and permitted the assistant to run the stage's
+  verification — typecheck and lint clean, the seven new cases failing with 404 because the route is
+  not mounted, and the existing 203 tests green — before committing the `test:` stage.

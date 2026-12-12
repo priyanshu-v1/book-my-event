@@ -512,3 +512,40 @@ read is shared" that left `findUpcomingEvents` untouched for the phase's Refacto
 own `now` and its own call rather than delegating to `searchEvents`, so each endpoint's behaviour and its
 single clock read stay stated where they are.
 
+## 2026-12-12 — A booking answers with an event summary, not the event
+
+**Decision:** `data.booking` carries `id`, `tickets`, `totalPrice`, `bookedAt`, `status`, `userId` and
+a nested `event` of `id`, `eventCode`, `name`, `venue`, `startsAt` and `category`. A booking never
+carries `createdAt`, `updatedAt` or `cancelledAt`: a cancelled booking says so through `status`, and
+the seat counters and the event status stay on the event contract alone.
+
+**Reason:** `specs/05-bookings.md` names exactly those fields, and a booking is read by its owner in a
+list where the event's seat counters would be noise and would be stale the moment somebody else
+booked. Stating it once in `tests/helpers/bookings.ts`, with the sorted `BOOKING_FIELDS` and
+`BOOKING_EVENT_FIELDS` asserted against the response keys, means a column added to the schema cannot
+leak into a booking response unnoticed — the same guard the event contract already has.
+
+## 2026-12-12 — The booking test vocabulary is a helper from its first suite
+
+**Decision:** `backend/tests/helpers/bookings.ts` exists from the first booking suite, holding the
+contract, `VALID_BOOKING`, `bookingOf`, `postBooking`, `storedBooking` and `bookingCount`; the
+`createUser` factory gained an optional `role`, so a fixture for the admin case is honest. The
+`tickets` rules and every refusal except the missing token stay with the suites the later Red tasks
+write, and the price snapshot rule stays owned by `update.test.ts` rather than being restated.
+
+**Reason:** the event suites kept their helpers local until the phase Refactor *because* that Refactor
+was going to hoist them, but Phase 5's Refactor is scoped to seat accounting in the service, so local
+copies would have had no later home while eight booking suites share one contract and one call. The
+event helper already anticipates this ("the booking suites that follow all read the same object").
+
+## 2026-12-12 — A booking helper's token is required, not defaulted
+
+**Decision:** `postBooking(eventId, token, body)` takes the caller's token as a required argument,
+where the event helpers default to a signed throwaway token. A case passes
+`tokenFor('USER', user.id)`, an `ADMIN` token for a real admin row, or `null` for the request that
+carries none.
+
+**Reason:** `bookings.user_id` is a foreign key to a real row, so `helpers/auth.ts`'s `CALLER_ID` —
+which nothing is written against in the event suites — would turn a forgotten caller into a
+foreign-key violation reported as a 500. A required argument makes that mistake a compile error
+instead of a puzzling server fault.
