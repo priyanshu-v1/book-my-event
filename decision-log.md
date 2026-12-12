@@ -1650,3 +1650,40 @@ map's") left this to the task that brought the second reader, and the second rea
 "Concert" is the duplication that module exists to prevent. Folding the words into each treatment would
 have made a label part of an object whose four fields say how a category is *drawn*.
 
+## 2026-12-13 — The filtered empty state names the filters the bar carries
+
+**Decision:** a search that matched nothing says which filters produced it, written as one readable
+sentence inside `EmptyState`'s `children`. Each supplied filter is named by the label its field
+already carries, then the value the visitor gave: the category in the words `CATEGORY_LABELS`
+holds, a date as the calendar day the date control spells rather than the instant the request
+carries, and a price exactly as it was typed. A field the visitor left empty is not mentioned.
+The way out is a secondary `Button` labelled `Clear filters` in the existing `action` slot,
+resetting the bar to `BLANK_FILTERS`, and the plain list's own empty state keeps no such control.
+`EmptyState` gains no prop and is left as it is.
+
+**Reason:** `specs/06` "Dashboard and search" 7 asks for the filters that produced the state,
+and a way to clear them, and its feedback table gives that way out to a *filtered* list alone.
+Writing the label beside the value keeps the words the visitor already reads in the bar, so the
+sentence needs no second vocabulary, and a date read back as the day that was picked is what they
+recognise — the instant it was sent as is an implementation detail of `specs/04`. Naming only the
+supplied filters is what makes the sentence an answer to "why is this empty" rather than a recital
+of the form. Those labels live inline in `EventFilterBar.tsx` today, and the empty state is their
+second reader, so the Green — or the phase's Refactor, which states the field set once — should
+give them one home.
+
+## 2026-12-13 — The filtered empty state's suite reads the descriptions, not their wording
+
+**Decision:** `DashboardPage.test.tsx` finds the element the state names the filters in through a
+function matcher over one description it knows that element carries, then asserts each description
+with `toHaveTextContent`, rather than pinning the whole sentence or the state's own title. The
+harness gains its own `answerSearchWithNothing`, which answers the search with nothing while the
+plain list keeps an answer, instead of widening `answerLists`.
+
+**Reason:** `specs/06` states *which* filters are named and says nothing about the words between
+them, so a case that wrote the sentence out would settle the Green's copy and its order as if the
+spec had. Reading one shared element is what the spec's "one readable sentence" means, and a state
+that gave each description its own element would fail it. The two endpoints had to answer
+differently for a case to watch the page return to the plain list, while the ten filter cases read
+`answerLists` for the opposite reason — one list from both addresses — so the new recorder is a
+second helper rather than a widening of the first.
+

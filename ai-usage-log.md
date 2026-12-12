@@ -864,3 +864,27 @@ conversations live in `prompts/`.
   lint, the frontend suite with the ten filter cases green, and a Prettier check — and committed the
   `feat:` stage before this documentation update.
 
+## 2026-12-13 — Phase 7: the filtered empty state's Red tests
+
+- **Assistant:** planned the Red stage from `specs/06` "Dashboard and search" 7, the feedback table's
+  Empty row, the "a search whose filters match nothing" edge case and the dashboard suite already
+  committed, settling four decisions with the developer before writing anything — decision A, naming
+  each supplied filter by the label its field carries and the value the visitor gave, with a date
+  as the calendar day the control spells and a price as it was typed; decision B, one readable
+  sentence inside `EmptyState`'s `children`, with no new prop on the component; decision C, a
+  secondary `Clear filters` `Button` resetting the bar to `BLANK_FILTERS`; and the suite's scope. It
+  then wrote the five cases — every supplied filter named, no field left empty mentioned, the
+  control emptying all seven fields, the plain list asked again with no query once cleared, and the
+  plain empty state keeping no such control — plus the harness they read through: the named-filter
+  constants, `answerSearchWithNothing`, the function-matcher sentence reader, `namesFilter` and a
+  subset filler.
+- **Assistant:** reported the two things the plan could not settle alone rather than deciding them
+  silently — that the filtered state's own title and the wording between its descriptions stay
+  unpinned, so the Green keeps that copy, and that the field labels gain a second reader, which the
+  Green or the phase's Refactor should state once. Its run of the stage's verification commands
+  confirmed the Red: the five cases failing on the state naming no filter, or offering no control,
+  with 139 tests green and typecheck, lint and a Prettier check clean.
+- **Developer:** approved the plan with decisions A–C, narrowed the suite to the four things it had to
+  verify, granted one explicit permission for the stage's verification in this chat, and committed the
+  `test:` stage before this documentation update.
+
