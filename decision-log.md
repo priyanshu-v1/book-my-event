@@ -1203,3 +1203,78 @@ task.
 screens are what makes the rest of the application reachable at all — without them the gap would have
 surfaced inside the dashboard task as work it had never agreed to. Found while planning the API
 client task, and recorded rather than filled in silently.
+
+## 2026-12-12 — The layout wraps every route, and the table starts with the not-found route
+
+**Decision:** `App.tsx` owns the router — one `AppLayout` route wrapping every route, with the screens
+and the guards that protect them added as children by the tasks that build them — and the only route
+it mounts today is `path="*"` → `NotFoundPage`, which every visitor may see. `main.tsx` gains the
+`QueryClientProvider` and `AuthProvider` the app was missing; the router stays out of `main.tsx` so a
+suite can render `<App />` under `renderWithProviders` and state the address it visits.
+
+**Reason:** the dashboard, my-bookings and admin screens are Phases 7–9 and the two auth screens are
+the next task, so mounting them now would mean placeholder pages a later task deletes. A screen that
+does not exist cannot be guarded either, and `RequireAuth` and `RequireAdmin` are already pinned by
+their own suites, so the guards rejoin the table with the screens they protect rather than as
+pathless routes that match nothing.
+
+## 2026-12-12 — A guard's reason is read once out of the history entry
+
+**Decision:** `AppLayout` reads the notice a guard carried in the redirect's location state once, at
+mount, and replaces the entry without it (`navigate(pathname, { replace: true, state: null })`). It
+keeps being shown while the visitor stays on the screen it explains and stops as soon as they move to
+another one, because the layout remembers the path it was read at.
+
+**Reason:** `RequireAdmin` already sends a non-admin to `/` with `state.notice`, and the layout is the
+only place that survives that redirect, so showing it there is what makes the guard's explanation
+reach the visitor at all. Consuming it is what stops a refresh re-showing a message about a screen the
+visitor has already been sent to, and holding it in state rather than reading the location each render
+is what keeps it on screen once the entry no longer carries it.
+
+## 2026-12-12 — The loading state is a decoration and an announcement
+
+**Decision:** `Skeleton` is one `aria-hidden` block a screen shapes with a height and a width, and
+`LoadingState` holds a screen's placeholders under `role="status"` with a visually hidden label.
+
+**Reason:** the placeholders are repeated for however many cards a grid is showing, so an announcement
+on each of them would be as many live regions as there are shapes; the sentence belongs to the one
+element that holds them. `Skeleton` is decoration because it takes a shape and says nothing — a screen
+that has something to say uses `EmptyState`, `ErrorState` or a card of its own.
+
+## 2026-12-12 — The content column and the resting state surface are one home each
+
+**Decision:** `lib/pageColumn.ts` exports `PAGE_COLUMN` (`mx-auto w-full max-w-5xl px-4`), read by the
+header's row and by the page's `<main>`, and `lib/stateSurface.ts` exports `STATE_SURFACE` (the raised
+card the empty and the error state sit on). `w-full` is part of the column rather than of either
+region.
+
+**Reason:** the two regions restated the app's content width and the two states restated the same
+surface — the duplication this phase's refactors remove, the reasoning the focus ring already follows.
+`w-full` is stated with the column because of what happens without it: against a flex parent
+`mx-auto` suppresses `align-items: stretch`, so `<main>` would narrow to its content instead of
+filling the column. A heading's look (`text-heading font-semibold text-ink`) was deliberately left: it
+is shared with `Modal`, which belongs to the design foundation's typography rather than to this task.
+
+## 2026-12-12 — Tailwind reads comments, so a docblock can emit a utility
+
+**Decision:** no docblock in the SPA names a class-shaped word that is not a class in use. The word
+"container" in the new column's docblock was reworded after it made the production stylesheet grow by
+287 bytes.
+
+**Reason:** Tailwind v4's scanner reads source text, comments included (test files are excluded), so a
+word in prose is a candidate like any other — `container` emitted the whole `.container` utility with
+its five breakpoint rules, and nothing in the app uses it. The fix was one word in one comment, and
+the emitted stylesheet returned byte-for-byte to what it was, which is also the check that proves the
+refactor changed no rendered style. Prose words worth keeping were left where they cost a rule of
+twenty bytes (`block` in `Skeleton`'s docblock, `table` in the route table's).
+
+## 2026-12-12 — The login and register task is taken one stage per chat
+
+**Decision:** the task that builds the two authentication screens runs as three chats — Red, Green and
+Refactor — each with its own review and commit, rather than as one chat carrying all three, and
+`tasks.md` records it as the three stage lines the design foundation used.
+
+**Reason:** the task carries two screens, their form checks, the session's sign-in, the interrupted
+route and the guest-only redirect, so one chat would have to hold the whole of it while writing the
+suites and then the implementation — the size case rule 17's fallback exists for. The commit
+boundaries are unchanged: `test:`, `feat:` and `refactor:`, one stage each.

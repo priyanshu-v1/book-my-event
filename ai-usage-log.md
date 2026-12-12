@@ -649,3 +649,25 @@ conversations live in `prompts/`.
   machinery is introduced. Ran the Red suite to confirm the expected failure (six suites failing to
   resolve the modules they import), granted one explicit permission for the four verification commands,
   and committed each stage separately (`test:`, `feat:`, `refactor:`) before this documentation update.
+
+## 2026-12-12 — Phase 6: the layout, navigation and the loading/error/empty states (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/06`'s "Shared components", "Layout and
+  navigation", "Feedback and states" and "Screens and routes" against the code already in place, and
+  settled the ten decisions it raised with the developer before writing anything — the route table
+  wired with no placeholder pages, `App.tsx` owning the router and `main.tsx` the providers, one layout
+  wrapping every route, a guest header with the product name alone, a primitive `Skeleton` with the
+  announcement in a shared loading state, presentational `EmptyState`/`ErrorState`, a guard's reason
+  handled by the layout, the not-found page's single link to `/`, and the component names and homes. It
+  then wrote the eight failing suites (26 cases) and reported the Red: seven suites failing to resolve
+  the modules they name, and the App suite failing on the shell it still rendered.
+- **Assistant:** implemented the six components, the not-found page, the route table and the providers,
+  and the runs caught two faults of its own — a `navigate` promise the lint rule requires to be marked
+  with `void`, and a button whose text child Prettier wants on its own lines — both fixed inside the
+  stage. At the Refactor it hoisted the content column and the state surface into `lib/`, and found that
+  Tailwind's scanner had been reading a docblock word as a candidate: "container" was emitting the
+  whole `.container` utility, 287 bytes of dead CSS, removed by rewording one comment — after which the
+  emitted stylesheet matched the previous build byte-for-byte.
+- **Developer:** approved the plan and decisions A–J, granted permission to run the verification at each
+  stage, reviewed and committed each stage separately (`test:`, `feat:`, `refactor:`), and asked that
+  the next task — the login and register screens — be divided one stage per chat.
