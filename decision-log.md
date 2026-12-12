@@ -1560,3 +1560,57 @@ is, keyed by the contract's own type so a fifth category is a compile error rath
 filter bar's category select is the next reader and pins no option labels, so hoisting the map (or
 folding the words into the treatment) stays that task's decision rather than a change made here.
 
+## 2026-12-12 — The hero band is the listing task's, and stays inside the page's column
+
+**Decision:** `HeroBand` is built by the Green that lists the upcoming events, because that task is the
+one that creates `DashboardPage`; the band's entry point to search arrives with the filter bar that
+answers it. The band sits inside the page's own column rather than reaching the viewport's edges.
+
+**Reason:** the route table names the hero as the dashboard's opening and no other Phase 7 line does, so
+leaving it out would leave a spec requirement owned by no task. `AppLayout` owns the content width
+(`PAGE_COLUMN` on its `<main>`), so a band reaching the viewport's edges would mean changing the shared
+layout — a visible decision of its own rather than a side effect of a Green. The search entry point
+cannot exist before the bar does.
+
+## 2026-12-12 — The dashboard reads the list through a hook, with the key kept private
+
+**Decision:** `frontend/src/hooks/useEventList.ts` is the SPA's first cache hook — `listEvents()` under
+the key `['events']` — and the key is stated there rather than exported. `frontend/src/api/events.ts`
+holds the one call, so the page composes a hook and names no URL.
+
+**Reason:** `specs/06`'s data-layer table gives `src/hooks/` the reads and writes and keeps the endpoint
+in `src/api/`, which is the split the page follows. The key stays private because nothing invalidates it
+yet: the writes that will are later phases, and this project gives a shared value a home at its second
+reader, the way the event fixture and the category words were hoisted.
+
+## 2026-12-12 — The card's booking press is inert until the modal exists
+
+**Decision:** `DashboardPage` hands the card one documented no-op (`openBooking`) as `onBook`. The
+control stays enabled, and no state is held for a modal that does not exist yet.
+
+**Reason:** the booking modal is the phase's own task. The control must stay enabled, because an event
+that can still be booked is not the same as one the app refuses, and `specs/06` leaves the refusal to
+the API. Holding the pressed event in state would be a variable nothing reads, which the compiler's
+unused checks reject anyway.
+
+## 2026-12-12 — The dashboard's error state is built, though no case pins it
+
+**Decision:** the list region renders `ErrorState` with a retry when the read failed and nothing is on
+screen, and leaves a list it already has in place when a later refresh fails.
+
+**Reason:** `specs/06`'s feedback table expects the state and the suite's own docblock records that no
+case reaches it, so it is built as the spec asks and recorded here as unproven rather than left out of a
+Green that would then have no home for it. Replacing a good list with an error would throw away the
+answer the visitor can still read.
+
+## 2026-12-12 — The list is keyed by the event's id, so the suite's fixtures warn
+
+**Decision:** the dashboard renders each event under `key={event.id}`, which prints React's duplicate-key
+warning in the suite's order case: `SOONER` and `LATER` both spread `TEST_EVENT` and override the code,
+the name and the start date but not the id.
+
+**Reason:** the id is the event's identity and the one value two siblings cannot share in an answer from
+the API, so the app's key is right and the fixtures are what is unrealistic — the fix is a `test:` change
+of its own rather than a workaround here. Keying on the event code would silence the warning at the cost
+of resting on a business rule instead of an identity, and an index key would rest on nothing.
+

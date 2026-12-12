@@ -823,3 +823,24 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and decisions A–G, granted permission for this chat's verification
   commands, and committed the `feat:` stage before this documentation update.
 
+## 2026-12-12 — Phase 7: the dashboard's listing (Green)
+
+- **Assistant:** planned the stage from `specs/06` (§"Dashboard and search", "Data layer", "Query keys",
+  "Feedback and states") and the Red suite already committed, and raised the one thing the plan could not
+  settle alone: `DashboardPage.test.tsx` holds both the listing's four cases and the filter bar's ten,
+  while `tasks.md` gives the two Green lines separately. On the developer's choice it took line 112
+  alone, leaving the ten red. It then wrote `src/api/events.ts`, the first cache hook
+  `src/hooks/useEventList.ts`, `EventCardPlaceholder`, `HeroBand` and `DashboardPage` with its four list
+  states, and mounted `/` under `RequireAuth`.
+- **Assistant:** under the developer's per-stage permission it ran typecheck, lint, a Prettier check and
+  the suite: 129 passing, the four listing cases green, and the ten filter cases failing for the
+  expected reason (no filter bar yet). It reported three things rather than leaving them implicit — the
+  hero band sits inside the page's column because the shared layout owns the content width, the error
+  state is built though no case pins it, and the suite's two event fixtures share an id, so keying the
+  list by the event's own id prints React's duplicate-key warning, whose fix belongs in the fixture.
+  Prettier also caught what the assistant had hand-wrapped wrongly: the hero's wrapper is one line once
+  the padding moves to the section, and four of its own docblock lines ran to 101–102 columns. All were
+  corrected before the stage was handed over.
+- **Developer:** approved the plan and the scoping choice, granted permission for this chat's
+  verification commands, and committed the `feat:` stage before this documentation update.
+
