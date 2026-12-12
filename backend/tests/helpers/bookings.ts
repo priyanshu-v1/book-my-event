@@ -1,0 +1,117 @@
+import request from 'supertest';
+
+import { prisma } from '../../src/database/prisma.js';
+import { app } from './app.js';
+import { dataOf } from './response.js';
+
+/**
+ * The booking feature's test vocabulary (`specs/05-bookings.md`), stated once for the booking suites.
+ *
+ * Four things live here because every booking suite needs them and none of them belongs to a single
+ * endpoint: the contract a booking response carries, the request body a case starts from, the call
+ * the endpoint answers, and the rows those calls leave behind. A suite states the case it is about —
+ * `postBooking(event.id, token, { tickets: 0 })` — and reads the outcome through these, so no suite
+ * re-describes the contract or the caller convention.
+ */
+
+/**
+ * The event summary a booking carries (`specs/05-bookings.md`).
+ *
+ * It is deliberately not the whole event: a booking answers with what its owner needs to recognise
+ * the event — where and when it is, and its code — so the seats and the status stay on the event
+ * contract in `helpers/events.ts`.
+ */
+export interface BookingEventSummary {
+  readonly id: string;
+  readonly eventCode: string;
+  readonly name: string;
+  readonly venue: string;
+  readonly startsAt: string;
+  readonly category: string;
+}
+
+/**
+ * The booking shape `data.booking` carries (`specs/05-bookings.md`).
+ *
+ * The contract is stated once, because the booking suites read the same object: the entity of
+ * `specs/01-data-model.md`, with money as a JSON number and every timestamp as an ISO-8601 string
+ * (`specs/00`). `cancelledAt` is not part of it — a cancelled booking says so through `status`.
+ */
+export interface PublicBooking {
+  readonly id: string;
+  readonly tickets: number;
+  readonly totalPrice: number;
+  readonly bookedAt: string;
+  readonly status: string;
+  readonly userId: string;
+  readonly event: BookingEventSummary;
+}
+
+/**
+ * The fields the booking contract names, which every booking response carries and no others.
+ *
+ * Sorted, so a case can compare it with `Object.keys(booking).sort()`: a column added to the schema
+ * without a decision to publish it then fails the suites that assert the contract instead of leaking
+ * into a response unnoticed.
+ */
+export const BOOKING_FIELDS: readonly string[] = [
+  'bookedAt',
+  'event',
+  'id',
+  'status',
+  'tickets',
+  'totalPrice',
+  'userId',
+];
+
+/** The fields of the event summary a booking carries, sorted like `BOOKING_FIELDS`. */
+export const BOOKING_EVENT_FIELDS: readonly string[] = [
+  'category',
+  'eventCode',
+  'id',
+  'name',
+  'startsAt',
+  'venue',
+];
+
+/** A booking that is valid in every field, before a case spoils one of them. */
+export const VALID_BOOKING = { tickets: 2 };
+
+/** The booking a success response carries. */
+export function bookingOf(response: request.Response): PublicBooking {
+  return dataOf<{ booking: PublicBooking }>(response).booking;
+}
+
+/**
+ * Calls `POST /api/events/:id/book` with the token the case is about.
+ *
+ * The token is required rather than defaulted, unlike the event helpers: a booking names the caller
+ * as a row (`bookings.user_id` is a foreign key), so a token signed for the helper's throwaway id
+ * would be a foreign-key violation dressed up as a server fault. A case passes
+ * `tokenFor('USER', user.id)` — or `null` for the request that carries no token at all.
+ */
+export function postBooking(
+  eventId: string,
+  token: string | null,
+  body: Record<string, unknown> = VALID_BOOKING,
+) {
+  return withToken(request(app).post(`/api/events/${eventId}/book`).send(body), token);
+}
+
+/** The call with the caller's token attached; `null` is the request that carries none. */
+function withToken(call: request.Test, token: string | null) {
+  return token === null ? call : call.set('Authorization', `Bearer ${token}`);
+}
+
+/** The booking stored under `id`, so a case can assert what was written as well as what came back. */
+export function storedBooking(id: string) {
+  return prisma.booking.findUniqueOrThrow({ where: { id } });
+}
+
+/**
+ * How many bookings exist, which is how a refused request proves it wrote none — a booking created
+ * without the event's seats moving would otherwise pass a check of the seats alone.
+ */
+export function bookingCount() {
+  return prisma.booking.count();
+}

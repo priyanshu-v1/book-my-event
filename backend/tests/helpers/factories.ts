@@ -12,10 +12,13 @@ import { prisma } from '../../src/database/prisma.js';
 /** Comfortably in the future: an event built on this start is upcoming and can still be booked. */
 const EVENT_START = new Date('2027-03-14T18:30:00.000Z');
 
-/** A user that satisfies every column the schema requires. */
-export function createUser(email = 'booker@example.test') {
+/**
+ * A user that satisfies every column the schema requires; a normal user unless a case is about an
+ * admin, whose role the token carries and the guard reads.
+ */
+export function createUser(email = 'booker@example.test', role: 'USER' | 'ADMIN' = 'USER') {
   return prisma.user.create({
-    data: { name: 'Priya Raman', email, passwordHash: 'not-a-real-hash' },
+    data: { name: 'Priya Raman', email, passwordHash: 'not-a-real-hash', role },
   });
 }
 
