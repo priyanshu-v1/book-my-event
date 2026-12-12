@@ -1,0 +1,4 @@
+/* The single stylesheet Vite processes. Tailwind v4 is configured in CSS, so this import brings in
+   preflight and the default theme — there is no tailwind.config.js. The design foundation (colour
+   scale, typography, shared components) arrives in Phase 6. */
+@import 'tailwindcss';

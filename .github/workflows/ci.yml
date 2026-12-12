@@ -72,3 +72,35 @@ jobs:
 
       - name: Build
         run: npm --prefix backend run build
+
+  frontend:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+
+    # The SPA suite needs no database and no environment: it runs in jsdom against a mock server that
+    # lives in the sources, so this job is install, type-check, lint, test and build.
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Typecheck
+        run: npm --prefix frontend run typecheck
+
+      - name: Lint
+        run: npm --prefix frontend run lint
+
+      - name: Run frontend tests
+        run: npm --prefix frontend test
+
+      - name: Build
+        run: npm --prefix frontend run build
