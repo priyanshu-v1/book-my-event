@@ -85,7 +85,7 @@ architecture decisions live in `project-context.md`.
 - [x] RED/GREEN: `POST /api/bookings/:id/cancel` — owner only (403), before start, once only, seats restored
 - [x] RED/GREEN: `POST /api/events/:id/add-seats` (admin only, raises both counters, rejected when cancelled)
 - [x] RED/GREEN: cancelling an event cancels its confirmed bookings
-- [ ] REFACTOR: consolidate seat accounting in one place
+- [x] REFACTOR: consolidate seat accounting in one place
 
 ## Phase 6 — Frontend foundation
 

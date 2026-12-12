@@ -960,3 +960,27 @@ alone.
 **Reason:** the cancellation suite's own entry recorded that the helper would move "when a second
 suite needs it", and the cascade suite now asserts the same contract — one witness list for a booking
 row that must not have moved, so a column added to the model is answered in one place instead of two.
+
+## 2026-12-12 — Seat accounting is one module, and the repository keeps its transactions
+
+**Decision:** `modules/bookings/seats.ts` holds every statement that changes a seat counter —
+`takeSeats(tx, eventId, tickets)` (a guarded decrement, a count of zero is `INSUFFICIENT_SEATS`),
+`returnSeats(tx, eventId, tickets)` (an increment, with `totalSeats` deliberately untouched) and
+`raiseSeats(tx, id, seats)` (a status-guarded increment of both counters, a count of zero is
+`EVENT_CANCELLED`) — each taking the transaction client its caller opened. `insertBooking`,
+`cancelBookingAndReturnSeats` and `raiseEventSeats` keep their own `prisma.$transaction`, their
+row-level guards and their re-reads, and call the shared statement inside them. Two writes are named
+in the module as deliberate exceptions: `createEvent` initialises both counters as it inserts the
+row, and the cascade in `markEventCancelled` moves no counter at all.
+
+**Reason:** `specs/05` business rule 1 asks for one place to own seat accounting, and the phase had
+gathered three copies of "how a seat counter moves" in one repository, each free to drift while the
+endpoints around it were still being built. The module lives in the feature that owns seat accounting
+(`specs/05`, and the endpoint that adds the seats) rather than in a new shared folder, which keeps
+`src/errors` and `src/http` the only homes outside a feature, and passing the transaction client in
+keeps every transaction boundary and every guard that is about a row rather than about a counter
+exactly where it was — a move, not a redesign. Naming the cascade and event creation as exceptions is
+exact rather than tidy: `specs/01` says cancelling an event changes no counter, so there is no
+statement to share, and `createEvent` is the one write that sets both counters without moving them.
+The guard's new home also moves the file the earlier "A concurrency Red is evidenced by mutation"
+entry points at: the mutation still removes the `seatsAvailable` condition, now in `seats.ts`.

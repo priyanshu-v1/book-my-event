@@ -524,3 +524,24 @@ conversations live in `prompts/`.
   cases failing because the cascade did not exist; Green and Refactor: the full backend suite green
   with typecheck, lint and a Prettier check clean), committing each stage separately (`test:`,
   `feat:`, `refactor:`) before the documentation update.
+
+## 2026-12-12 — Phase 5: consolidating seat accounting (Refactor)
+
+- **Assistant:** planned the phase's Refactor from `specs/05` business rule 1 by locating every place
+  a seat counter moved and settled five decisions with the developer before writing anything — the new
+  `modules/bookings/seats.ts` as the single home, the names `takeSeats`/`returnSeats`/`raiseSeats`,
+  capacity validation staying with the service and the events schema, `createEvent`'s initial counters
+  left in place as the documented exception, and the repository-layout line in `project-context.md`
+  gaining the new file. It then created the module (three functions taking `Prisma.TransactionClient`,
+  each carrying the guard its own statement needs), rewired `insertBooking`,
+  `cancelBookingAndReturnSeats` and `raiseEventSeats` to call it inside the transactions they keep,
+  and recorded in the cascade's and `createEvent`'s docblocks that they deliberately move no seat
+  through it.
+- **Assistant:** verified the transaction-client type in the generated client rather than assuming it
+  (`Prisma.TransactionClient` in `prismaNamespace.ts`), kept the returned-seats statement an `update`
+  so its behaviour is byte-for-byte unchanged, and re-wrapped the two docblock lines of its own that
+  came out at 101 characters.
+- **Developer:** approved the plan and decisions A–E, and granted one explicit permission for the
+  assistant to run this stage's verification — typecheck and lint clean, `prettier --check` over
+  `backend/src/modules` clean, and 267 backend tests green with no test touched — then reviewed and
+  committed the `refactor:` stage before this documentation update.
