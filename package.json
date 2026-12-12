@@ -5,7 +5,7 @@
   "description": "Thin root task runner for the backend/ and frontend/ packages — deliberately not an npm workspace root, so both apps stay independently installable and deployable (see project-context.md decision 7)",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=20"
+    "node": ">=24.15.0"
   },
   "scripts": {
     "db:up": "docker compose up -d db",
