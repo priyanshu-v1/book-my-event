@@ -118,7 +118,7 @@ decisions live in `project-context.md`.
 
 ## Phase 8 — Booking flow & My Bookings
 
-- [ ] RED: the ticket count control (a whole number, at least 1, bounded by the seats left) and the total preview in exact hundredths
+- [x] RED: the ticket count control (a whole number, at least 1, bounded by the seats left) and the total preview in exact hundredths (`frontend/src/components/BookingModal.test.tsx`: six cases over the count the modal opens at, the bounds its input carries — a whole number, at least one, no more than the seats left — the seats left stated as the bound, the total for one and for three tickets, an amount a float product would answer wrongly, and a count below one, above the seats left or left blank refused with the client's own message and no total; the modal is rendered directly, so the press that opens it and the write stay with the tasks that own them; the preview is read by the word its label carries, leaving the modal's title and the wording between the label and the amount unpinned; the fraction rule and the arithmetic are pinned by `frontend/src/lib/formChecks.test.ts` and `frontend/src/lib/money.test.ts`)
 - [ ] RED: booking success updates seats shown in the UI; errors surface clear messages
 - [ ] RED: My Bookings lists the caller's bookings in the API's order with the status as text, and shows an empty state when there are none
 - [ ] RED: the cancel action is offered only while cancelling is still possible, and it asks for confirmation before it acts

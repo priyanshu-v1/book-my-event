@@ -932,3 +932,33 @@ conversations live in `prompts/`.
   module rather than in `handlers.ts`, and no widening to the card's shape), reviewed the change and
   committed the `refactor:` stage before this documentation update.
 
+## 2026-12-13 — Phase 8: the booking modal's count and preview (Red)
+
+- **Assistant:** planned the Red stage from `specs/06` §"Booking" 1–3 and business rules 2 and 3 with
+  `specs/05` and the code already in place, and settled five decisions with the developer before
+  writing anything — the modal's home and props, the control as a `TextInput type="number"` with
+  `min`/`max` and the seats left as its hint, the exact-hundredths product as a `previewTotal` helper
+  in `lib/money.ts` with a suite of its own, the count's shape check joining `lib/formChecks.ts`, and
+  the count opening at one. It then wrote `components/BookingModal.test.tsx` (six cases over the
+  control and the preview, rendering the modal directly so the press that opens it and the write stay
+  with the tasks that own them), `lib/money.test.ts` (the ordinary products and the three amounts a
+  float product answers differently) and the five count cases in `lib/formChecks.test.ts` — no
+  production file was touched.
+- **Assistant:** read the installed `user-event` rather than assuming it — `number` is an editable
+  input type there and `editInputElement` guards number inputs with `isValidNumberInput`, so `clear()`
+  and `type()` reach the control — and read the preview by the word its label carries, so a case states
+  the total a visitor sees without pinning the wording between the label and the amount or any unit
+  price beside it.
+- **Assistant:** raised the two things the plan could not settle alone rather than deciding them
+  silently — the above-bound count as a client check, which this task line asks for while `specs/06`
+  business rule 2 lists only "a whole number of at least one", documented in both suites with the API's
+  `INSUFFICIENT_SEATS` still the authority; and the `lib/money.ts` docblock sentence that says the
+  preview arithmetic belongs to the screen, which the Green corrects. Its run of the four verification
+  commands confirmed the Red — the two missing exports, the modal suite failing to resolve its module,
+  144 tests green across the other 27 files, typecheck naming exactly the three symbols, Prettier clean
+  — and reported the 17 `no-unsafe-call` errors as what they are: those same three missing symbols,
+  reached by a lint rule the earlier Red stages' component imports never triggered.
+- **Developer:** approved the plan and all five decisions, granted one explicit permission for the four
+  verification commands, accepted the Red with its lint state rather than reshaping the suites for it,
+  and committed the `test:` stage before this documentation update.
+
