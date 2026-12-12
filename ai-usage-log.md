@@ -116,3 +116,21 @@ conversations live in `prompts/`.
   reviewed each stage's run before approving the next. Ran every verification — Red failing for the
   expected reason, then 45 backend and 2 frontend tests, lint and build green — and kept the engine
   alignment as its own commit.
+
+## 2026-12-12 — Phase 1: data model, constraints and the admin seed
+
+- **Assistant:** planned Phase 1 from `specs/01`/`specs/02` and the installed Prisma 7 CLI reference,
+  then wrote the failing suites first — the database invariants (unique email and event code, the seat,
+  price and ticket CHECKs, booking foreign keys and their delete restriction, column defaults,
+  two-decimal money) and the seed (admin from the environment, bcrypt hash, idempotent re-run, every
+  invalid variable reported). Green added the schema with snake_case mapping, the migration carrying the
+  five hand-written CHECK constraints, the environment-validated seed loader, the shared password helper
+  and the seed scripts; the Refactor moved the fixtures into `tests/helpers/factories.ts` and chained
+  client generation into `migrate`.
+- **Assistant:** diagnosed the one Green failure — Prisma 7 leaves the generated client stale after a
+  schema sync, so the suite saw `prisma.user` undefined — and proposed the chained script plus
+  `migrate:create` that followed from it, asking before changing the documented commands.
+- **Developer:** chose the database naming convention (snake_case via `@@map`/`@map`), created the Phase
+  1 branch, moved the password helper into the auth module instead of a new `src/lib/`, approved chaining
+  generation into `migrate` (and recording it in `project-context.md`), and ran every command in every
+  stage — Red, Green and Refactor, each verified and committed on its own.

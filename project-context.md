@@ -140,7 +140,10 @@ working on that app alone. Each app is installed separately (`npm --prefix backe
 | Command | Purpose |
 | --- | --- |
 | `npm run db:up` / `db:down` | start / stop the PostgreSQL container |
-| `npm run migrate` | `prisma migrate dev` |
+| `npm run db:setup` | generate the client, migrate both databases, seed the admin |
+| `npm run migrate` | `prisma migrate dev`, then `prisma generate` |
+| `npm run migrate:create` | author a migration without applying it (hand-written SQL goes here) |
+| `npm run migrate:test` | apply migrations to the test database |
 | `npm run seed` | create the admin account from environment variables |
 | `npm run dev` | backend and frontend together |
 | `npm test` | backend + frontend test suites |
@@ -164,5 +167,8 @@ the backend scaffold, the validated environment module, the Prisma wiring (CLI c
 the client generator, the singleton, and migrations run against both databases), the Vitest +
 Supertest harness (serial test files, a guarded truncate before each test), the response envelope
 with the error-code catalogue and the central error handler, and the frontend scaffold — Vite,
-React, Tailwind v4, and Vitest with React Testing Library and MSW — with a CI job per app. Next:
-Phase 1, the data model and seed.
+React, Tailwind v4, and Vitest with React Testing Library and MSW — with a CI job per app. Phase 1
+added the `users`, `events` and `bookings` tables — snake_case, with decimal money, restricted foreign
+keys and the five CHECK constraints the schema language cannot express — the idempotent admin seed that
+takes its credentials from the environment, and the shared test factories. Next: Phase 2,
+authentication.
