@@ -32,6 +32,32 @@ const JWT_EXPIRES_IN_PATTERN = /^(\d+)([smhd])$/;
 /** How many seconds one unit of a token lifetime is worth. */
 const DURATION_UNITS_IN_SECONDS: Record<string, number> = { s: 1, m: 60, h: 3_600, d: 86_400 };
 
+/**
+ * Where the SPA is served from while developing, and therefore the origin the API answers for when
+ * nothing is configured — so a fresh checkout needs no configuration at all.
+ */
+const CORS_ORIGINS_DEFAULT = 'http://localhost:5173';
+
+/**
+ * The origins a browser may call the API from.
+ *
+ * One variable holds the whole list, so another origin — a second dev port, a preview build, a
+ * hosted front end — is added by configuration rather than by code:
+ * `CORS_ORIGINS="http://localhost:5173,https://app.example.com"`. Every entry is validated as a URL
+ * and a list that names nothing is refused, so a typo is reported at boot with the rest of the
+ * environment instead of by a browser that quietly refuses to call the API.
+ */
+const corsOriginsSchema = z
+  .string()
+  .default(CORS_ORIGINS_DEFAULT)
+  .transform((value) =>
+    value
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin !== ''),
+  )
+  .pipe(z.array(z.url()).min(1));
+
 // NODE_ENV, PORT and the JWT settings are the variables every run needs; the database URL is
 // resolved separately below, because which of the two URL variables applies depends on NODE_ENV.
 const envSchema = z.object({
@@ -44,6 +70,7 @@ const envSchema = z.object({
     .string()
     .regex(JWT_EXPIRES_IN_PATTERN, 'JWT_EXPIRES_IN must be a duration with a unit, such as 24h')
     .default('24h'),
+  CORS_ORIGINS: corsOriginsSchema,
 });
 
 /**
@@ -77,6 +104,8 @@ export interface Env {
   readonly databaseUrl: string;
   readonly jwtSecret: string;
   readonly jwtExpiresInSeconds: number;
+  /** The browser origins a request may come from, in the order they were configured. */
+  readonly corsOrigins: readonly string[];
 }
 
 export class EnvValidationError extends Error {
@@ -174,6 +203,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     PORT: port,
     JWT_SECRET: jwtSecret,
     JWT_EXPIRES_IN: jwtExpiresIn,
+    CORS_ORIGINS: corsOrigins,
   } = parsed.data;
   const resolved = resolveDatabaseUrl(nodeEnv, source);
 
@@ -187,6 +217,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     databaseUrl: resolved.databaseUrl,
     jwtSecret,
     jwtExpiresInSeconds: durationInSeconds(jwtExpiresIn),
+    corsOrigins,
   };
 }
 

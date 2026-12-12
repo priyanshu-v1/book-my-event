@@ -39,6 +39,9 @@ describe('loadEnv', () => {
         databaseUrl: DEVELOPMENT_DATABASE_URL,
         jwtSecret: JWT_SECRET,
         jwtExpiresInSeconds: 86_400,
+        // Nothing is configured here, so the list is the one the module defaults to: the origin the
+        // SPA is served from while developing.
+        corsOrigins: ['http://localhost:5173'],
       });
     });
 
