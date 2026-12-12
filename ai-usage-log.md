@@ -603,3 +603,20 @@ conversations live in `prompts/`.
   update. The Red baseline was confirmed first — 7 of the 9 suite files failing to resolve their
   component imports, the expected reason — then 9 files and 33 tests green, typecheck and lint clean, and
   the production build carrying the tokens and every role utility the components name.
+
+## 2026-12-12 — Phase 6: the design foundation refactor pass
+
+- **Assistant:** read the seven foundation suites and the nine components and named the duplication the
+  Green had knowingly left — the field control's look and id wiring copied between `TextInput` and
+  `Select`, and the focus ring restated by the button, the text input and the select. Before designing the
+  fix it read the installed `eslint-plugin-react-refresh` rule instead of assuming it, and found that a
+  `.tsx` component module cannot export a helper or a hook without failing `only-export-components`, which
+  is what moved both to `src/lib/`. It then added `focusRing.ts` (`FOCUS_RING`) and `fieldControl.ts`
+  (`fieldControlClasses`, `useFieldControl`), rewired the three components, left `Field.tsx` and every test
+  untouched, and kept the badge's and notice's tone maps independent on the developer's instruction.
+- **Assistant:** confirmed the outcome in the tree rather than by memory — the ring string and the control
+  string each occurring once, in the new modules — and disclosed the two class-list orderings the
+  composition moved, with the reason neither is a rendered change.
+- **Developer:** set the scope (the ring and the field control, no shared status map), required behaviour
+  and rendered output to be preserved, and ran the four verification commands himself — the suite,
+  typecheck, lint and the production build all green — before committing the `refactor:` stage.

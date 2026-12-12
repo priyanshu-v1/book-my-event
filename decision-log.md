@@ -1085,3 +1085,41 @@ and restores focus to the recorded element in the effect's cleanup. Escape is ha
 so they belong to the one overlay every screen uses rather than to each caller. The document listener is
 what makes Escape work wherever focus has moved inside the dialog, and recording the opener is what makes
 the hand-back honest instead of a guess at an id.
+
+## 2026-12-12 — The focus ring is one class string, and the button owns its offset
+
+**Decision:** `frontend/src/lib/focusRing.ts` exports `FOCUS_RING`
+(`focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none`), read by `Button`,
+`TextInput` and `Select`, while the two `focus-visible:ring-offset-*` classes stay in `Button.tsx`, beside
+a comment saying why.
+
+**Reason:** the three focusable controls restated the same ring, and a focus treatment is one rule of
+`specs/06`'s accessibility section, so it belongs where a control reads it rather than spells it. The
+offset is not part of the ring — it exists because the button has no border of its own to hug — so it
+stays the button's own class list, and the module holds one string and one idea. What the button composes
+is the same set of utilities as before, with `outline-none` two positions earlier: no behavioural or
+visual change, because classes that set different properties are not resolved by their order in the
+attribute, and no suite asserts a class name. The module lives in `src/lib/` rather than in
+`components/Field.tsx` because `react-refresh/only-export-components` — the rule `react-refresh`'s Vite
+preset enables with `allowConstantExport` — reports any non-capitalised export from a `.tsx` file that
+exports a component, while a `.ts` file beneath `src/lib/` is never scanned for it.
+
+## 2026-12-12 — The field control's look and wiring live in `lib/fieldControl.ts`
+
+**Decision:** `frontend/src/lib/fieldControl.ts` exports `fieldControlClasses(invalid)` — the control's
+base look, the shared focus ring, the disabled state and the refusal border — and
+`useFieldControl(id, message, tone)`, which returns `{ controlId, messageId, invalid }`. `TextInput` and
+`Select` read both and keep only what is their own, the input's placeholder tone and the select's options;
+`FieldTone` stays declared in `components/Field.tsx` and is imported as a type, and `Field.tsx` itself is
+unchanged.
+
+**Reason:** the two controls copied the same eleven lines — the class string, the
+`useId` derivation, the `-message` id and the `tone === 'error'` rule — so the field family had
+two places to change while the wrapper, the third piece of it, knew nothing about them. The
+wrapper keeps the label and the message because it renders them, and the control's half sits
+beside it in `src/lib/` — the home the earlier decision gave helpers that hold no rule, and the
+only one that can hold an exported function or hook next to a component. The wiring is a hook
+because `useId` is what makes a generated id, and `FieldTone` is imported rather than declared
+again so the tone has one definition; being a type, that import adds nothing to the bundle. The
+result is the same classes on the same elements — the select's list is unchanged, and the input's
+placeholder tone arrives one position later, which the browser does not read.
