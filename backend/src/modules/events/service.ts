@@ -60,7 +60,9 @@ export function toPublicEvent(event: Event): PublicEvent {
  *
  * The event starts `ACTIVE` with every seat available — one never starts partially sold — and the
  * code reaches here already normalised by the schema, so a duplicate is found whatever casing or
- * padding the caller used, cancelled events included.
+ * padding the caller used, cancelled events included. Filling both counters in is the one write
+ * that does not go through the shared seat accounting (`modules/bookings/seats.ts`), because a new
+ * event has sold nothing yet and there is no movement to make.
  *
  * @throws {AppError} EVENT_CODE_TAKEN when another event already holds the code.
  */

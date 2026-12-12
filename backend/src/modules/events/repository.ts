@@ -76,7 +76,9 @@ export async function saveEvent(id: string, fields: EditableEvent) {
  * become `CANCELLED` at the same instant, in the same transaction (`specs/05`, Event cancellation
  * cascade), keeping the tickets and the price each was sold at; their own guard is what leaves a
  * booking its owner had already cancelled alone. No seat is returned, because the event is no
- * longer bookable at all (`specs/01-data-model.md`, Seat accounting model).
+ * longer bookable at all (`specs/01-data-model.md`, Seat accounting model) — which is why this
+ * write calls no seat-accounting statement: cancelling an event is the one operation that sits
+ * outside the shared accounting in `modules/bookings/seats.ts`.
  *
  * @throws {AppError} EVENT_CANCELLED when the event is no longer `ACTIVE`.
  */
