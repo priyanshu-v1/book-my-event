@@ -155,3 +155,20 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and the four decisions it raised (32-character secret floor,
   middleware file placement, refactor scope, `feature/authentication`), ran every verification at every
   stage, and reviewed each stage's run before approving the next.
+
+## 2026-12-12 — Phase 3: event creation Red tests
+
+- **Assistant:** planned the Red stage from `specs/03`/`specs/01` against the code already in place and
+  wrote the failing suite for `POST /api/events`: the admin-only guard, the seven required fields,
+  fields the endpoint must not accept, the price, capacity and start-date rules, the four categories,
+  the three-to-thirty-character code and the accepted past start date, plus the event contract and the
+  stored row. It added `tokenFor(role)` to the auth helper and an `eventOf`/`PublicEvent` accessor so
+  the four event suites read one contract, and checked the installed zod 4.6.7 for the date-time options
+  the offset case needs instead of assuming them.
+- **Assistant:** raised the one question the spec leaves open — a capacity or price the column cannot
+  store — and on the developer's instruction pinned it as bad input rather than an invented business
+  ceiling, recording the reasoning in `decision-log.md` along with the request types the suite fixes.
+- **Developer:** approved the plan and decisions A–H, corrected decision C (no arbitrary seat limit;
+  handle storage overflow safely), chose the event contract, money as a JSON number, exact enum casing
+  and the ISO instant rule, and ran the Red suite, confirming it failed for the expected reason — the
+  route is not mounted yet. The assistant ran no commands of its own.

@@ -252,3 +252,27 @@ suppression comment. A definition file is exempt from that rule, needs no import
 of the program is what makes the augmentation apply — and keeps the auth module's code free of
 declarations that produce no JavaScript.
 
+## 2026-12-12 — A value the columns cannot store is bad input, not a business limit
+
+**Decision:** event creation checks `ticketPrice` against `DECIMAL(10,2)` (at most 99999999.99, at most
+two decimals) and `totalSeats` against the `int4` range the column uses (at most 2147483647), so a value
+storage cannot hold is a 400 `VALIDATION_ERROR` rather than a 500. No ceiling beyond the one the schema
+already fixes is introduced.
+
+**Reason:** `specs/01-data-model.md` fixes the column types, so their ranges are a fact of the data model
+rather than a new rule; accepting a value the column rejects would surface as an unexpected 500 for
+input the client could have been told about. `specs/03` asks only for "a whole number of at least 1" and
+a price "greater than zero", and neither is widened here.
+
+## 2026-12-12 — The event request types are strict
+
+**Decision:** `POST /api/events` (and the update that follows) accepts `ticketPrice` only as a JSON
+number, `totalSeats` only as an integer, `category` only as one of the four exact enum values, and
+`startsAt` only as a full ISO-8601 date-time (`Z` or an offset), stored as the UTC instant it names.
+`eventCode` is trimmed and upper-cased and then measured, 3–30 characters, with no character whitelist.
+
+**Reason:** the SPA is the only client and sends back what the API answers with, so a permissive reader
+would only hide a mistake — `specs/00` rule 6 already refuses a field that does not fit instead of
+coercing it. An offset date-time is accepted because `specs/01` asks for "a UTC instant", not for one
+spelling of it, while a date-only string names no instant at all and is refused.
+
