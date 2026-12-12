@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { EventCard } from '../components/EventCard';
@@ -9,7 +10,7 @@ import { EventFilterBar } from '../components/EventFilterBar';
 import { HeroBand } from '../components/HeroBand';
 import { LoadingState } from '../components/LoadingState';
 import { useEventList } from '../hooks/useEventList';
-import { BLANK_FILTERS, filtersOf } from '../lib/eventFilters';
+import { BLANK_FILTERS, filtersOf, namedFiltersOf } from '../lib/eventFilters';
 import type { FilterValues } from '../lib/eventFilters';
 import { refusalOf } from '../lib/formRefusal';
 import { useFormValues } from '../lib/formValues';
@@ -24,6 +25,15 @@ const EMPTY_TITLE = 'No upcoming events';
 
 /** What the empty state offers to do next. */
 const EMPTY_HINT = 'New events appear here as soon as they are published.';
+
+/** What the empty state says when the search itself matched nothing. */
+const NO_MATCHES_TITLE = 'No events match those filters';
+
+/** What it says before the filters it names. */
+const NO_MATCHES_LEAD = 'The search was made with';
+
+/** What the control that empties the bar is called. */
+const CLEAR_FILTERS = 'Clear filters';
 
 /** How many placeholder cards stand in for the list while it is on its way. */
 const PLACEHOLDER_COUNT = 6;
@@ -46,16 +56,32 @@ export function DashboardPage() {
   const query = useEventList(filtersOf(values));
   const refused = query.error ? refusalOf(query.error, EVENT_SEARCH_PARAMETERS) : null;
 
+  /** Empties the bar, which is what returns the page to the plain list. */
+  function clearFilters(): void {
+    for (const parameter of EVENT_SEARCH_PARAMETERS) {
+      change(parameter, BLANK_FILTERS[parameter]);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <HeroBand />
       <EventFilterBar values={values} onChange={change} errors={refused?.fields ?? {}} />
       <section className="flex flex-col gap-6">
         <h2 className="text-heading font-semibold text-ink">Upcoming events</h2>
-        {listOf(query, refused?.message ?? null)}
+        {listOf(query, refused?.message ?? null, { values, onClear: clearFilters })}
       </section>
     </div>
   );
+}
+
+/**
+ * What the list has to know about the filter bar: the values it is holding, so a search that matched
+ * nothing can say which filters produced it, and the one thing that empties it.
+ */
+interface ListFilters {
+  values: FilterValues;
+  onClear: () => void;
 }
 
 /**
@@ -68,7 +94,11 @@ export function DashboardPage() {
  * where it is. A failure that arrives while events are already on screen leaves them there too,
  * because the retry belongs to a screen that has nothing to show.
  */
-function listOf(query: UseQueryResult<Event[]>, message: string | null): ReactNode {
+function listOf(
+  query: UseQueryResult<Event[]>,
+  message: string | null,
+  filters: ListFilters,
+): ReactNode {
   const events = query.data ?? [];
 
   if (query.isPending) {
@@ -84,10 +114,36 @@ function listOf(query: UseQueryResult<Event[]>, message: string | null): ReactNo
   }
 
   if (events.length === 0) {
-    return <EmptyState title={EMPTY_TITLE}>{EMPTY_HINT}</EmptyState>;
+    return emptyStateOf(filters);
   }
 
   return <EventList events={events} />;
+}
+
+/**
+ * What the list says when nothing is on offer (`specs/06`, "Dashboard and search" 7).
+ *
+ * Zero matches is never an error (`specs/04`), and a search that matched nothing is a state of its
+ * own: it names the filters that produced it and offers the one control that undoes them, so the
+ * visitor can see what to widen instead of guessing. The plain list keeps its own empty state and no
+ * such control, because there is nothing to clear — the filters are what make the way out mean
+ * something.
+ */
+function emptyStateOf({ values, onClear }: ListFilters): ReactNode {
+  const named = namedFiltersOf(values);
+
+  if (named.length === 0) {
+    return <EmptyState title={EMPTY_TITLE}>{EMPTY_HINT}</EmptyState>;
+  }
+
+  return (
+    <EmptyState
+      title={NO_MATCHES_TITLE}
+      action={<Button variant="secondary" onClick={onClear}>{CLEAR_FILTERS}</Button>}
+    >
+      {`${NO_MATCHES_LEAD} ${named.join(', ')}.`}
+    </EmptyState>
+  );
 }
 
 /**

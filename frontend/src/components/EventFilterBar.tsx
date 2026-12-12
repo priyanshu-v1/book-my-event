@@ -1,5 +1,5 @@
 import { CATEGORY_LABELS } from '../lib/categoryTreatments';
-import { FILTER_BAR_ID } from '../lib/eventFilters';
+import { FILTER_BAR_ID, FILTER_FIELD_LABELS } from '../lib/eventFilters';
 import type { FilterValues } from '../lib/eventFilters';
 import type { FieldErrors } from '../lib/formRefusal';
 import { EVENT_CATEGORIES } from '../types/event';
@@ -31,8 +31,8 @@ interface EventFilterBarProps {
  * range, which is where the visitor has to change something.
  *
  * The values, the refusal and the read they describe belong to the page; the bar itself decides only
- * how a field is asked — its labels, its options, and the states it can be in — while the fields
- * themselves are stated once in `lib/eventFilters.ts`.
+ * how a field is asked — its type, its options and the states it can be in — while the fields
+ * themselves, and the label each one carries, are stated once in `lib/eventFilters.ts`.
  */
 export function EventFilterBar({ values, onChange, errors }: EventFilterBarProps) {
   return (
@@ -40,21 +40,21 @@ export function EventFilterBar({ values, onChange, errors }: EventFilterBarProps
       <Card className="p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <TextInput
-            label="Name"
+            label={FILTER_FIELD_LABELS.name}
             value={values.name}
             onChange={(event) => onChange('name', event.target.value)}
             message={errors.name}
             tone={toneOf(errors.name)}
           />
           <TextInput
-            label="Venue"
+            label={FILTER_FIELD_LABELS.venue}
             value={values.venue}
             onChange={(event) => onChange('venue', event.target.value)}
             message={errors.venue}
             tone={toneOf(errors.venue)}
           />
           <Select
-            label="Category"
+            label={FILTER_FIELD_LABELS.category}
             value={values.category}
             onChange={(event) => onChange('category', event.target.value)}
             message={errors.category}
@@ -68,7 +68,7 @@ export function EventFilterBar({ values, onChange, errors }: EventFilterBarProps
             ))}
           </Select>
           <TextInput
-            label="From date"
+            label={FILTER_FIELD_LABELS.dateFrom}
             type="date"
             value={values.dateFrom}
             onChange={(event) => onChange('dateFrom', event.target.value)}
@@ -76,7 +76,7 @@ export function EventFilterBar({ values, onChange, errors }: EventFilterBarProps
             tone={toneOf(errors.dateFrom)}
           />
           <TextInput
-            label="To date"
+            label={FILTER_FIELD_LABELS.dateTo}
             type="date"
             value={values.dateTo}
             onChange={(event) => onChange('dateTo', event.target.value)}
@@ -84,7 +84,7 @@ export function EventFilterBar({ values, onChange, errors }: EventFilterBarProps
             tone={toneOf(errors.dateTo)}
           />
           <TextInput
-            label="Min price"
+            label={FILTER_FIELD_LABELS.minPrice}
             inputMode="decimal"
             value={values.minPrice}
             onChange={(event) => onChange('minPrice', event.target.value)}
@@ -92,7 +92,7 @@ export function EventFilterBar({ values, onChange, errors }: EventFilterBarProps
             tone={toneOf(errors.minPrice)}
           />
           <TextInput
-            label="Max price"
+            label={FILTER_FIELD_LABELS.maxPrice}
             inputMode="decimal"
             value={values.maxPrice}
             onChange={(event) => onChange('maxPrice', event.target.value)}
