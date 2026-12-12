@@ -141,11 +141,12 @@ function hundredthsOf(amount: string): bigint {
 }
 
 /**
- * The path parameter of a single-event endpoint — the event's own asked for by id, and the booking
- * that names the event it books (`specs/05`). An id that is not a UUID is bad input (`specs/00`
- * rule 1) rather than a missing resource.
+ * The path parameter of an endpoint that names one row — the event an event endpoint acts on, and
+ * the booking a cancellation names (`specs/05`). Both ids are the UUID `specs/01-data-model.md`
+ * fixes, so one reader serves them; an id that is not one is bad input (`specs/00` rule 1) rather
+ * than a missing resource.
  */
-export const eventIdSchema = z.object({ id: z.uuid() });
+export const idParamSchema = z.object({ id: z.uuid() });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;

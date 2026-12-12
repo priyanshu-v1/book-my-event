@@ -1,11 +1,18 @@
 import { AppError, ErrorCode } from '../../errors/app-error.js';
 import type { Event } from '../../generated/prisma/client.js';
 import { findEventById } from '../events/repository.js';
-import { findBookingsByUser, insertBooking, type BookingWithEvent } from './repository.js';
+import {
+  cancelBookingAndReturnSeats,
+  findBookingById,
+  findBookingsByUser,
+  insertBooking,
+  type BookingWithEvent,
+} from './repository.js';
 import type { BookTicketsInput } from './schema.js';
 
 /**
- * The rules of booking tickets and of reading them back (`specs/05-bookings.md`).
+ * The rules of booking tickets, of reading them back and of cancelling them
+ * (`specs/05-bookings.md`).
  *
  * The stored row never leaves this module: what a response carries is assembled here, so no
  * endpoint can hand out a column the contract does not name, and money leaves as a two-decimal
@@ -115,6 +122,29 @@ export async function listMyBookings(userId: string): Promise<readonly PublicBoo
 }
 
 /**
+ * Cancels the booking `bookingId` for the caller `userId` (`specs/05`, Cancellation).
+ *
+ * The booking is asked whether it may be cancelled at all before anything is written, so the rule
+ * reads as a rule and a refusal leaves every row exactly as it was. What that check cannot
+ * cover — two cancellations of the same booking arriving together — is the guarded write
+ * `cancelBookingAndReturnSeats` runs, which refuses the loser with the same 409 rather than
+ * returning its seats twice.
+ *
+ * One `now` is read for the whole request: the same instant decides whether the event has started
+ * and is stamped as `cancelledAt`.
+ *
+ * @throws {AppError} NOT_FOUND when no booking holds the id, FORBIDDEN when the caller did not make
+ * it, BOOKING_ALREADY_CANCELLED when it is already cancelled, EVENT_ALREADY_STARTED when its event
+ * has begun.
+ */
+export async function cancelBooking(bookingId: string, userId: string): Promise<PublicBooking> {
+  const now = new Date();
+  const booking = await assertBookingCancellable(bookingId, userId, now);
+
+  return toPublicBooking(await cancelBookingAndReturnSeats(booking, now));
+}
+
+/**
  * Refuses an event that is not there, is no longer on sale, or has already begun (`specs/05`,
  * Booking rule 2).
  *
@@ -157,4 +187,45 @@ function assertSeatsAvailable(event: Event, tickets: number): void {
   if (tickets > event.seatsAvailable) {
     throw new AppError(ErrorCode.INSUFFICIENT_SEATS);
   }
+}
+
+/**
+ * Refuses a booking that is not there, is not the caller's, is already cancelled, or names an event
+ * that has begun (`specs/05`, Cancellation rules 1 and 2).
+ *
+ * The order is existence, then ownership, then the two states: an id naming no row has no owner to
+ * ask about, and a caller who does not own the booking is refused before a booking that is not
+ * theirs is inspected. `specs/05` fixes no precedence between the two states, so the booking's own
+ * status is asked first — the order the booking endpoint already states for the event's. `now` is
+ * passed in rather than read here, so one request has one clock and the instant that decides
+ * whether the event has started is also the one stamped as `cancelledAt`.
+ *
+ * @throws {AppError} NOT_FOUND when no booking holds the id, FORBIDDEN when another user made it,
+ * BOOKING_ALREADY_CANCELLED when it is already cancelled, EVENT_ALREADY_STARTED when its event has
+ * begun.
+ */
+async function assertBookingCancellable(
+  id: string,
+  userId: string,
+  now: Date,
+): Promise<BookingWithEvent> {
+  const booking = await findBookingById(id);
+
+  if (!booking) {
+    throw new AppError(ErrorCode.NOT_FOUND);
+  }
+
+  if (booking.userId !== userId) {
+    throw new AppError(ErrorCode.FORBIDDEN);
+  }
+
+  if (booking.status === 'CANCELLED') {
+    throw new AppError(ErrorCode.BOOKING_ALREADY_CANCELLED);
+  }
+
+  if (booking.event.startsAt.getTime() <= now.getTime()) {
+    throw new AppError(ErrorCode.EVENT_ALREADY_STARTED);
+  }
+
+  return booking;
 }

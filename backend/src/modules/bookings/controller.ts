@@ -3,9 +3,9 @@ import type { Request, Response } from 'express';
 import { sendSuccess } from '../../http/envelope.js';
 import { validate } from '../../http/validate.js';
 import { callerOf } from '../auth/middleware.js';
-import { eventIdSchema } from '../events/schema.js';
+import { idParamSchema } from '../events/schema.js';
 import { bookTicketsSchema } from './schema.js';
-import { bookTickets, listMyBookings } from './service.js';
+import { bookTickets, cancelBooking, listMyBookings } from './service.js';
 
 /**
  * The booking endpoints (`specs/05-bookings.md`).
@@ -19,7 +19,7 @@ import { bookTickets, listMyBookings } from './service.js';
 
 /** `POST /api/events/:id/book` — books the tickets and answers 201 with the booking. */
 export async function book(request: Request, response: Response): Promise<void> {
-  const { id } = validate(eventIdSchema, request.params);
+  const { id } = validate(idParamSchema, request.params);
   const caller = callerOf(request);
   const booking = await bookTickets(id, caller.id, validate(bookTicketsSchema, request.body));
 
@@ -37,4 +37,18 @@ export async function listMine(request: Request, response: Response): Promise<vo
   const caller = callerOf(request);
 
   sendSuccess(response, 'bookings', await listMyBookings(caller.id));
+}
+
+/**
+ * `POST /api/bookings/:id/cancel` — cancels the caller's own booking and answers 200 with it.
+ *
+ * The caller is the only thing read from the request besides the id, and it comes from the token
+ * the guard verified: the service asks whether the booking belongs to that caller, so naming the id
+ * of somebody else's booking cannot cancel it.
+ */
+export async function cancel(request: Request, response: Response): Promise<void> {
+  const { id } = validate(idParamSchema, request.params);
+  const caller = callerOf(request);
+
+  sendSuccess(response, 'booking', await cancelBooking(id, caller.id));
 }
