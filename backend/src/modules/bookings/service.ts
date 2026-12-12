@@ -11,8 +11,7 @@ import {
 import type { BookTicketsInput } from './schema.js';
 
 /**
- * The rules of booking tickets, of reading them back and of cancelling them
- * (`specs/05-bookings.md`).
+ * The rules of booking tickets, reading them back and cancelling them (`specs/05-bookings.md`).
  *
  * The stored row never leaves this module: what a response carries is assembled here, so no
  * endpoint can hand out a column the contract does not name, and money leaves as a two-decimal
@@ -168,7 +167,7 @@ async function assertEventBookable(id: string): Promise<Event> {
     throw new AppError(ErrorCode.EVENT_CANCELLED);
   }
 
-  if (event.startsAt.getTime() <= now.getTime()) {
+  if (hasStarted(event.startsAt, now)) {
     throw new AppError(ErrorCode.EVENT_ALREADY_STARTED);
   }
 
@@ -223,9 +222,21 @@ async function assertBookingCancellable(
     throw new AppError(ErrorCode.BOOKING_ALREADY_CANCELLED);
   }
 
-  if (booking.event.startsAt.getTime() <= now.getTime()) {
+  if (hasStarted(booking.event.startsAt, now)) {
     throw new AppError(ErrorCode.EVENT_ALREADY_STARTED);
   }
 
   return booking;
+}
+
+/**
+ * Whether an event starting at `startsAt` has begun by `now` (`specs/05`, business rule 5).
+ *
+ * One comparison serves both halves of that rule — an event that has started cannot be booked,
+ * and a booking for an event that has started cannot be cancelled — so the boundary cannot move
+ * in one endpoint and be left behind in the other. It is `<=` rather than `<`: at the instant it
+ * starts, an event has begun.
+ */
+function hasStarted(startsAt: Date, now: Date): boolean {
+  return startsAt.getTime() <= now.getTime();
 }
