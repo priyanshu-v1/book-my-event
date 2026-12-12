@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { eventFixture } from '../test/fixtures/events';
 import type { Event } from '../types/event';
 import { EventCard } from './EventCard';
 
@@ -44,30 +45,6 @@ const START_FORMAT: Intl.DateTimeFormatOptions = {
   hour: 'numeric',
   minute: '2-digit',
 };
-
-/**
- * One event, as `data.event` reports it (`specs/03-events.md`), with only the field a case is about
- * overridden. It stays local to this file: the card is the first reader of an event, and the fixture
- * moves to the shared harness when a second suite needs it.
- */
-function eventFixture(overrides: Partial<Event> = {}): Event {
-  return {
-    id: '7c1d0f2a-5b4e-4d3c-8a19-2f6e7b8c9d01',
-    eventCode: 'ROCK-NIGHT',
-    name: 'Rock Night Live',
-    venue: 'Nehru Centre, Mumbai',
-    category: 'CONCERT',
-    startsAt: startIn(30 * DAY_MS),
-    ticketPrice: 1250.5,
-    totalSeats: 200,
-    seatsAvailable: 3,
-    status: 'ACTIVE',
-    cancelledAt: null,
-    createdAt: NOW.toISOString(),
-    updatedAt: NOW.toISOString(),
-    ...overrides,
-  };
-}
 
 /** A start date `offset` milliseconds away from the frozen instant. */
 function startIn(offset: number): string {

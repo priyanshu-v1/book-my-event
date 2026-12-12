@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { storeSession } from '../lib/sessionStorage';
-import { refusal, TEST_API_BASE_URL, TEST_EVENT, TEST_SESSION } from '../test/mocks/handlers';
+import { eventFixture, TEST_EVENT } from '../test/fixtures/events';
+import { refusal, TEST_API_BASE_URL, TEST_SESSION } from '../test/mocks/handlers';
 import { server } from '../test/mocks/server';
 import { renderWithProviders } from '../test/renderWithProviders';
 import type { ApiErrorBody, ApiSuccess } from '../types/api';
@@ -160,11 +161,6 @@ const PLACEHOLDER_CARD = 'event-card-placeholder';
 /** A day, so a case's two events sit plainly on either side of one another. */
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One event, as `data.events` reports it, with the fields a case is about overridden. */
-function eventFixture(overrides: Partial<Event> = {}): Event {
-  return { ...TEST_EVENT, ...overrides };
-}
-
 /** An instant `days` from now. */
 function inDays(days: number): string {
   return new Date(Date.now() + days * DAY_MS).toISOString();
@@ -173,8 +169,11 @@ function inDays(days: number): string {
 /** The sooner of the two events a case lists. */
 const SOONER = eventFixture({ startsAt: inDays(30) });
 
-/** The later one, which the API would list second. */
+/**
+ * The later one, which the API would list second, with an id of its own so the list's keys differ.
+ */
 const LATER = eventFixture({
+  id: '4b8d1e6f-9a3c-4f27-b6d0-7c5e8a1f2b34',
   eventCode: 'FOUNDERS-2027',
   name: 'Founders Conference',
   startsAt: inDays(60),
