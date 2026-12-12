@@ -1,0 +1,147 @@
+import { AppError, ErrorCode } from '../../errors/app-error.js';
+import type { Event } from '../../generated/prisma/client.js';
+import { findEventById } from '../events/repository.js';
+import { insertBooking, type BookingWithEvent } from './repository.js';
+import type { BookTicketsInput } from './schema.js';
+
+/**
+ * The rules of booking tickets (`specs/05-bookings.md`, Booking).
+ *
+ * The stored row never leaves this module: what a response carries is assembled here, so no
+ * endpoint can hand out a column the contract does not name, and money leaves as a two-decimal
+ * JSON number (`specs/01-data-model.md`) rather than as the decimal the column stores. The event a
+ * booking is made against is read through the events feature's repository, so "the event stored
+ * under an id" has one definition.
+ */
+
+/** The event summary a booking carries (`specs/05-bookings.md`). */
+export interface BookingEventSummary {
+  readonly id: string;
+  readonly eventCode: string;
+  readonly name: string;
+  readonly venue: string;
+  readonly startsAt: string;
+  readonly category: string;
+}
+
+/**
+ * The booking shape `data.booking` carries (`specs/05-bookings.md`).
+ *
+ * Deliberately not the whole entity: a booking answer is what its owner needs to recognise it — the
+ * ticket count, the price it was sold at, when it was made, its status — plus the event summary
+ * above. `cancelledAt` is not part of it, since a cancelled booking says so through `status`.
+ */
+export interface PublicBooking {
+  readonly id: string;
+  readonly tickets: number;
+  readonly totalPrice: number;
+  readonly bookedAt: string;
+  readonly status: string;
+  readonly userId: string;
+  readonly event: BookingEventSummary;
+}
+
+/**
+ * The fields of a booking a client may read.
+ *
+ * Money leaves as the two-decimal JSON number `specs/01-data-model.md` fixes, and every timestamp
+ * as an ISO-8601 string (`specs/00`), so no client ever sees the decimal the column stores.
+ */
+export function toPublicBooking(booking: BookingWithEvent): PublicBooking {
+  const { event } = booking;
+
+  return {
+    id: booking.id,
+    tickets: booking.tickets,
+    totalPrice: Number(booking.totalPrice.toFixed(2)),
+    bookedAt: booking.bookedAt.toISOString(),
+    status: booking.status,
+    userId: booking.userId,
+    event: {
+      id: event.id,
+      eventCode: event.eventCode,
+      name: event.name,
+      venue: event.venue,
+      startsAt: event.startsAt.toISOString(),
+      category: event.category,
+    },
+  };
+}
+
+/**
+ * Books `input.tickets` seats of the event `eventId` for `userId` (`specs/05`, Booking).
+ *
+ * The event is asked whether it may be booked at all before anything is written, so the rule reads
+ * as a rule and a refusal leaves every row exactly as it was. What that check cannot cover — two
+ * requests passing it at the same instant — is the guarded decrement `insertBooking` runs, which
+ * answers the loser of that race with the same 409.
+ *
+ * The price is the event's own at this moment (`specs/05` rule 4) multiplied by the tickets in
+ * decimal arithmetic, and it is what the booking keeps (`specs/05`, business rule 3).
+ *
+ * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is cancelled,
+ * EVENT_ALREADY_STARTED when it has started, INSUFFICIENT_SEATS when fewer tickets remain.
+ */
+export async function bookTickets(
+  eventId: string,
+  userId: string,
+  input: BookTicketsInput,
+): Promise<PublicBooking> {
+  const event = await assertEventBookable(eventId);
+
+  assertSeatsAvailable(event, input.tickets);
+
+  return toPublicBooking(
+    await insertBooking({
+      userId,
+      eventId,
+      tickets: input.tickets,
+      totalPrice: event.ticketPrice.mul(input.tickets).toFixed(2),
+    }),
+  );
+}
+
+/**
+ * Refuses an event that is not there, is no longer on sale, or has already begun (`specs/05`,
+ * Booking rule 2).
+ *
+ * The order is existence, then the status, then the clock, and `now` is read once for the whole
+ * request because every date comparison is server-side (`specs/00` rule 3). `specs/05` fixes no
+ * precedence between a cancelled event and a started one, so the status is asked first — the order
+ * the event write endpoints already state.
+ *
+ * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is cancelled,
+ * EVENT_ALREADY_STARTED when it starts at or before now.
+ */
+async function assertEventBookable(id: string): Promise<Event> {
+  const now = new Date();
+  const event = await findEventById(id);
+
+  if (!event) {
+    throw new AppError(ErrorCode.NOT_FOUND);
+  }
+
+  if (event.status === 'CANCELLED') {
+    throw new AppError(ErrorCode.EVENT_CANCELLED);
+  }
+
+  if (event.startsAt.getTime() <= now.getTime()) {
+    throw new AppError(ErrorCode.EVENT_ALREADY_STARTED);
+  }
+
+  return event;
+}
+
+/**
+ * Refuses tickets the event cannot seat (`specs/05`, Booking rule 3 and business rule 4).
+ *
+ * The count is well formed by the time it arrives — the schema measured it — so this is the event's
+ * answer rather than the field's, which is why it is a 409 and not a 400.
+ *
+ * @throws {AppError} INSUFFICIENT_SEATS when fewer than `tickets` seats are left.
+ */
+function assertSeatsAvailable(event: Event, tickets: number): void {
+  if (tickets > event.seatsAvailable) {
+    throw new AppError(ErrorCode.INSUFFICIENT_SEATS);
+  }
+}

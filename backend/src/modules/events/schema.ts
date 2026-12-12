@@ -140,7 +140,11 @@ function hundredthsOf(amount: string): bigint {
   return BigInt(whole + fraction.padEnd(2, '0'));
 }
 
-/** The path parameter both single-event endpoints take; an id that is not a UUID is bad input. */
+/**
+ * The path parameter of a single-event endpoint — the event's own asked for by id, and the booking
+ * that names the event it books (`specs/05`). An id that is not a UUID is bad input (`specs/00`
+ * rule 1) rather than a missing resource.
+ */
 export const eventIdSchema = z.object({ id: z.uuid() });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
