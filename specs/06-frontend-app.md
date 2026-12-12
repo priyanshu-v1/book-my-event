@@ -251,7 +251,7 @@ screen composes it rather than reaching past it:
 | `src/hooks/` | one hook per read and per write; the only place the cache is touched |
 | `src/context/` | the session — the token, the user copy it renders from, signing in and out, restoring on load |
 | `src/lib/` | display helpers: money, dates, and the shape checks the forms use |
-| `src/components/` | the shared set above, the two route guards, and the layouts the header belongs to |
+| `src/components/` | the shared set above, the route guards, and the layouts the header belongs to |
 | `src/pages/` | one screen per route in the table above, composing hooks and components only |
 
 ### Query keys
