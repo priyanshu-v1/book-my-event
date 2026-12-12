@@ -6,15 +6,17 @@ import { defineConfig } from 'vitest/config';
  * Frontend build and test configuration.
  *
  * One file serves both jobs: the React and Tailwind plugins transform components and styles for
- * `vite build` and for the suite, so a test exercises the same pipeline the browser gets. The suite
- * runs in jsdom, with `src/test/setup.ts` starting the mock server and registering the jest-dom
- * matchers. Coverage reports the hand-written sources only — `src/main.tsx` is the mount point
- * `index.html` loads and `src/test/**` is the harness itself, so neither belongs in the percentage.
+ * `vite build` and for the suite, so both run the pipeline the browser gets. The suite is the
+ * co-located `*.test.ts` and `*.test.tsx` files under `src`, and it runs in jsdom, where
+ * `src/test/setup.ts` starts the mock server and registers the jest-dom matchers. Coverage reports
+ * the hand-written sources only: `src/main.tsx` is the mount point `index.html` loads and
+ * `src/test/**` is the harness itself, so neither belongs in the percentage.
  */
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   test: {
     environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
       provider: 'v8',
