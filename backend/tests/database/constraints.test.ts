@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { prisma } from '../../src/database/prisma.js';
 import { useTestDatabase } from '../helpers/database.js';
 import { rejectionFrom } from '../helpers/database-error.js';
+import { createBooking, createEvent, createUser } from '../helpers/factories.js';
 
 useTestDatabase();
 
@@ -16,54 +17,11 @@ useTestDatabase();
  * a test for the wrong reason.
  */
 
-const STARTS_AT = new Date('2027-03-14T18:30:00.000Z');
-
 /** A well-formed identifier that no row holds. */
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 const DUPLICATE_KEY = 'duplicate key value violates unique constraint';
 const FOREIGN_KEY = 'violates foreign key constraint';
-
-/** A user that satisfies every column the schema requires. */
-function createUser(email = 'booker@example.test') {
-  return prisma.user.create({
-    data: { name: 'Priya Raman', email, passwordHash: 'not-a-real-hash' },
-  });
-}
-
-interface EventFields {
-  readonly eventCode?: string;
-  readonly ticketPrice?: string;
-  readonly totalSeats?: number;
-  readonly seatsAvailable?: number;
-}
-
-/** An event that satisfies every column the schema requires; capacity fills the seats by default. */
-function createEvent({
-  eventCode = 'SUMMER-BEATS-2027',
-  ticketPrice = '1250.50',
-  totalSeats = 10,
-  seatsAvailable = totalSeats,
-}: EventFields = {}) {
-  return prisma.event.create({
-    data: {
-      eventCode,
-      name: 'Summer Beats',
-      venue: 'Sunshine Arena',
-      category: 'CONCERT',
-      startsAt: STARTS_AT,
-      ticketPrice,
-      totalSeats,
-      seatsAvailable,
-    },
-  });
-}
-
-function createBooking(userId: string, eventId: string, tickets = 2) {
-  return prisma.booking.create({
-    data: { userId, eventId, tickets, totalPrice: '2501.00' },
-  });
-}
 
 describe('database invariants', () => {
   describe('uniqueness', () => {
