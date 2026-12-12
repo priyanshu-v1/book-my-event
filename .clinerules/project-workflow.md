@@ -222,7 +222,7 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - Investigate technical uncertainties during implementation when they actually arise.
 - Keep the initial approach proposal concise and focused.
 
-### 16. Phase Branching Strategy
+## 16. Phase Branching Strategy
 - At the beginning of each new development phase, suggest a descriptive feature branch name based on that phase's scope (e.g., `feature/backend-foundation`, `feature/authentication`, `feature/event-management`).
 - Present the suggested branch name before implementation and wait for the user to create and switch to the branch.
 - All tasks and commits belonging to that phase should be completed on that branch.
