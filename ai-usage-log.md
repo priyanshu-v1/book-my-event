@@ -418,3 +418,21 @@ conversations live in `prompts/`.
   assistant to run this stage's verification — typecheck, lint and Prettier clean, the three new cases
   green and stable across repeated runs, and the full backend suite at 222 passing — then committed
   the `test:` stage.
+
+## 2026-12-12 — Phase 5: my-bookings Red tests
+
+- **Assistant:** planned the Red stage from `specs/05` (My bookings), settled the seven decisions it
+  raised with the developer before writing anything, and wrote
+  `backend/tests/modules/bookings/my-bookings.test.ts`: only the caller's own bookings, the
+  newest-first order, a cancelled booking staying in the list, the empty list inside `data`, the shared
+  booking contract, a booking whose event has already started, the request with no token, and both
+  roles. It added `bookingsOf` and `getMyBookings(token)` to the booking helper and gave the booking
+  factory a fourth optional options object, leaving the four existing call sites untouched, and kept
+  every case's status assertion ahead of reading `data`.
+- **Assistant:** owned the 401 in this suite because `book.test.ts` owns its own, seeded the cancelled
+  row and the ordering stamps through the factory instead of relying on the cascade or on
+  `booked_at`'s default, and left the cascade, the cancellation refusals and the malformed/expired
+  token to the suites that already own them.
+- **Developer:** approved the plan and split the task as Red-only in this chat with Green in a fresh
+  one, ran the suite to confirm the eight new cases fail with 404 because the route is not mounted, and
+  committed the `test:` stage.

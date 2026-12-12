@@ -724,3 +724,37 @@ been satisfied by the wrong outcome. The codes and the arithmetic together state
 business rule 4 requires and what business rule 2 adds, and the seat-amount case is what tells the
 guard apart from "one request at a time": both of its requests passed the service's own seat check, so
 only the guard can refuse the loser.
+
+## 2026-12-12 — The My-bookings rules are one suite, and a cancelled row is seeded
+
+**Decision:** `backend/tests/modules/bookings/my-bookings.test.ts` owns the two rules `specs/05` states
+for `GET /api/bookings/me` — only the caller's own bookings, most recently booked first — together
+with the empty list, the shared booking contract, a booking whose event has already started, the
+request that carries no token, and both roles. A cancelled booking is seeded through the factory with
+`status: 'CANCELLED'` rather than produced by cancelling it; the event-cancellation cascade is left to
+the task that cancels an event, the cancellation endpoint's refusals to the suite that writes them, and
+the guard's malformed or expired token to `authorization.test.ts`.
+
+**Reason:** both rules are one endpoint's answer, the reasoning that already put the whole of `specs/04`
+in one search suite, and the 401 is owned here for the same reason `book.test.ts` owns its own. A
+seeded cancelled row states the rule as `specs/05` states it — history is never hidden — without
+depending on the cascade, which is asserted where the event is cancelled: the same line `book.test.ts`
+and the event suites draw between a state a factory writes and a state an endpoint produces. The
+started-event case is listed because the endpoint states no event-visibility rule, unlike
+`GET /api/events`, so a booking that has become history is still its owner's to see.
+
+## 2026-12-12 — The booking factory takes the order and the status a case states
+
+**Decision:** `tests/helpers/factories.ts` gives `createBooking` a fourth optional options object
+(`totalPrice`, `status`, `bookedAt`), keeping `tickets` where it is, and `tests/helpers/bookings.ts`
+gains `bookingsOf(response)` and `getMyBookings(token)` — whose token is required, with `null` meaning
+none.
+
+**Reason:** the My-bookings suite states an order while `booked_at` defaults to the moment the row is
+written, so the order has to come from stamps the case chooses; `specs/05` states no tie-breaker and
+none is invented. `tickets` stays positional so the constraint, cancellation and event suites that
+already call `createBooking` are untouched, and a cancelled fixture is stamped the way the event
+factory stamps one, so no fixture describes a state the API could not reach. A required token on the
+read follows `postBooking`: the endpoint reads the caller from the token alone, so a defaulted one
+would answer an empty list for a caller that owns nothing and turn a forgotten caller into a green
+case.
