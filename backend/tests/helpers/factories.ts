@@ -34,7 +34,10 @@ interface EventFields {
   readonly seatsAvailable?: number;
 }
 
-/** When a fixture event was withdrawn; a cancelled event still holds its code (`specs/03`). */
+/**
+ * When a fixture event was withdrawn or a fixture booking was cancelled; a cancelled event still
+ * holds its code (`specs/03`) and a cancelled booking is a row its owner keeps seeing (`specs/05`).
+ */
 const CANCELLED_AT = new Date('2026-12-01T00:00:00.000Z');
 
 /**
@@ -70,9 +73,37 @@ export function createEvent({
   });
 }
 
-/** A confirmed booking for a user and an event, priced at the default event's ticket price. */
-export function createBooking(userId: string, eventId: string, tickets = 2) {
+interface BookingFields {
+  readonly totalPrice?: string;
+  readonly status?: 'CONFIRMED' | 'CANCELLED';
+  readonly bookedAt?: Date;
+}
+
+/**
+ * A booking for a user and an event: confirmed, priced at the default event's ticket price and
+ * booked now, unless a case is about one of those.
+ *
+ * `bookedAt` is the field a case varies to state an order, because the column defaults to the moment
+ * the row is written and two fixtures seeded in the same millisecond could not be told apart. A
+ * cancelled booking is stamped as withdrawn in the same way the event factory stamps one, so a
+ * fixture never describes a state the API could not produce. `tickets` stays the third argument it
+ * has always been, which is what the constraint suites and the event suites already call.
+ */
+export function createBooking(
+  userId: string,
+  eventId: string,
+  tickets = 2,
+  { totalPrice = '2501.00', status = 'CONFIRMED', bookedAt }: BookingFields = {},
+) {
   return prisma.booking.create({
-    data: { userId, eventId, tickets, totalPrice: '2501.00' },
+    data: {
+      userId,
+      eventId,
+      tickets,
+      totalPrice,
+      status,
+      cancelledAt: status === 'CANCELLED' ? CANCELLED_AT : null,
+      bookedAt,
+    },
   });
 }

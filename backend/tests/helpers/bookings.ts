@@ -8,8 +8,8 @@ import { dataOf } from './response.js';
  * The booking feature's test vocabulary (`specs/05-bookings.md`), stated once for the booking suites.
  *
  * Four things live here because every booking suite needs them and none of them belongs to a single
- * endpoint: the contract a booking response carries, the request body a case starts from, the call
- * the endpoint answers, and the rows those calls leave behind. A suite states the case it is about —
+ * endpoint: the contract a booking response carries, the request body a case starts from, the calls
+ * the endpoints answer, and the rows those calls leave behind. A suite states the case it is about —
  * `postBooking(event.id, token, { tickets: 0 })` — and reads the outcome through these, so no suite
  * re-describes the contract or the caller convention.
  */
@@ -82,6 +82,11 @@ export function bookingOf(response: request.Response): PublicBooking {
   return dataOf<{ booking: PublicBooking }>(response).booking;
 }
 
+/** The bookings a list response carries, named inside `data` (`specs/00` allows no bare array). */
+export function bookingsOf(response: request.Response): readonly PublicBooking[] {
+  return dataOf<{ bookings: readonly PublicBooking[] }>(response).bookings;
+}
+
 /**
  * Calls `POST /api/events/:id/book` with the token the case is about.
  *
@@ -101,6 +106,17 @@ export function postBooking(
 /** The call with the caller's token attached; `null` is the request that carries none. */
 function withToken(call: request.Test, token: string | null) {
   return token === null ? call : call.set('Authorization', `Bearer ${token}`);
+}
+
+/**
+ * Calls `GET /api/bookings/me` with the token the case is about.
+ *
+ * The token is required for the same reason `postBooking` requires it, and `null` is the request
+ * that carries none: the endpoint reads the caller from the token alone, so a defaulted token would
+ * answer an empty list for a caller that owns nothing and hide the mistake behind a green case.
+ */
+export function getMyBookings(token: string | null) {
+  return withToken(request(app).get('/api/bookings/me'), token);
 }
 
 /** The booking stored under `id`, so a case can assert what was written as well as what came back. */
