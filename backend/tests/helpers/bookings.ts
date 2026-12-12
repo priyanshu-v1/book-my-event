@@ -111,9 +111,10 @@ function withToken(call: request.Test, token: string | null) {
 /**
  * Calls `GET /api/bookings/me` with the token the case is about.
  *
- * The token is required for the same reason `postBooking` requires it, and `null` is the request
- * that carries none: the endpoint reads the caller from the token alone, so a defaulted token would
- * answer an empty list for a caller that owns nothing and hide the mistake behind a green case.
+ * The token is required rather than defaulted, as `postBooking`'s is, though for the opposite
+ * reason: a booking names its caller as a row the database checks, while this endpoint only asks
+ * which rows to read — so a token signed for an id nothing owns would quietly answer an empty list
+ * and let a case that forgot the caller pass. `null` is the request that carries none.
  */
 export function getMyBookings(token: string | null) {
   return withToken(request(app).get('/api/bookings/me'), token);

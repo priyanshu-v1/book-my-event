@@ -10,8 +10,9 @@ import type { BookTicketsInput } from './schema.js';
  * The stored row never leaves this module: what a response carries is assembled here, so no
  * endpoint can hand out a column the contract does not name, and money leaves as a two-decimal
  * JSON number (`specs/01-data-model.md`) rather than as the decimal the column stores. The event a
- * booking is made against is read through the events feature's repository, so "the event stored
- * under an id" has one definition.
+ * ticket is booked against is read through the events feature's repository, so "the event stored
+ * under an id" has one definition; the list reads its events with the bookings, in that one query,
+ * because what each row carries is a summary of the event it belongs to rather than the event.
  */
 
 /** The event summary a booking carries (`specs/05-bookings.md`). */
@@ -110,9 +111,7 @@ export async function bookTickets(
  * `toPublicBooking`, so this list and the booking a single response carries are one contract.
  */
 export async function listMyBookings(userId: string): Promise<readonly PublicBooking[]> {
-  const bookings = await findBookingsByUser(userId);
-
-  return bookings.map(toPublicBooking);
+  return (await findBookingsByUser(userId)).map(toPublicBooking);
 }
 
 /**
