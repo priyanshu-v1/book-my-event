@@ -5,9 +5,9 @@ import { Prisma, type Category } from '../../generated/prisma/client.js';
 /**
  * Data access for the events feature (`specs/00` keeps data access in repositories).
  *
- * Looking an event up by id or code, writing one, listing the upcoming ones and stamping a
- * cancellation is all this feature asks of the database; every decision about those rows belongs to
- * the service.
+ * Looking an event up by id or code, writing one, listing the ones a query describes and stamping
+ * a cancellation is all this feature asks of the database; every decision about those rows belongs
+ * to the service.
  */
 
 /** The columns a creation writes; the id, the status and the timestamps are the database's own. */
@@ -36,23 +36,13 @@ export function findEventById(id: string) {
 }
 
 /**
- * The events on sale from `now` onwards, soonest first (`specs/03`, List).
- *
- * `now` is handed in rather than read here, so one request decides what "now" means exactly once.
- */
-export function findUpcomingEvents(now: Date) {
-  return prisma.event.findMany({
-    where: { status: 'ACTIVE', startsAt: { gte: now } },
-    orderBy: { startsAt: 'asc' },
-  });
-}
-
-/**
- * The events matching `where`, soonest first — the read the listing and the search share
+ * The events matching `where`, soonest first — the one read behind the listing and the search
  * (`specs/03`, List, and `specs/04-event-search.md`).
  *
- * What may be listed is a rule, so the filter is built by the service and handed over ready to run;
- * `startsAt` ascending is the one order both endpoints answer in.
+ * What may be listed is a rule, so the filter is built by the service and handed over ready to run:
+ * the listing's "active and starting now or later" is the same object with no filters, and `now`
+ * is read by the service, so one request decides what it means exactly once. `startsAt` ascending
+ * is the one order both endpoints answer in.
  */
 export function findEvents(where: Prisma.EventWhereInput) {
   return prisma.event.findMany({ where, orderBy: { startsAt: 'asc' } });

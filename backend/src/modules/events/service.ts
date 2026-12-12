@@ -4,7 +4,6 @@ import {
   findEventByCode,
   findEventById,
   findEvents,
-  findUpcomingEvents,
   insertEvent,
   markEventCancelled,
   saveEvent,
@@ -80,11 +79,12 @@ export async function createEvent(input: CreateEventInput): Promise<PublicEvent>
 /**
  * The upcoming active events, soonest first (`specs/03`, List).
  *
- * One `now` is read for the whole request, so an event cannot slip out of the list part-way through
- * building the answer.
+ * The listing is the search with no filters (`specs/04`, edge case): the same query object, built
+ * the same way and run by the same read. One `now` is read for the whole request, so an event
+ * cannot slip out of the list part-way through building the answer.
  */
 export async function listUpcomingEvents(): Promise<readonly PublicEvent[]> {
-  return (await findUpcomingEvents(new Date())).map(toPublicEvent);
+  return (await findEvents(eventFilterOf({}, new Date()))).map(toPublicEvent);
 }
 
 /**
@@ -95,18 +95,22 @@ export async function listUpcomingEvents(): Promise<readonly PublicEvent[]> {
  * with AND by construction.
  */
 export async function searchEvents(query: SearchEventsInput): Promise<readonly PublicEvent[]> {
-  return (await findEvents(searchFilterOf(query, new Date()))).map(toPublicEvent);
+  return (await findEvents(eventFilterOf(query, new Date()))).map(toPublicEvent);
 }
 
 /**
- * The filter a search describes (`specs/04`, Behaviour).
+ * The filter a query describes (`specs/03`, List, and `specs/04`, Behaviour).
  *
- * `status` is unconditional, because a cancelled event is invisible to search however well it
- * matches. The date bounds carry the rule that sets search apart from the listing: an explicit bound
- * replaces the clock, so a `dateFrom` in the past reaches past events and a `dateTo` on its own is
- * not narrowed by "now".
+ * One object serves both endpoints, which keeps the listing's rule — active, starting now or
+ * later, soonest first — in a single place: the listing passes no filters, search passes what the
+ * caller sent.
+ *
+ * `status` is unconditional, because a cancelled event is invisible to both however well it
+ * matches. The date bounds carry the rule that sets search apart from the listing: an explicit
+ * bound replaces the clock, so a `dateFrom` in the past reaches past events and a `dateTo` on its
+ * own is not narrowed by "now".
  */
-function searchFilterOf(query: SearchEventsInput, now: Date): Prisma.EventWhereInput {
+function eventFilterOf(query: SearchEventsInput, now: Date): Prisma.EventWhereInput {
   const filter: Prisma.EventWhereInput = {
     status: 'ACTIVE',
     startsAt: startsAtFilterOf(query, now),
@@ -132,11 +136,12 @@ function searchFilterOf(query: SearchEventsInput, now: Date): Prisma.EventWhereI
 }
 
 /**
- * The start-date condition (`specs/04`, Behaviour 4 and 8).
+ * The start-date condition (`specs/03`, List, and `specs/04`, Behaviour 4 and 8).
  *
  * Both bounds are inclusive, and the clock supplies a lower bound only while neither bound is
- * given: an explicit `dateFrom` is what lets a search reach past events, and a `dateTo` alone must
- * not be narrowed by "now", or the past events it names would be unreachable.
+ * given — which is also what makes the unfiltered query the listing. An explicit `dateFrom` is
+ * what lets a search reach past events, and a `dateTo` alone must not be narrowed by "now", or the
+ * past events it names would be unreachable.
  */
 function startsAtFilterOf(query: SearchEventsInput, now: Date): Prisma.DateTimeFilter {
   if (query.dateFrom === undefined && query.dateTo === undefined) {
