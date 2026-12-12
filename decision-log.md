@@ -447,3 +447,53 @@ What genuinely belongs elsewhere stays there: the unfiltered list and its order 
 contract asserted here once, and the guard's malformed/expired-token behaviour in
 `authorization.test.ts`.
 
+## 2026-12-12 — An explicit date bound replaces the clock rather than narrowing it
+
+**Decision:** `GET /api/events/search` supplies the implicit "now or later" lower bound only while
+**neither** `dateFrom` nor `dateTo` is given. Either bound on its own replaces it: `dateFrom` alone
+sets the lower bound — a past one is what reaches past events — and `dateTo` alone sets only the upper
+one.
+
+**Reason:** `specs/04` rule 8 states the clock's bound for the case where neither bound is given, and
+rule 1 calls an explicit bound the reason the endpoint exists separately from `GET /api/events`. Had
+the clock's bound stayed alongside `dateTo`, a `dateTo` in the past would have intersected with "now"
+and returned nothing — the opposite of the edge case the spec names, and of the two cases that pin it.
+
+## 2026-12-12 — Two price bounds are ordered without becoming numbers
+
+**Decision:** the reversed-range check for `minPrice`/`maxPrice` compares the two validated amounts as
+exact counts of hundredths (`BigInt`), so a bound is never converted to a JavaScript number — the same
+rule the earlier decision records for the value that reaches Prisma. The query's amount reader reuses
+the body schema's `TWO_DECIMAL_AMOUNT` pattern, and `dateFrom`/`dateTo` reuse the body's instant
+schema, renamed `instantSchema` because `startsAt` is no longer its only reader.
+
+**Reason:** comparing the two spellings as strings is wrong (`'1000'` sorts below `'900'`), and
+`Number()` would make the recorded "never converted" rule untrue at the one place money is compared
+during validation. Exact hundredths keeps the comparison exact for any amount the API accepts, and one
+pattern plus one instant schema means "an amount" and "an instant" each have one definition.
+
+## 2026-12-12 — A reversed range is reported against its closing bound
+
+**Decision:** `searchEventsSchema` refuses `dateFrom` after `dateTo`, and `minPrice` above `maxPrice`,
+in one `superRefine` that adds a `custom` issue with an explicit `path` (`['dateTo']`, `['maxPrice']`),
+so `details` names one field per mistake. A check is skipped by zod once a field's own parse aborted,
+which is what keeps a bound that is not an amount at all away from the comparison.
+
+**Reason:** the closing bound is the value that has to change, and naming both ends would report one
+mistake twice — the reasoning the query schema was planned around. `superRefine` is used rather than
+`refine`'s `path` parameter because `ctx.addIssue` states the path where the rule is stated, and
+because the aborted-parse rule is what makes `minPrice=cheap` the price reader's refusal alone rather
+than a comparison that cannot be made.
+
+## 2026-12-12 — Search builds its filter in the service; the read is shared
+
+**Decision:** `searchEvents` builds a `Prisma.EventWhereInput` — the `ACTIVE` status, the date bounds,
+and one condition per supplied filter — and hands it to a new `findEvents(where)`, which runs it with
+`orderBy: { startsAt: 'asc' }`. `findUpcomingEvents` stays untouched for now: consolidating the two
+reads and sharing the filter builder is the phase's Refactor task.
+
+**Reason:** what may be listed is a rule, so it belongs in the service, while running the query is data
+access and belongs in the repository. Leaving the listing's read as it was keeps the Green change
+additive — the existing suites prove the listing unchanged — and leaves the Refactor a real subject
+rather than a rename.
+

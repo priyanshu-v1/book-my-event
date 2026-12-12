@@ -290,3 +290,21 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and decisions A–F, chose one Red chat for all three Phase 4 Red tasks,
   and ran the stage's verification — typecheck and lint clean, the 34 new cases failing with 404 because
   the route is not mounted yet — before committing the `test:` stage. The assistant ran no commands.
+
+## 2026-12-12 — Phase 4: event search endpoint (Green)
+
+- **Assistant:** implemented `GET /api/events/search` from the 34 failing cases: strict query readers in
+  the events schema (a trimmed non-empty fragment, the exact category, the body's instant schema, an
+  amount pattern shared with the price rule), one `superRefine` reporting a reversed range against its
+  closing bound, the filter builder in the service (AND by construction, the clock's bound only while
+  neither date bound is given), a shared `findEvents(where)` read, and the guarded route.
+- **Assistant:** checked the installed zod 4.6.7 and generated Prisma declarations before relying on
+  them rather than assuming — `$RefinementCtx.addIssue` accepting an explicit path, a check being
+  skipped after an aborted parse, and `DateTimeFilter`/`DecimalFilter` accepting a `Date` and a
+  `string`.
+- **Assistant:** raised the four implementation decisions the plan left open — the rule-8 reading, exact
+  hundredths instead of a float, the closing-bound issue paths, and keeping `findUpcomingEvents` for the
+  Refactor — and recorded them in `decision-log.md`.
+- **Developer:** approved decisions A–E before any file was written and gave one explicit permission for
+  the assistant to run this stage's verification — typecheck and lint clean, 203 backend tests green
+  including the 34 search cases — then committed the `feat:` stage.
