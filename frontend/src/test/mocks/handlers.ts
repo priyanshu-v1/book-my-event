@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw';
 
 import type { ApiErrorBody, ApiFailure, ApiSuccess } from '../../types/api';
 import type { Session, User } from '../../types/auth';
+import type { Event } from '../../types/event';
 
 /**
  * The API the suite runs against, and the endpoints the suites exercise (`specs/06`, "Testing").
@@ -38,6 +39,37 @@ export const TEST_SESSION: Session = { token: 'test-access-token', user: TEST_US
 /** The same answer for an administrator. */
 export const TEST_ADMIN_SESSION: Session = { token: 'test-admin-access-token', user: TEST_ADMIN };
 
+/** A day, so a fixture's start date can sit plainly in the future. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** An instant `days` from now, read once when the harness loads. */
+function upcomingInstant(days: number): string {
+  return new Date(Date.now() + days * DAY_MS).toISOString();
+}
+
+/**
+ * One upcoming event, as `data.events` reports it (`specs/03-events.md`).
+ *
+ * Its start date is read from the clock rather than written down, because the API answers only
+ * events that have not started: a suite that lists this event would otherwise begin failing on a
+ * date rather than on a change to the app.
+ */
+export const TEST_EVENT: Event = {
+  id: '7c1d0f2a-5b4e-4d3c-8a19-2f6e7b8c9d01',
+  eventCode: 'ROCK-NIGHT',
+  name: 'Rock Night Live',
+  venue: 'Nehru Centre, Mumbai',
+  category: 'CONCERT',
+  startsAt: upcomingInstant(30),
+  ticketPrice: 1250.5,
+  totalSeats: 200,
+  seatsAvailable: 3,
+  status: 'ACTIVE',
+  cancelledAt: null,
+  createdAt: '2026-12-01T09:00:00.000Z',
+  updatedAt: '2026-12-01T09:00:00.000Z',
+};
+
 /**
  * The refusal the API would answer with, in the envelope's own shape.
  *
@@ -58,5 +90,11 @@ export const handlers = [
       { success: true, data: { user: TEST_USER } } satisfies ApiSuccess<{ user: User }>,
       { status: 201 },
     ),
+  ),
+  http.get(`${TEST_API_BASE_URL}/events`, () =>
+    HttpResponse.json({
+      success: true,
+      data: { events: [TEST_EVENT] },
+    } satisfies ApiSuccess<{ events: Event[] }>),
   ),
 ];
