@@ -984,3 +984,19 @@ exact rather than tidy: `specs/01` says cancelling an event changes no counter, 
 statement to share, and `createEvent` is the one write that sets both counters without moving them.
 The guard's new home also moves the file the earlier "A concurrency Red is evidenced by mutation"
 entry points at: the mutation still removes the `seatsAvailable` condition, now in `seats.ts`.
+
+## 2026-12-12 — The frontend session asks nothing new of the API
+
+**Decision:** the session model in `specs/06-frontend-app.md` extends no backend contract: no endpoint
+resolves a token to a user, no renewal or refresh flow is introduced, and the user object a login
+returns is kept in the browser purely as a rendering copy — a navigation entry, a greeting, a name in
+the header — which no guard, request or visibility rule consults. `specs/02-authentication.md` is
+unchanged.
+
+**Reason:** `authenticate` verifies the token and reads no account row, so the API has nothing with
+which to answer "who is this token?", and adding an endpoint for a convenience the login answer already
+supplies would widen the contract for the client's benefit alone. The alternative to a new endpoint —
+decoding the token in the browser to re-derive its id and role — was rejected because it parses a
+format the API owns and still cannot produce a name. What follows from the choice is stated in the spec
+rather than here: the first protected request is what tests a restored token, and a `401` clears the
+stored pair.

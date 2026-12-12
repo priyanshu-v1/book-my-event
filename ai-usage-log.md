@@ -545,3 +545,38 @@ conversations live in `prompts/`.
   assistant to run this stage's verification — typecheck and lint clean, `prettier --check` over
   `backend/src/modules` clean, and 267 backend tests green with no test touched — then reviewed and
   committed the `refactor:` stage before this documentation update.
+
+## 2026-12-12 — Phase 6: the frontend application specification
+
+- **Assistant:** planned the phase's first task from `specs/00`–`05`, `project-context.md` and the
+  existing scaffold, settled the decisions it raised before writing anything (the screen inventory, the
+  booking modal as the only booking surface, the money preview, the theme, the admin-route refusal, the
+  data-layer homes and the storage key), then wrote `specs/06-frontend-app.md`: the route map, the
+  session, the typed client and its typed failure, the query keys with the invalidation each write
+  causes, the feedback states, the design foundation and the eight rules that keep the client out of
+  the business. It raised the conflict between `tasks.md`'s "total price preview" and
+  `project-context.md`'s "the client never does money arithmetic" rather than choosing silently, and
+  found that `prettier` ignores every `.md` file before proposing a formatting check that would have
+  proved nothing.
+- **Developer:** approved the plan and decisions A–H, chose the design direction (a light-first warm
+  editorial page with one dark hero band, a coral primary, and category treatments instead of images),
+  chose exact hundredths over a float for the preview and INR display, chose the redirect with a notice
+  for a non-admin on an admin route, and named the storage key `book-my-event:access-token`. Committed
+  the specification on its own.
+
+## 2026-12-12 — Phase 6: the specification reviewed against the backend
+
+- **Assistant:** reviewed the spec against the running implementation rather than against its prose —
+  `routes.ts`, `controller.ts`, `service.ts`, `token.ts` and `middleware.ts` in the auth module — and
+  found two faults of its own: registration cannot start a session, because that endpoint answers
+  `data.user` and no token, and the session section stored a token alone while also claiming a stored
+  user renders the screens, which no endpoint can resolve. It proposed the corrections instead of
+  editing: login as the only sign-in flow with registration signing in over the same login endpoint,
+  the token and the login's user in two local-storage keys, the user strictly a rendering copy, the
+  first protected request as the validity test, and no "who am I" endpoint invented. It also cut the
+  production-level extras it had written itself — a toast beside the inline notice, a second header
+  component, a type mirror of every spec, and one invalidation that bought nothing — and recorded the
+  rejected browser-side token decode where the decision is read.
+- **Developer:** approved all four correction groups, chose the automatic sign-in after registration
+  with the credentials still in form state, and required the stored user to stay UI-only with the
+  backend authoritative. Committed the revised specification, the only file the change touched.
