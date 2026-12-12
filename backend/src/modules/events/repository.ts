@@ -47,6 +47,17 @@ export function findUpcomingEvents(now: Date) {
   });
 }
 
+/**
+ * The events matching `where`, soonest first — the read the listing and the search share
+ * (`specs/03`, List, and `specs/04-event-search.md`).
+ *
+ * What may be listed is a rule, so the filter is built by the service and handed over ready to run;
+ * `startsAt` ascending is the one order both endpoints answer in.
+ */
+export function findEvents(where: Prisma.EventWhereInput) {
+  return prisma.event.findMany({ where, orderBy: { startsAt: 'asc' } });
+}
+
 /** Stores a new event, which the caller has already filled with the seats it starts with. */
 export async function insertEvent(event: NewEvent) {
   try {
