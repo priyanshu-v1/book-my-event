@@ -1757,3 +1757,85 @@ in the bar rather than beside the labels. Keying it by the parameter keeps a par
 compile error, the way `FILTER_FIELD_LABELS` and `CATEGORY_TREATMENTS` do, and the controls, their labels
 and the order of the seven fields are unchanged.
 
+## 2026-12-13 — The booking contract arrives with the Red, and the booking harness with it
+
+**Decision:** `frontend/src/types/booking.ts` holds the `data.booking` contract `specs/05` names —
+`BOOKING_STATUSES`/`BookingStatus`, the six-field `BookingEvent` summary, and `Booking` with no
+`cancelledAt` and no seat counters — and arrives with the `test:` commit that reads it, as
+`types/event.ts` did in Phase 3. The booking suites' shared harness is two new modules:
+`frontend/src/test/fixtures/bookings.ts` (`bookingFixture`, `bookingEventOf`) and
+`frontend/src/test/mocks/bookings.ts` (the three addresses and the two answer shapes).
+
+**Reason:** a contract type carries no behaviour and the suites are typed against it, so it belongs to
+the commit that needs it rather than to the Green that implements the write behind it. `specs/05` fixes
+the record and the event summary, and the seat counters deliberately stay off a booking because they
+belong to the event contract and would be stale the moment somebody else booked. The harness modules
+exist from the first suite because three suites read the same three addresses — the modal writes, the
+dashboard watches the seats a booking moves, and My Bookings reads, cancels and refreshes — which is the
+second-reader rule that hoisted the event fixture in Phase 7's Refactor, while each suite still states
+its own recorder for the request it is about.
+
+## 2026-12-13 — The seats a booking and a cancellation move are read from the answer
+
+**Decision:** the dashboard's case answers the plain list differently once a booking has been written —
+fewer seats than the first answer, and deliberately not the number a local decrement would produce — and
+the My Bookings cancellation case reads the refresh from the cache (`EVENT_LISTS_KEY = ['events']`
+seeded, then asserted `isInvalidated`) rather than from an element that page renders.
+
+**Reason:** `specs/06` "Booking" 5 requires the seats to come from an answer and cache rules 1–2 forbid
+adjusting a counter locally, so the refreshed answer has to differ from what arithmetic on the old one
+would give, or the case would pass for a page that kept a count of its own. The seats a cancellation
+returns are shown on a card, and My Bookings renders no seat count, so the invalidation table's "the
+event lists" is observable only in the cache — which is what `renderWithProviders`' second parameter
+exists for. The key is named in the suite rather than hoisted because the phase's Refactor is where the
+writes and the reads state it once.
+
+## 2026-12-13 — The success confirmation is read by role, and the preview must be gone
+
+**Decision:** a booking that succeeds is confirmed in a `role="status"` element that states the total the
+201 answered with, and no element may still state the figure the preview computed. The confirmation's
+own words and the modal's title stay unpinned; `Book tickets` (the control that sends the write) and
+`Tickets` (the field it is about) are pinned because a case has to find them.
+
+**Reason:** `specs/06` "Booking" 4 makes the API's total the one a receipt would state, so the case has
+to tell it apart from the preview — which only means something if the preview's figure is gone, two
+numbers for one booking being what that sentence refuses. Reading the confirmation by role keeps its
+copy free, the convention the authentication suites already use for a refusal (`role="alert"`), and the
+two labels are pinned exactly as the count's label was in the Red before this one.
+
+## 2026-12-13 — `hasStarted` and the events query key each gained a second reader
+
+**Decision:** recorded here, not moved: the cancel action's availability reads an instant against the
+clock the way the card does, and `['events']` is now read by a suite as well as by `useEventList`, so
+both have two readers — which the card's own docblock and this Red's own suite both name as the moment
+they get one home.
+
+**Reason:** a Red stage may not write production code, and hoisting a predicate or a query key would be
+implementing part of the Green's stage. Recording them keeps them from being forgotten when the modal,
+the page and the write hooks arrive, which is when the hoist is a change to code somebody is already
+making.
+
+## 2026-12-13 — The phase's four Red lines are one `test:` commit, by the developer's instruction
+
+**Decision:** the four remaining Red lines of Phase 8 — the booking write and the seats it moves, the My
+Bookings list, the cancel action, and the cancellation — were planned, written and committed in one
+session as a single `test:` stage, departing from the one-stage-per-commit rule.
+
+**Reason:** the four lines share one contract, one fixture module and — for three of them — one new
+suite, whose three `describe` blocks are the three stages, so four commits would have been four slices
+of one file's case list. The stage boundary itself did not move: every line's cases are its own block or
+its own suite, and every line has its own evidence in the verification run. Recorded as the developer's
+decision for this batch rather than as a new convention.
+
+## 2026-12-13 — Open: does a refused booking refresh the event lists?
+
+**Decision:** not taken. No case in either booking suite pins what a refusal does to the event lists, and
+the Green must not settle it silently.
+
+**Reason:** `specs/06` business rule 8 says a failed write "leaves the lists as they were" and that "only
+a success refreshes them", while the same spec's edge case — an event that starts between the page
+loading and the booking — says the modal keeps the API's `EVENT_ALREADY_STARTED` message "and the list is
+refreshed so the card corrects itself". The two sentences disagree, so the spec owner settles them before
+the Green is written; the likely reading is business rule 8 standing, with the edge case describing what
+the visitor's next refresh shows rather than a refresh this write caused.
+

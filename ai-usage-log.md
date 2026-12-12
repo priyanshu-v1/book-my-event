@@ -962,3 +962,36 @@ conversations live in `prompts/`.
   verification commands, accepted the Red with its lint state rather than reshaping the suites for it,
   and committed the `test:` stage before this documentation update.
 
+## 2026-12-13 — Phase 8: the booking write, My Bookings and its cancellation (Red)
+
+- **Assistant:** planned the phase's four remaining Red lines in one session at the developer's request —
+  the booking write and the seats it moves, the My Bookings list, the cancel action, and the
+  cancellation — from `specs/06` §"Booking" 4–6, §"My Bookings", the invalidation table, cache rules 1–2,
+  the feedback table's *Busy*, *Success*, *Refused* and *Invalid input* rows and §"Testing"'s two named
+  cases, with `specs/05`'s record and summary. It settled five decisions before writing anything (the
+  confirmation read by `role="status"` with the preview's figure gone; the two labels a case must find;
+  the contract type, fixtures and endpoint helpers arriving with the `test:` commit; the two suites' split
+  of subjects; and the busy-control case, which is wider than the line's own words), then wrote the new
+  `src/types/booking.ts`, `src/test/fixtures/bookings.ts` and `src/test/mocks/bookings.ts`, five cases in
+  `BookingModal.test.tsx`, two in `DashboardPage.test.tsx` and the new `BookingsPage.test.tsx` in three
+  blocks — twenty cases, no production file touched.
+- **Assistant:** chose what tells a real behaviour change from a mutation — the dashboard's second list
+  answer carries fewer seats than a local decrement would give, and the cancellation case reads the
+  refresh from the seeded cache because the seats a cancellation returns are shown on a card rather than
+  on that page — and checked what it was relying on instead of assuming it: `QueryState.isInvalidated` in
+  the installed `@tanstack/query-core` 5.108.7, and the frozen-clock pairing (`toFake: ['Date']` alone, so
+  user-event's own delays stay real). It also read the two failing suites' evidence rather than the
+  summary alone, to be sure every case failed for its intended reason.
+- **Assistant:** raised the one thing it could not settle rather than deciding it silently — `specs/06`
+  business rule 8 ("only a success refreshes them") disagreeing with its own `EVENT_ALREADY_STARTED` edge
+  case ("the list is refreshed so the card corrects itself") — so no case pins what a refused booking does
+  to the lists, and the conflict is recorded as open. Its run of the four verification commands, on the
+  developer's explicit permission, confirmed the Red: 9 tests failing for the intended reasons (the two
+  suites whose module does not exist yet, the dashboard's two new cases, and the seven cases the earlier
+  Red left red), 144 green, typecheck naming exactly the four unbuilt symbols, lint's 17 errors all from
+  those same symbols, and Prettier clean on every file this session touched — with the four files it did
+  not touch reported as already unformatted before this chat and deliberately left alone.
+- **Developer:** approved the plan and the five decisions, asked for all four Red lines in one session and
+  one commit (departing from the one-stage-per-commit boundary, recorded in `decision-log.md` as their
+  decision for this batch), and committed the single `test:` stage before this documentation update.
+
