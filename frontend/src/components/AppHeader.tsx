@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import { cn } from '../lib/cn';
 import { FOCUS_RING } from '../lib/focusRing';
+import { PAGE_COLUMN } from '../lib/pageColumn';
 import { Button } from './Button';
 
 /** One entry in the header's navigation. */
@@ -55,7 +56,7 @@ export function AppHeader() {
 
   return (
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-4">
+      <div className={cn(PAGE_COLUMN, 'flex flex-wrap items-center gap-4 py-4')}>
         <Link to="/" className={cn('rounded-field text-heading font-semibold', FOCUS_RING)}>
           Book My Event
         </Link>

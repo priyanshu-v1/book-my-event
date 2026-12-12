@@ -1,4 +1,5 @@
 import { cn } from '../lib/cn';
+import { STATE_SURFACE } from '../lib/stateSurface';
 import { Button } from './Button';
 
 interface ErrorStateProps {
@@ -19,10 +20,7 @@ interface ErrorStateProps {
  */
 export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
   return (
-    <div
-      role="alert"
-      className={cn('rounded-card border border-line bg-surface p-8 text-center', className)}
-    >
+    <div role="alert" className={cn(STATE_SURFACE, className)}>
       <p className="text-body text-ink-soft">{message}</p>
       <Button className="mt-6" onClick={onRetry}>
         Try again

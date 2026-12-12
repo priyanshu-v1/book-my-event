@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 
+import { cn } from '../lib/cn';
+import { PAGE_COLUMN } from '../lib/pageColumn';
 import { AppHeader } from './AppHeader';
 import { Notice } from './Notice';
 
@@ -46,7 +48,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <AppHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <main className={cn(PAGE_COLUMN, 'flex-1 py-8')}>
         {notice ? <Notice className="mb-6">{notice}</Notice> : null}
         <Outlet />
       </main>

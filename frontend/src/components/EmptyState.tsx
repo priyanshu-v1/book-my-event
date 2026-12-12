@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
+import { STATE_SURFACE } from '../lib/stateSurface';
 
 interface EmptyStateProps {
   /** The sentence that says what is empty. */
@@ -22,7 +23,7 @@ interface EmptyStateProps {
  */
 export function EmptyState({ title, children, action, className }: EmptyStateProps) {
   return (
-    <div className={cn('rounded-card border border-line bg-surface p-8 text-center', className)}>
+    <div className={cn(STATE_SURFACE, className)}>
       <p className="text-heading font-semibold text-ink">{title}</p>
       {children ? <p className="mt-2 text-body text-ink-muted">{children}</p> : null}
       {action ? <div className="mt-6 flex justify-center">{action}</div> : null}
