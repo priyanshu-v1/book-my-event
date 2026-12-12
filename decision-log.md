@@ -365,3 +365,32 @@ than in a shared module for a single reuse. Naming the handlers after the verb m
 `register`/`login` and keeps the routes readable without an alias for every function whose name the
 handler would otherwise repeat.
 
+## 2026-12-12 — The event test vocabulary lives in one helper
+
+**Decision:** `backend/tests/helpers/events.ts` holds everything the five event suites share: the
+contract (`PublicEvent`, `eventOf`, `eventsOf`, `EVENT_FIELDS`), the valid bodies (`VALID_EVENT`,
+`VALID_UPDATE`), `UNKNOWN_ID`, the row readers (`storedEvent`, `storedEventByCode`, `eventCount`),
+`expectUntouched`, and the four request helpers — named for the HTTP verb (`postEvent`, `putEvent`,
+`deleteEvent`, `getEvents`) so they cannot be mistaken for the factories that write rows, which is why
+the factory import drops its `createEvent as seedEvent` alias. A private `withToken(call, token)`
+states the caller convention once: a token by default, `null` for the request that carries none.
+`invalidFieldsOf` joins `helpers/response.ts`, the module that reads the envelope, while
+`auth/register.test.ts` keeps its own copy because that completed suite was deliberately left alone.
+
+**Reason:** the suites kept their helpers local until the phase Refactor, and by then `EVENT_FIELDS`
+was written three times, each valid body twice and `expectUntouched` verbatim twice, so a contract
+change meant editing several files in step. `createEvent` meaning an HTTP POST in the event suites
+while `seedEvent` meant a row insert is a distinction a reader should not have to hold; naming the
+calls after the verb removes it. The one remaining copy is known, not overlooked.
+
+## 2026-12-12 — `updateEvent` and `cancelEvent` share one precondition
+
+**Decision:** `modules/events/service.ts` states "the event must exist and must still be `ACTIVE`"
+once, in a private `assertEventActive(id)` that both write endpoints call first. The order is
+unchanged: an id naming no row is a 404 before the code the caller sent is looked at, and a cancelled
+event is refused before the code it keeps is.
+
+**Reason:** the two functions repeated the same six lines, and the order those lines enforce is a rule
+`specs/03` states and the suites pin, so two copies were two places to change it wrongly. The guard
+sits beside `assertEventCodeFree` and states its rule in the same shape.
+

@@ -64,7 +64,7 @@ architecture decisions live in `project-context.md`.
 - [x] RED: update rules (admin only, cancelled event rejected, malformed/unknown id — the code collision lives in the event-code suite)
 - [x] RED: `DELETE /api/events/:id` sets `CANCELLED` + `cancelledAt`; already cancelled → 409
 - [x] GREEN: endpoints + EventService rules
-- [ ] REFACTOR pass
+- [x] REFACTOR: one event test vocabulary (`tests/helpers/events.ts`) and the shared `assertEventActive` guard
 
 ## Phase 4 — Event search
 

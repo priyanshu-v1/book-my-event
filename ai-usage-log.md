@@ -256,3 +256,19 @@ conversations live in `prompts/`.
 - **Developer:** chose the `P2002` translation so a lost race answers 409 `EVENT_CODE_TAKEN`, kept
   `toPublicEvent` in the service for Phase 5's add-seats, chose verb-named handlers, and ran the stage's
   verification before committing it.
+
+## 2026-12-12 — Phase 3: events refactor pass
+
+- **Assistant:** reviewed the five event suites and the events module for duplication, then hoisted the
+  shared test vocabulary into `tests/helpers/events.ts` — the contract keys, the two valid bodies,
+  `UNKNOWN_ID`, the row readers, `expectUntouched`, and request helpers named for the verb
+  (`postEvent`, `putEvent`, `deleteEvent`, `getEvents`) behind one `withToken` — moved
+  `invalidFieldsOf` into `tests/helpers/response.ts`, dropped the `createEvent as seedEvent` alias, and
+  extracted `assertEventActive` in the events service so both write endpoints state one precondition.
+  It matched Prettier's 100-column width by hand, wrapping the one line the rename had pushed over.
+- **Assistant:** recorded the two decisions and the one copy deliberately left behind (auth's
+  `invalidFieldsOf`) in `decision-log.md`, and corrected `project-context.md`'s "Current state", which
+  still named Phase 3 as next.
+- **Developer:** chose the refactor's scope — hoist the shared data and assertions *and* the request
+  helpers, extract the service guard, and leave the completed Phase 2 suite untouched — then committed
+  the `refactor:` stage.
