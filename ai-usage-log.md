@@ -730,3 +730,205 @@ conversations live in `prompts/`.
   admin route guards" as it is. Committed the spec change before this documentation update, and asked
   for the phase's last task to be marked complete.
 
+## 2026-12-12 — Phase 7: the event card's Red tests
+
+- **Assistant:** planned the Red stage from `specs/06`'s "Dashboard and search" and "Testing" sections
+  with `specs/03`/`specs/04` and the backend's own event contract, and settled decisions A–H with the
+  developer before writing anything — the card's states *and* its content, the started-event conflict,
+  the frozen clock, the copy, the contract types, the props, the local fixture and the omissions. It
+  reported the disagreement `tasks.md`, `specs/06` §Dashboard 6 and §Business rules 4 state about a
+  passed start date instead of choosing silently, and confirmed the boundary the API itself uses
+  (`hasStarted`, `startsAt <= now`) before pinning the card to the same one. It also checked the
+  installed Vitest 5 declarations for the fake-timer form it intended (`toFake: ['Date']`) rather than
+  assuming it, and re-read the project's Prettier and ESLint configuration before writing a line.
+- **Assistant:** then wrote `frontend/src/components/EventCard.test.tsx` — seven cases over the four
+  states and the event the card presents, with every status assertion ahead of reading a value — and
+  added the `Event` contract with its two enumerations to `src/types/event.ts`, the type arriving with
+  the `test:` commit because types carry no behaviour and the suite is typed against it.
+- **Assistant:** under one explicit permission ran the four verification commands: the suite failing to
+  resolve `./EventCard` (the expected Red, no tests run), the full suite at 118 tests green across the
+  other 26 files, typecheck reporting only that missing module, and lint clean.
+- **Developer:** approved the plan and decisions A–H — the control disabled with a reason rather than
+  absent, with `specs/06`'s contradictory sentence to be corrected in the documentation — created the
+  `feature/dashboard-search` branch, committed the `test:` stage, and granted the permission to run the
+  verification commands.
+
+## 2026-12-12 — Phase 7: the dashboard's states (Red)
+
+- **Assistant:** planned the Red stage from `specs/06`'s "Dashboard and search" and "Feedback and
+  states" with `specs/03` and the code already in place, and settled the decisions it raised before
+  writing anything — the suite's home, the harness's events handler and fixture, the copy the states
+  pin, the loading case's shape, and the hero band being the Green's. It reported that the task line
+  names two states while the Green's own line and the spec's feedback table imply the listing as well,
+  and asked rather than choosing silently, which is why no case pins the error state. It then wrote
+  `frontend/src/pages/DashboardPage.test.tsx` — four cases over the loading placeholder cards and their
+  announcement, the plain list asked for with no query at all, the API's answer rendered in its own
+  order, and the empty state with no error — and added `TEST_EVENT` plus the `GET /api/events` handler
+  to `src/test/mocks/handlers.ts`, with the fixture's start date read from the clock so it never goes
+  stale. It left `EventCard.test.tsx` untouched and the error state unverified, both stated rather than
+  hidden.
+- **Assistant:** under one explicit permission ran the four verification commands: the new suite
+  failing to resolve `./DashboardPage` (the expected Red, no tests run), 118 tests green across the
+  other 26 files, typecheck reporting only the two missing modules — this suite's and the card's, whose
+  Green is still ahead — lint clean, and Prettier clean on both touched files.
+- **Developer:** chose the scope (loading, empty and the content listing, no error case), approved the
+  plan before any file was written, committed the `test:` stage, and asked for this documentation
+  update.
+
+## 2026-12-12 — Phase 7: the filter behaviour's Red tests
+
+- **Assistant:** planned the Red stage from `specs/06` §"Dashboard and search" 1–3 and its feedback table
+  with `specs/04` and the dashboard suite already in place, and settled the decisions the stage raised
+  with the developer before writing anything — the suite's home, the local-day reading of the date
+  range, the seven field labels with the API's enum values for the category options, both reversed
+  ranges, and the three things deliberately left unpinned. It then extended
+  `frontend/src/pages/DashboardPage.test.tsx` with ten cases: each of the seven parameters read off the
+  address the page asked, parsed into endpoint and parameters; the bar emptied of every filter returning
+  to `GET /api/events` with no query; and both reversed ranges shown against the bound the API named,
+  with no general failure beside it. It added the helpers those cases read through — a recorder over
+  both list endpoints, the parsed-address readers, the local-day arithmetic, the reversed-range handler
+  and the field helpers — and rewrote the suite's docblock, which had deferred the parameters and the
+  refusal to this task.
+- **Assistant:** checked the installed user-event's `selectOptions` before relying on the empty value
+  that clears a category, and handed the two native date controls over in one change with
+  `fireEvent.change`, since a keystroke sequence is not how a picker sets a day — the reason recorded in
+  the helper's docblock and in `decision-log.md`.
+- **Developer:** approved the plan and its decisions, asking that the cases verify the parameters
+  themselves rather than that a request happened, that the clearing case empty every filter, and that the
+  refusal cases mark the field the API identified; granted one explicit permission for the four
+  verification commands — the suite failing to resolve `./DashboardPage` (the expected Red, no tests
+  run), 118 tests green across the other 26 files, typecheck reporting only the two missing modules,
+  lint and Prettier clean — and committed the `test:` stage before this documentation update.
+
+## 2026-12-12 — Phase 7: the event card (Green)
+
+- **Assistant:** planned the Green stage from the committed card suite and the phase's decisions, settling
+  seven points with the developer before writing anything — the card alone as this chat's task, the
+  `Badge` paint union, the three display-helper files, `hasStarted` staying local, and every exclusion. It
+  then wrote `EventCard.tsx` — the gradient imagery band over `CategoryMotif`, the category badge, the
+  name, venue, start, seats-left and price, and the `Book` control disabled with its reason in text and as
+  the control's accessible description — added `lib/locale.ts`, `lib/money.ts` and `lib/dates.ts`, and
+  gave `Badge` the mutually exclusive `category` prop that paints it from `CATEGORY_TREATMENTS`, because
+  the neutral tone's `bg-field` beside a treatment's tint would have put two fighting classes on one
+  element, which `cn`'s docblock rules out.
+- **Assistant:** reported the one gap the approved decisions left — where a category's *words* come from
+  — and kept them in a `CATEGORY_LABELS` map inside the card rather than widening the treatment map the
+  decision log records as four fields, leaving the filter bar's task to decide whether to hoist them.
+  Under the chat's explicit permission it ran the verification commands: 125 tests green with the card's
+  seven included and the dashboard's Red suite the one unresolved import, typecheck reporting only that
+  module, lint clean, `vite build` green with the emitted CSS carrying the card's classes
+  (`bg-linear-to-br` and the concert treatment's stops among them), and Prettier clean after it matched the
+  two files to what Prettier wanted — the paint union on one line after the `=`, the conditional reason
+  broken across lines, both the opposite of the assistant's first hand-wrapping.
+- **Developer:** approved the plan and decisions A–G, granted permission for this chat's verification
+  commands, and committed the `feat:` stage before this documentation update.
+
+## 2026-12-12 — Phase 7: the dashboard's listing (Green)
+
+- **Assistant:** planned the stage from `specs/06` (§"Dashboard and search", "Data layer", "Query keys",
+  "Feedback and states") and the Red suite already committed, and raised the one thing the plan could not
+  settle alone: `DashboardPage.test.tsx` holds both the listing's four cases and the filter bar's ten,
+  while `tasks.md` gives the two Green lines separately. On the developer's choice it took line 112
+  alone, leaving the ten red. It then wrote `src/api/events.ts`, the first cache hook
+  `src/hooks/useEventList.ts`, `EventCardPlaceholder`, `HeroBand` and `DashboardPage` with its four list
+  states, and mounted `/` under `RequireAuth`.
+- **Assistant:** under the developer's per-stage permission it ran typecheck, lint, a Prettier check and
+  the suite: 129 passing, the four listing cases green, and the ten filter cases failing for the
+  expected reason (no filter bar yet). It reported three things rather than leaving them implicit — the
+  hero band sits inside the page's column because the shared layout owns the content width, the error
+  state is built though no case pins it, and the suite's two event fixtures share an id, so keying the
+  list by the event's own id prints React's duplicate-key warning, whose fix belongs in the fixture.
+  Prettier also caught what the assistant had hand-wrapped wrongly: the hero's wrapper is one line once
+  the padding moves to the section, and four of its own docblock lines ran to 101–102 columns. All were
+  corrected before the stage was handed over.
+- **Developer:** approved the plan and the scoping choice, granted permission for this chat's
+  verification commands, and committed the `feat:` stage before this documentation update.
+
+## 2026-12-13 — Phase 7: the search and filter bar (Green)
+
+- **Assistant:** planned the stage from the ten committed filter cases, `specs/06` §"Dashboard and search"
+  and `specs/04`, and settled six decisions with the developer before writing anything — the filtered empty
+  state left to a Red task of its own, no debounce and each value sent as typed, the previous answer kept
+  on screen, retries off, the hero band's anchor to the bar, and a responsive grid rather than a collapsing
+  panel. It then added `EventFilterBar` and the module behind it (`lib/eventFilters.ts`: the field set, its
+  blank values and each field's reading into the endpoint's parameters, with `startOfLocalDay` and
+  `endOfLocalDay` joining `lib/dates.ts`), `searchEvents` in `src/api/events.ts`, the two-key read in
+  `src/hooks/useEventList.ts`, the page's wiring over the existing `refusalOf`, the hero anchor, and the
+  `retry: false` query client the last decision asked for.
+- **Assistant:** recognised from the recorded decision that a `.tsx` module may export a component and
+  nothing else (`react-refresh/only-export-components`) and moved the bar's field set into `src/lib/`
+  before lint could say so, hoisted `CATEGORY_LABELS` out of `EventCard.tsx` into the treatment map so the
+  bar's options and the card's badge write a category once, and re-read every file it had touched to
+  confirm the state it was handing over.
+- **Developer:** approved the plan and all six decisions, ran the four verification commands — typecheck,
+  lint, the frontend suite with the ten filter cases green, and a Prettier check — and committed the
+  `feat:` stage before this documentation update.
+
+## 2026-12-13 — Phase 7: the filtered empty state's Red tests
+
+- **Assistant:** planned the Red stage from `specs/06` "Dashboard and search" 7, the feedback table's
+  Empty row, the "a search whose filters match nothing" edge case and the dashboard suite already
+  committed, settling four decisions with the developer before writing anything — decision A, naming
+  each supplied filter by the label its field carries and the value the visitor gave, with a date
+  as the calendar day the control spells and a price as it was typed; decision B, one readable
+  sentence inside `EmptyState`'s `children`, with no new prop on the component; decision C, a
+  secondary `Clear filters` `Button` resetting the bar to `BLANK_FILTERS`; and the suite's scope. It
+  then wrote the five cases — every supplied filter named, no field left empty mentioned, the
+  control emptying all seven fields, the plain list asked again with no query once cleared, and the
+  plain empty state keeping no such control — plus the harness they read through: the named-filter
+  constants, `answerSearchWithNothing`, the function-matcher sentence reader, `namesFilter` and a
+  subset filler.
+- **Assistant:** reported the two things the plan could not settle alone rather than deciding them
+  silently — that the filtered state's own title and the wording between its descriptions stay
+  unpinned, so the Green keeps that copy, and that the field labels gain a second reader, which the
+  Green or the phase's Refactor should state once. Its run of the stage's verification commands
+  confirmed the Red: the five cases failing on the state naming no filter, or offering no control,
+  with 139 tests green and typecheck, lint and a Prettier check clean.
+- **Developer:** approved the plan with decisions A–C, narrowed the suite to the four things it had to
+  verify, granted one explicit permission for the stage's verification in this chat, and committed the
+  `test:` stage before this documentation update.
+
+## 2026-12-13 — Phase 7: the filtered empty state (Green)
+
+- **Assistant:** planned the Green from the five committed cases and `specs/06` "Dashboard and search" 7,
+  settling four decisions with the developer before writing anything — the seven field labels hoisted into
+  `lib/eventFilters.ts` as `FILTER_FIELD_LABELS`, one `suppliedParametersOf` read by both `filtersOf` and
+  the new `namedFiltersOf`, the approved title and sentence, and a secondary `Clear filters` `Button` —
+  then changed the three files the plan named and nothing else: the field set gained the labels, the shared
+  reading and the naming (a category through `CATEGORY_LABELS` behind an `isCategory` predicate, so no
+  cast); the bar reads each field's label from the map; the page gained `clearFilters`, which sets every
+  parameter back to `BLANK_FILTERS`, and `emptyStateOf`, which chooses between the filtered state and the
+  plain one.
+- **Assistant:** checked the installed `@testing-library/dom` rather than assuming how it matches text —
+  `getNodeText` joins only an element's direct text children, so one text node in one `<p>` is what makes
+  the suite's function matcher find the sentence exactly once and leaves the plain state's own words
+  unmatched — and kept the sentence to the visitor's values rather than the request's, which is what the
+  day and the price assertions read.
+- **Developer:** approved the plan and decisions A–D, ran the four verification commands — the five cases
+  green with the existing 139, typecheck, lint and a Prettier check — and committed the `feat:` stage
+  before this documentation update.
+
+## 2026-12-13 — Phase 7: the card's states and the field set stated once (Refactor)
+
+- **Assistant:** planned the phase's Refactor from `tasks.md` line 116 and the record's own notes — "The
+  harness answers the events list, and the card's fixture stays local" (the two fixtures becoming one) and
+  "The filtered empty state names the filters the bar carries" (the field set's rendering) — and put the
+  scope to the developer as one question with four options rather than deciding it silently, because the
+  line's wording ("shared by the dashboard and the search view") did not settle whether the card's own
+  state derivation moved, whether the bar's markup changed, or both. It then wrote the approved A + B: the
+  new `frontend/src/test/fixtures/events.ts` (`eventFixture`, whose start date is read when it is built,
+  with `TEST_EVENT` built from it), `handlers.ts` importing that fixture instead of holding its own
+  literal, both suites building from it — the dashboard's `LATER` given an id of its own, which is the
+  fixture-side change the duplicate-key entry had asked for — and the bar's `FIELD_KINDS` plus a private
+  `FilterField` rendering the seven fields from one entry per parameter. `EventCard`'s state derivation,
+  `EventCardPlaceholder` and every test case were left untouched.
+- **Assistant:** checked the installed types and configuration instead of assuming them — that a
+  `ChangeEvent<HTMLInputElement | HTMLSelectElement>` handler is assignable to both controls' `onChange` by
+  parameter contravariance (the spread props object), that `FieldErrors` indexes to `string | undefined`,
+  and that `src/test/**` is already outside coverage, so the new module needs no config change — and kept
+  the new docblocks and the wrapped arrow inside Prettier's 100 columns by hand. It ran no verification
+  commands, as the developer asked, and named the four to run instead.
+- **Developer:** chose the scope (A + B only, with the event fixture in a dedicated `src/test/fixtures/`
+  module rather than in `handlers.ts`, and no widening to the card's shape), reviewed the change and
+  committed the `refactor:` stage before this documentation update.
+

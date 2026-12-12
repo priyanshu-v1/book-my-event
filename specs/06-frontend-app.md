@@ -104,8 +104,9 @@ Notes on the table:
    re-sorts, because the order is part of the contract.
 5. Each card presents the event's own data: its name, venue, category treatment, start date and time
    in the viewer's local zone, its price, and how many seats are left.
-6. A card's booking control is offered only while an event can be booked: disabled, with the reason
-   stated in text, when the event is sold out, and absent for a start date that has already passed.
+6. A card's booking control is offered while an event can be booked, and is disabled with the reason
+   stated in text once it cannot be: every seat is taken, or the event has started — read at the same
+   instant the API refuses a booking at, so the card never disagrees with the answer it would get.
    The API's `INSUFFICIENT_SEATS` and `EVENT_ALREADY_STARTED` answers remain the authority.
 7. Zero matches is an empty state, never an error (`specs/04`): it says which filters produced it and
    offers to clear them.

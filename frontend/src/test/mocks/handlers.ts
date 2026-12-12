@@ -1,7 +1,9 @@
 import { HttpResponse, http } from 'msw';
 
+import { TEST_EVENT } from '../fixtures/events';
 import type { ApiErrorBody, ApiFailure, ApiSuccess } from '../../types/api';
 import type { Session, User } from '../../types/auth';
+import type { Event } from '../../types/event';
 
 /**
  * The API the suite runs against, and the endpoints the suites exercise (`specs/06`, "Testing").
@@ -10,7 +12,9 @@ import type { Session, User } from '../../types/auth';
  * deterministic: the harness gives the app one address and these handlers describe what answers it,
  * so no test depends on the developer's `frontend/.env`. They are built on the contract types the
  * app reads, so a handler cannot drift from the specs, and a case states a refusal by adding a
- * handler of its own for the duration of one test.
+ * handler of its own for the duration of one test. The events these handlers answer with come from
+ * `src/test/fixtures/events.ts`, so one event is stated once for the handler and for every suite
+ * that reads it.
  */
 export const TEST_API_BASE_URL = 'http://localhost:4000/api';
 
@@ -58,5 +62,11 @@ export const handlers = [
       { success: true, data: { user: TEST_USER } } satisfies ApiSuccess<{ user: User }>,
       { status: 201 },
     ),
+  ),
+  http.get(`${TEST_API_BASE_URL}/events`, () =>
+    HttpResponse.json({
+      success: true,
+      data: { events: [TEST_EVENT] },
+    } satisfies ApiSuccess<{ events: Event[] }>),
   ),
 ];

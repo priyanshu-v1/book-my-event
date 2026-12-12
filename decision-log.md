@@ -1328,3 +1328,432 @@ create and edit", a shared route constant would reach `RequireGuest`, `RequireAd
 `App.tsx`, and the link treatment is three copies of one class string rather than a behaviour. Two
 branches of `refusalOf` — a failure that is not an `ApiError`, and a `details` entry naming a field
 the form does not have — are reached by no suite, and a Refactor writes no test.
+
+## 2026-12-12 — A started event's card disables its booking control
+
+**Decision:** `EventCard` always offers its booking control and disables it, with the reason stated in
+text and named as the control's accessible description, in the two states the client already knows
+from the answer it was given: every seat is taken, or the event has started. The start of an event is
+read exactly as the API reads it — `hasStarted`'s `startsAt <= now` (`specs/05`, business rule 5) — so
+at the instant the event begins the card has already disabled the control. `specs/06` §"Dashboard and
+search" 6 said "absent for a start date that has already passed"; it now states the disabled control
+with its reason, which is what the same spec's business rule 4 and `tasks.md` already said.
+
+**Reason:** the three statements disagreed, and the one spec sentence that was outvoted could not be
+implemented without the client deciding that an instant is behind it — which business rule 4 forbids in
+its own words and then allows in the states it names. Disabling keeps that decision to the two states
+the spec calls "already known", and the API stays the authority for everything else: an event that
+starts between the page loading and the request still answers `EVENT_ALREADY_STARTED`, and the card
+corrects itself on the next refresh. No case pins a precedence between sold out and started, because
+`specs/06` fixes none — the discipline the booking suite already follows for a past and cancelled
+event.
+
+## 2026-12-12 — The card's suite freezes `Date` and nothing else
+
+**Decision:** `frontend/src/components/EventCard.test.tsx` runs the whole file under
+`vi.useFakeTimers({ toFake: ['Date'] })` with `vi.setSystemTime(NOW)`, and restores the real clock
+after each test.
+
+**Reason:** both states the card pins are a comparison against "now", so one fixed instant puts a start
+date unambiguously on one side of the boundary and lets the boundary itself be pinned exactly — an
+event starting at the frozen instant has begun, one starting a millisecond later has not — where the
+backend suites have to stand five seconds clear, because the server reads its own clock mid-request.
+Faking only `Date` leaves the runtime's scheduling alone: the card starts no timer, so none needs
+faking, and React's own work is not starved by a clock that never advances.
+
+## 2026-12-12 — The card's date format is the card's; the zone is the viewer's
+
+**Decision:** the card writes a start date through `Intl.DateTimeFormat` in the app's locale, with no
+zone of its own, so an instant is written in whichever zone the viewer is in (`specs/06`, business rule
+4). The suite derives its expectation through the platform's formatter with the same options, and
+additionally asserts the wire format (the ISO string) is not on the card.
+
+**Reason:** the hour an instant lands on is a fact about the reader's zone, so a literal expectation
+would pass on one machine and fail on another. Computing it in the suite keeps the case deterministic
+while still pinning the failures worth catching — the card showing the ISO string, or a zone of its own
+rather than the viewer's. The look of the date itself is a design choice, pinned by the suite's
+options the way the design foundation pinned its words and states.
+
+## 2026-12-12 — The SPA's event contract types the API's enums
+
+**Decision:** `frontend/src/types/event.ts` holds the whole event contract — `EVENT_CATEGORIES` and the
+new `EVENT_STATUSES`, each with its type derived from the list, and the thirteen `Event` fields
+(`specs/03`, mirroring the backend's `PublicEvent`), with `category` and `status` typed as those
+enumerations rather than as plain strings.
+
+**Reason:** the API issues exactly those values, in that casing, so a client typing them as text could
+compare against a value that never arrives — the guard the category treatment map already has. The
+type arrived with the `test:` commit because types carry no behaviour and the suite is typed against
+it, the pattern the design foundation's Red used for the contract's category values.
+
+## 2026-12-12 — The event fixture stays local to the card's suite
+
+**Decision:** `eventFixture(overrides)` lives in `EventCard.test.tsx` rather than in `src/test/mocks`,
+where the harness keeps what more than one suite needs (`TEST_USER`, `TEST_SESSION`, the handlers).
+
+**Reason:** the card is the first suite that reads an event. The dashboard suite is the second reader
+and the natural moment to hoist it — the pattern `invalidFieldsOf` and the event helpers followed — so
+moving it now would be guessing at a home the next task settles. The fixture also builds its own start
+dates relative to the frozen instant, which is what keeps it honest for a suite about time.
+
+## 2026-12-12 — The dashboard's states are pinned in one suite, and its error state waits
+
+**Decision:** `frontend/src/pages/DashboardPage.test.tsx` covers three of the screen's states — the
+placeholder cards and their announcement, the events the API answered in the order it gave them, and
+the empty state — and no case pins the error state. Each placeholder card carries
+`data-testid="event-card-placeholder"`, and the loading case requires more than one of them.
+
+**Reason:** the task line names the loading and the empty state while the Green's own line also
+delivers "listing upcoming events", and the error state belongs to whichever task claims it, so pinning
+it here would have widened the stage past what was agreed — the scope question was asked rather than
+answered silently. A placeholder says nothing itself and so carries no role a case could ask for, which
+is why it is asked for by test id, the way `Skeleton.test.tsx` asks for one; requiring more than one is
+what tells a grid of placeholder cards apart from a single block standing in for a page. The error state
+is unverified, not overlooked: `specs/06`'s feedback table expects it and no suite reaches it yet.
+
+## 2026-12-12 — The harness answers the events list, and the card's fixture stays local
+
+**Decision:** `frontend/src/test/mocks/handlers.ts` gains `TEST_EVENT` and a `GET /api/events` handler
+answering `data.events`, with the fixture's `startsAt` read from the clock (`upcomingInstant(30)`) so it
+is an upcoming event whenever the suite runs. `EventCard.test.tsx` keeps its own `eventFixture`.
+
+**Reason:** the harness is where `specs/06` puts the endpoints a suite exercises, and the dashboard is
+the first suite to read the list — the "second reader" the earlier entry named as the natural moment to
+hoist. What it needed was an event the API answers with, not the card's fixture, which builds start
+dates around the frozen instant of a suite about time and would stop being honest if it were shared.
+Whether the two become one stays with the phase Refactor, whose line already covers the card's states
+being stated once.
+
+## 2026-12-12 — The plain list is pinned by the request's own address
+
+**Decision:** the dashboard suite records the address every request asked for and asserts each one is
+exactly `GET /api/events`, with no query string.
+
+**Reason:** MSW matches a handler's path and ignores its query, so the shared events handler answers a
+filtered request just as happily and the rendered list cannot tell the plain list apart from a search
+that happened to match the same rows. The address is the only evidence of which endpoint was asked, and
+`specs/06` §"Dashboard and search" 1 makes "the plain list while no filter is applied" part of the
+screen's contract. The parameters themselves, and the refusal of one the API rejects, stay with the
+next Red task.
+
+## 2026-12-12 — The order case answers the events later-first
+
+**Decision:** the case that pins the API's order is answered with the later event first, so the page
+has to keep an order a re-sorting client would reverse.
+
+**Reason:** `specs/06` §"Dashboard and search" 4 states that results are rendered in the order the API
+returns them and that the client never re-sorts, and an answer in the API's usual order could not tell a
+faithful page from one that sorted by start date — both would show the same thing. The fixture's order
+is deliberately unrealistic and is commented as such, so a later reader does not "correct" it.
+
+## 2026-12-12 — The filter behaviour is pinned in the dashboard's own suite
+
+**Decision:** the filter cases live in `frontend/src/pages/DashboardPage.test.tsx` rather than in a suite
+of a filter bar's own, and each one asserts the search the page asked for by reading the recorded address
+as its endpoint and its parsed parameters (`{ path, params }`, matched exactly) instead of only that a
+request happened. The clearing case fills in all seven filters, asserts the seven parameters, then empties
+every control and asserts the next request is exactly `GET /api/events`, with no query at all.
+
+**Reason:** all three subjects the task names belong to the page, which is what decides which endpoint is
+asked — so "each filter reaching `specs/04`" is only readable from the address, and a field wired to the
+wrong parameter, or a second parameter sent beside it, would still make a request, which is what the
+parsed comparison rules out. Clearing every filter is read as a fresh plain-list request because
+`specs/06` §"Dashboard and search" 2 says the page returns to the plain list, and the query client's
+default staleness refetches the remounted query, so the case does not depend on a caching choice. What
+the list shows behind a refused filter and a fragment of whitespace on its own stay unpinned: the spec
+states neither, and pinning them would settle behaviour the Green is free to choose.
+
+## 2026-12-12 — A picked day is read as whole days in the viewer's own zone
+
+**Decision:** the two date filters send instants built from the local calendar day the visitor picked:
+`dateFrom` is that day's local midnight and `dateTo` is the last millisecond of that day
+(`23:59:59.999`), each converted to a UTC ISO instant. The suite derives both expectations through the
+platform's own date arithmetic, so a case states the rule rather than a zone.
+
+**Reason:** `specs/04` bounds `startsAt` by instant, inclusive at both ends, while a date control hands
+over a day and not an instant, so the day has to be read as a range. A closing bound at local midnight
+would leave the day the visitor named outside its own range — the opposite of what picking it means —
+and reading the day in the viewer's zone is the choice the card's date display already makes
+(`specs/06`, business rule 4). Building the expectation from local components keeps the case honest on
+any machine: it pins the rule, not an offset.
+
+## 2026-12-12 — A native date control is handed over whole in the suite
+
+**Decision:** `pickDay` sets a date field with `fireEvent.change` — one change carrying the whole
+`YYYY-MM-DD` value, and an empty value to clear the bound — while every other control is driven with
+`userEvent`, as the rest of the suite does.
+
+**Reason:** `userEvent.type` types key by key, which is not how a native date control receives its value:
+the picker hands it over in one go, and the partial values a keystroke sequence would pass through are
+not valid days. One change is what the control actually gets, so the case states the day it picked rather
+than a typing sequence the control never sees.
+
+## 2026-12-12 — The reversed-range cases are answered only once the range is whole
+
+**Decision:** the refusal cases' handler answers a search carrying both bounds of the pair with the 400
+`specs/04` rule 3 names, and answers a search carrying one bound normally. Each case asserts two things:
+that the reversed pair reached the address, and that the bound the API named is the field carrying the
+message (its accessible description and `aria-invalid`), with no general failure (`role="alert"`) beside
+it.
+
+**Reason:** the rule is about the pair, so a mock refusing every search would let the case pass before the
+visitor had completed the range, and the refusal would read as the answer to the first bound they picked.
+Asserting the request as well as the message is what tells a client that sends the range and shows the
+API's answer apart from one that refuses it locally, since `specs/06` §"Dashboard and search" 3 puts the
+refusal in the API's hands. The absent general failure is the feedback table's own distinction: a refusal
+naming one field is the "Invalid input" row rather than the "Error" row, the rule the authentication
+screens already follow.
+
+## 2026-12-12 — A category badge is painted by its treatment
+
+**Decision:** `frontend/src/components/Badge.tsx` takes an optional `category` prop, mutually exclusive
+with `tone` (`{ tone?: BadgeTone; category?: never } | { tone?: never; category: EventCategory }`), and
+paints the badge from that category's tint and accent in `CATEGORY_TREATMENTS`.
+
+**Reason:** the map's own decision states all four parts of a treatment although only the accent and
+the motif were read then, so the badge that follows reads the tint. Passing the tint as `className`
+beside the neutral tone's `bg-field` would put two background classes on one element and let the
+stylesheet's order decide, which the `cn` docblock refuses ("the foundation's components only ever
+compose classes that do not fight one another"). The union makes giving both a compile error rather
+than a silent precedence rule — the guarantee the map's key already gives for a category without a
+treatment — and `Badge`'s suite asserts the words rather than the classes, so it needed no change.
+
+## 2026-12-12 — The display helpers have one home each, and one locale
+
+**Decision:** money and time are written by `frontend/src/lib/money.ts` (`formatMoney(amount)`, Indian
+rupees with two decimals) and `frontend/src/lib/dates.ts` (`formatEventStart(instant)`, in the viewer's
+own zone), and both take the locale from a new `frontend/src/lib/locale.ts` (`APP_LOCALE = 'en-IN'`).
+Each formatter is built once, at module load.
+
+**Reason:** `specs/06`'s data-layer table gives `src/lib/` the display helpers, and the card is the
+first reader of both, so the home is settled while there is one reader. One helper per concern is the
+shape the foundation already follows (`pageColumn`, `stateSurface`), and one `APP_LOCALE` stops money and
+time being written in two spellings — the card's suite calls `en-IN` "the locale the app writes in". The
+date formatter names no zone deliberately: the hour an instant lands on is a fact about the reader
+(`specs/06`, business rule 4). The booking preview's exact-hundredths arithmetic stays with the screen
+that shows it rather than entering a display helper.
+
+## 2026-12-12 — The card disables its control on the two states the client already knows
+
+**Decision:** `EventCard` always offers its booking control and disables it when `seatsAvailable < 1` or
+when the start instant has been reached — a card-local `hasStarted(startsAt)`, `startsAt <= Date.now()`
+— with the reason in text and named as the control's accessible description. Sold out is read first.
+
+**Reason:** both states are the ones `specs/06` calls already known, and the comparison is the API's
+own boundary (`specs/05`, business rule 5), so the card cannot disagree with the answer a request for
+that seat would get. Everything else — an event that starts between this render and the booking, a seat
+won by somebody else — stays the API's answer, which the card shows again on the next refresh. The order
+between the two reasons is the card's own and is pinned nowhere: no case seeds an event that is both, the
+discipline the booking suites already follow for a past and cancelled event. The predicate stays in the
+component because it is the first reader of an instant against the clock; hoisting it waits for the
+second, as the event fixture's home did.
+
+## 2026-12-12 — A category's words are the card's, not the treatment map's
+
+**Decision:** the four display names (`Concert`, `Conference`, `Sports`, `Theatre`) are a
+`CATEGORY_LABELS: Record<EventCategory, string>` map inside `EventCard.tsx`. `CATEGORY_TREATMENTS` keeps
+the four fields the decision that created it records: accent, soft tint, gradient and motif.
+
+**Reason:** the treatment map is the one map a category is painted from, and the API's enum spelling
+(`CONCERT`) is not how a reader reads it, so the words are a second fact — stated where their only reader
+is, keyed by the contract's own type so a fifth category is a compile error rather than a blank word. The
+filter bar's category select is the next reader and pins no option labels, so hoisting the map (or
+folding the words into the treatment) stays that task's decision rather than a change made here.
+
+## 2026-12-12 — The hero band is the listing task's, and stays inside the page's column
+
+**Decision:** `HeroBand` is built by the Green that lists the upcoming events, because that task is the
+one that creates `DashboardPage`; the band's entry point to search arrives with the filter bar that
+answers it. The band sits inside the page's own column rather than reaching the viewport's edges.
+
+**Reason:** the route table names the hero as the dashboard's opening and no other Phase 7 line does, so
+leaving it out would leave a spec requirement owned by no task. `AppLayout` owns the content width
+(`PAGE_COLUMN` on its `<main>`), so a band reaching the viewport's edges would mean changing the shared
+layout — a visible decision of its own rather than a side effect of a Green. The search entry point
+cannot exist before the bar does.
+
+## 2026-12-12 — The dashboard reads the list through a hook, with the key kept private
+
+**Decision:** `frontend/src/hooks/useEventList.ts` is the SPA's first cache hook — `listEvents()` under
+the key `['events']` — and the key is stated there rather than exported. `frontend/src/api/events.ts`
+holds the one call, so the page composes a hook and names no URL.
+
+**Reason:** `specs/06`'s data-layer table gives `src/hooks/` the reads and writes and keeps the endpoint
+in `src/api/`, which is the split the page follows. The key stays private because nothing invalidates it
+yet: the writes that will are later phases, and this project gives a shared value a home at its second
+reader, the way the event fixture and the category words were hoisted.
+
+## 2026-12-12 — The card's booking press is inert until the modal exists
+
+**Decision:** `DashboardPage` hands the card one documented no-op (`openBooking`) as `onBook`. The
+control stays enabled, and no state is held for a modal that does not exist yet.
+
+**Reason:** the booking modal is the phase's own task. The control must stay enabled, because an event
+that can still be booked is not the same as one the app refuses, and `specs/06` leaves the refusal to
+the API. Holding the pressed event in state would be a variable nothing reads, which the compiler's
+unused checks reject anyway.
+
+## 2026-12-12 — The dashboard's error state is built, though no case pins it
+
+**Decision:** the list region renders `ErrorState` with a retry when the read failed and nothing is on
+screen, and leaves a list it already has in place when a later refresh fails.
+
+**Reason:** `specs/06`'s feedback table expects the state and the suite's own docblock records that no
+case reaches it, so it is built as the spec asks and recorded here as unproven rather than left out of a
+Green that would then have no home for it. Replacing a good list with an error would throw away the
+answer the visitor can still read.
+
+## 2026-12-12 — The list is keyed by the event's id, so the suite's fixtures warn
+
+**Decision:** the dashboard renders each event under `key={event.id}`, which prints React's duplicate-key
+warning in the suite's order case: `SOONER` and `LATER` both spread `TEST_EVENT` and override the code,
+the name and the start date but not the id.
+
+**Reason:** the id is the event's identity and the one value two siblings cannot share in an answer from
+the API, so the app's key is right and the fixtures are what is unrealistic — the fix is a `test:` change
+of its own rather than a workaround here. Keying on the event code would silence the warning at the cost
+of resting on a business rule instead of an identity, and an index key would rest on nothing.
+
+## 2026-12-13 — The query client retries nothing
+
+**Decision:** `frontend/src/main.tsx` builds its `QueryClient` with
+`defaultOptions: { queries: { retry: false } }`, so no read is asked again after an answer the API gave.
+
+**Reason:** TanStack's default is three retries with a widening delay, which for this API means an answer
+the visitor has to wait out: a filter refused with a 400 `VALIDATION_ERROR` is a statement about the input
+rather than a fault a second try could fix, so its message would reach the field it names several seconds
+late. Every suite already renders its screens under a client with retries off, so the app now behaves the
+way the suite has been proving it does, and a failure is retried by the visitor, with the retry the error
+state offers.
+
+## 2026-12-13 — A filter asks as it is typed, and the last answer stays on screen
+
+**Decision:** the filter bar asks as soon as a field changes — no debounce — and sends each value exactly
+as it was typed, neither trimmed nor checked in the browser; the read keeps the previous answer on screen
+(`placeholderData: keepPreviousData`) while the next one is on its way.
+
+**Reason:** `specs/06` "Dashboard and search" 2 fixes *what* is sent and business rule 2 keeps the client
+to shape while the API's `details` decide the rest, so a value that is merely wrong is answered by the API
+against the field it came from rather than corrected or dropped here. A debounce would also put the
+suite's "the last request is the plain list" case at the mercy of a timer. Keeping the previous answer is
+what stops a grid of cards being replaced by placeholder shapes on every keystroke, and it repeats no rule
+of its own: a refused request still changes nothing it did not cause (`specs/06`, business rule 8).
+
+## 2026-12-13 — A category's words are a map beside the treatments, not a fifth field
+
+**Decision:** `CATEGORY_LABELS`, the four categories written out, moves from `EventCard.tsx` into
+`frontend/src/lib/categoryTreatments.ts`, beside `CATEGORY_TREATMENTS`; the card's badge and the filter
+bar's options read it.
+
+**Reason:** the entry that kept the words in the card ("A category's words are the card's, not the treatment
+map's") left this to the task that brought the second reader, and the second reader is here — two copies of
+"Concert" is the duplication that module exists to prevent. Folding the words into each treatment would
+have made a label part of an object whose four fields say how a category is *drawn*.
+
+## 2026-12-13 — The filtered empty state names the filters the bar carries
+
+**Decision:** a search that matched nothing says which filters produced it, written as one readable
+sentence inside `EmptyState`'s `children`. Each supplied filter is named by the label its field
+already carries, then the value the visitor gave: the category in the words `CATEGORY_LABELS`
+holds, a date as the calendar day the date control spells rather than the instant the request
+carries, and a price exactly as it was typed. A field the visitor left empty is not mentioned.
+The way out is a secondary `Button` labelled `Clear filters` in the existing `action` slot,
+resetting the bar to `BLANK_FILTERS`, and the plain list's own empty state keeps no such control.
+`EmptyState` gains no prop and is left as it is.
+
+**Reason:** `specs/06` "Dashboard and search" 7 asks for the filters that produced the state,
+and a way to clear them, and its feedback table gives that way out to a *filtered* list alone.
+Writing the label beside the value keeps the words the visitor already reads in the bar, so the
+sentence needs no second vocabulary, and a date read back as the day that was picked is what they
+recognise — the instant it was sent as is an implementation detail of `specs/04`. Naming only the
+supplied filters is what makes the sentence an answer to "why is this empty" rather than a recital
+of the form. Those labels live inline in `EventFilterBar.tsx` today, and the empty state is their
+second reader, so the Green — or the phase's Refactor, which states the field set once — should
+give them one home.
+
+## 2026-12-13 — The filtered empty state's suite reads the descriptions, not their wording
+
+**Decision:** `DashboardPage.test.tsx` finds the element the state names the filters in through a
+function matcher over one description it knows that element carries, then asserts each description
+with `toHaveTextContent`, rather than pinning the whole sentence or the state's own title. The
+harness gains its own `answerSearchWithNothing`, which answers the search with nothing while the
+plain list keeps an answer, instead of widening `answerLists`.
+
+**Reason:** `specs/06` states *which* filters are named and says nothing about the words between
+them, so a case that wrote the sentence out would settle the Green's copy and its order as if the
+spec had. Reading one shared element is what the spec's "one readable sentence" means, and a state
+that gave each description its own element would fail it. The two endpoints had to answer
+differently for a case to watch the page return to the plain list, while the ten filter cases read
+`answerLists` for the opposite reason — one list from both addresses — so the new recorder is a
+second helper rather than a widening of the first.
+
+## 2026-12-13 — The bar's labels are stated once, in the field set
+
+**Decision:** `FILTER_FIELD_LABELS`, the seven labels keyed by `EventSearchParameter`, lives in
+`frontend/src/lib/eventFilters.ts`; `EventFilterBar` reads each field's label from the map instead of
+carrying the literal, and the filtered empty state names a filter by the same words.
+
+**Reason:** the empty state is the labels' second reader, which the entry "The filtered empty state names
+the filters the bar carries" left to this Green, and two copies of "From date" are the duplication the
+field set exists to prevent. Keying the map by the parameter makes a field without a label a compile error
+rather than a blank word, the way `CATEGORY_TREATMENTS` and `CATEGORY_LABELS` do for a category.
+
+## 2026-12-13 — Which fields are in play is read once, and the sentence reads the form
+
+**Decision:** `suppliedParametersOf(values)` decides which fields the visitor has supplied something for,
+and both readings go through it: `filtersOf` builds the request from it, and `namedFiltersOf` builds the
+empty state's sentence from it. That sentence is written from the values the visitor typed rather than
+from the parameters the request carries.
+
+**Reason:** the request and the sentence have to agree about which filters are in play, or the state could
+name a field the search never carried; the blank rule — a field left empty is no filter — had been stated
+inside the request builder alone, and a second reading would have been a second place to change it.
+Reading the form's values is also what keeps a date as the calendar day its control spells rather than the
+instant it was converted to, which is what the Red's own decision asked the state to name.
+
+## 2026-12-13 — Clearing the bar is the page's own loop, not a reset on the shared hook
+
+**Decision:** `DashboardPage`'s `clearFilters` sets every parameter back to `BLANK_FILTERS` in one loop
+over `EVENT_SEARCH_PARAMETERS`; `useFormValues` gains no `reset`.
+
+**Reason:** `BLANK_FILTERS` is already the one statement of "the bar as a visitor finds it", so a reset
+would have been a second way to say it — and one the shared hook would have carried for a single screen's
+need, since the two authentication screens use it too and never ask it to empty themselves. The hook keeps
+its one contract: a field changes, and the rest are kept.
+
+## 2026-12-13 — The event fixture has one home, and `TEST_EVENT` is built from it
+
+**Decision:** `frontend/src/test/fixtures/events.ts` owns the one event the frontend suites read:
+`eventFixture(overrides)` holds the literal and `TEST_EVENT = eventFixture()`;
+`src/test/mocks/handlers.ts` imports it for the list answer, and `EventCard.test.tsx` and
+`DashboardPage.test.tsx` build their events from it. A fixture reads its start date from the clock when
+it is built (`upcomingInstant(30)`) rather than when the module loads, and the dashboard's `LATER` carries
+an id of its own. The auth fixtures (`TEST_USER`, `TEST_SESSION`, …) stay in `handlers.ts`.
+
+**Reason:** the entry "The harness answers the events list, and the card's fixture stays local" left the
+two becoming one to this Refactor, and named why it had waited: the card's fixture builds start dates
+around the frozen instant of a suite about time and would stop being honest if it were shared. Reading the
+clock per call is what answers that — the card's suite still gets a start date measured from the instant
+it froze, while the harness's handler still answers an upcoming event. The two literals were also the same
+event written twice, same id included, which is the fixture problem the entry "The list is keyed by the
+event's id, so the suite's fixtures warn" recorded: the id is now the fixture's own, so the order case
+prints no duplicate-key warning, and the change came with the fixtures' move rather than as a workaround
+inside a case. The auth fixtures are left where they are deliberately — this task's subject was the event,
+and moving them would touch eleven suites without changing anything they prove.
+
+## 2026-12-13 — How a field is asked is the bar's own map, keyed by the parameter
+
+**Decision:** `EventFilterBar.tsx` holds `FIELD_KINDS`, one entry per `EventSearchParameter` (`text`,
+`day`, `amount`, `category`), and renders the seven fields through a private `FilterField` that builds one
+shared props object — label, value, message, tone and the one change handler — and returns the control its
+kind says. The parameters, the blank value of each, the label each carries and the readers stay in
+`lib/eventFilters.ts`.
+
+**Reason:** the entry "The bar's labels are stated once, in the field set" left the field set's rendering
+to this Refactor, and the bar stated the same wiring seven times, once per field. The split is deliberate
+and already recorded: the field set itself is stated once in `lib/eventFilters.ts`, and *how* a field is
+asked — its type, its options and the states it can be in — is the bar's own decision, so the kind map sits
+in the bar rather than beside the labels. Keying it by the parameter keeps a parameter without an entry a
+compile error, the way `FILTER_FIELD_LABELS` and `CATEGORY_TREATMENTS` do, and the controls, their labels
+and the order of the seven fields are unchanged.
+
