@@ -77,6 +77,9 @@ export const BOOKING_EVENT_FIELDS: readonly string[] = [
 /** A booking that is valid in every field, before a case spoils one of them. */
 export const VALID_BOOKING = { tickets: 2 };
 
+/** A seat top-up that is valid in every field, before a case spoils one of them. */
+export const VALID_ADD_SEATS = { seats: 5 };
+
 /** The booking a success response carries. */
 export function bookingOf(response: request.Response): PublicBooking {
   return dataOf<{ booking: PublicBooking }>(response).booking;
@@ -101,6 +104,21 @@ export function postBooking(
   body: Record<string, unknown> = VALID_BOOKING,
 ) {
   return withToken(request(app).post(`/api/events/${eventId}/book`).send(body), token);
+}
+
+/**
+ * Calls `POST /api/events/:id/add-seats` with the token the case is about.
+ *
+ * The token is required rather than defaulted, as it is for the other booking calls, and here the
+ * role it carries is the point: this is an admin action, so a case states the admin who tops the
+ * event up and the normal user who is refused. `null` is the request that carries none.
+ */
+export function addSeats(
+  eventId: string,
+  token: string | null,
+  body: Record<string, unknown> = VALID_ADD_SEATS,
+) {
+  return withToken(request(app).post(`/api/events/${eventId}/add-seats`).send(body), token);
 }
 
 /** The call with the caller's token attached; `null` is the request that carries none. */
