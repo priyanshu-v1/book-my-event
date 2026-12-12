@@ -224,3 +224,20 @@ conversations live in `prompts/`.
   (404, because the event routes are not mounted yet), decided that a malformed id is 400
   `VALIDATION_ERROR` rather than 404, and asked for that rule to be written into `specs/03` and
   `specs/05` instead of the decision log. The assistant ran no commands of its own.
+
+## 2026-12-12 — Phase 3: event cancellation Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` (Cancel — logical delete) and wrote the failing
+  suite `backend/tests/modules/events/cancel.test.ts`: the `CANCELLED` status and the `cancelledAt`
+  stamp pinned inside the request's own window, the unchanged contract, the row and the event code
+  surviving the request, cancelling an event that has already started, the seats left alone with
+  tickets already sold, the refusal of a second cancellation, a malformed and an unknown id, and both
+  guards — every refusal paired with proof that nothing was written.
+- **Assistant:** kept the suite at the event row, raising the subjects `specs/03` leaves to other
+  suites — the event code rule and the booking cascade — and moved the non-null `cancelledAt`
+  assertion ahead of reading the stamp, so a Green that forgot to stamp it fails on a clean
+  assertion instead of on an invalid date.
+- **Developer:** approved the plan and decisions A–E (suite named for the subject, the booking kept as
+  context only, no request-body case, the stamp window, helpers staying local until the phase
+  Refactor) and permitted the assistant to run this stage's verification: typecheck and lint clean,
+  the ten new cases failing with 404, and the full backend suite red only in the five event suites.

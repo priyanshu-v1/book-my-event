@@ -324,3 +324,17 @@ expects 404 passes at Red — before the endpoint exists — and proves nothing;
 call that must answer 200 makes the case fail for the right reason at Red and, at Green, pins
 that the endpoint tells the event it knows apart from the id it does not.
 
+## 2026-12-12 — The cancellation stamp is pinned by the request's own window
+
+**Decision:** `backend/tests/modules/events/cancel.test.ts` reads the clock either side of the
+`DELETE` and asserts the `cancelledAt` it gets back lies inside that window, widened by a named
+`STAMP_MARGIN_MS`, rather than comparing the stamp with the stored row alone. The suite stops at the
+event row: no case in it asserts a booking's status.
+
+**Reason:** the stamp is written by PostgreSQL while the window is read by the test process, so a
+few seconds of slack absorb any clock difference instead of making the case flaky — the reasoning
+behind the listing boundary's five seconds — while the window still proves the instant is the moment
+of cancellation rather than `createdAt` or a value an earlier request wrote. The cascade over
+confirmed bookings is `specs/05`'s subject and the booking suites test it, so a Green there cannot
+break a case here.
+
