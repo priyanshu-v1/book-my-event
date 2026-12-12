@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 import { cn } from '../lib/cn';
+import { FOCUS_RING } from '../lib/focusRing';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 
@@ -42,8 +43,9 @@ export function Button({
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-field',
         'px-4 py-2 text-body font-medium transition-colors',
-        'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-        'focus-visible:ring-offset-page focus-visible:outline-none',
+        FOCUS_RING,
+        // The button has no border of its own, so the shared ring is lifted clear of the surface.
+        'focus-visible:ring-offset-2 focus-visible:ring-offset-page',
         'disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         className,
