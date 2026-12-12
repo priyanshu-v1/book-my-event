@@ -419,20 +419,30 @@ conversations live in `prompts/`.
   green and stable across repeated runs, and the full backend suite at 222 passing — then committed
   the `test:` stage.
 
-## 2026-12-12 — Phase 5: my-bookings Red tests
+## 2026-12-12 — Phase 5: my-bookings (Red → Green → Refactor)
 
-- **Assistant:** planned the Red stage from `specs/05` (My bookings), settled the seven decisions it
-  raised with the developer before writing anything, and wrote
+- **Assistant:** planned the task from `specs/05` (My bookings), settled the seven decisions it raised
+  with the developer before writing anything, and wrote
   `backend/tests/modules/bookings/my-bookings.test.ts`: only the caller's own bookings, the
   newest-first order, a cancelled booking staying in the list, the empty list inside `data`, the shared
   booking contract, a booking whose event has already started, the request with no token, and both
   roles. It added `bookingsOf` and `getMyBookings(token)` to the booking helper and gave the booking
   factory a fourth optional options object, leaving the four existing call sites untouched, and kept
   every case's status assertion ahead of reading `data`.
-- **Assistant:** owned the 401 in this suite because `book.test.ts` owns its own, seeded the cancelled
-  row and the ordering stamps through the factory instead of relying on the cascade or on
-  `booked_at`'s default, and left the cascade, the cancellation refusals and the malformed/expired
-  token to the suites that already own them.
-- **Developer:** approved the plan and split the task as Red-only in this chat with Green in a fresh
-  one, ran the suite to confirm the eight new cases fail with 404 because the route is not mounted, and
-  committed the `test:` stage.
+- **Assistant:** implemented the Green as one read, one serializer and no new contract —
+  `findBookingsByUser` reading the caller's rows with `bookedAt` descending and the event included,
+  `listMyBookings` reusing `toPublicBooking`, a `listMine` handler reading the caller through
+  `callerOf`, and the guarded route on the router already mounted at `/api` — then, at the Refactor,
+  corrected the two comments the Green had made stale and let the service read as the one expression
+  the event list functions use. It weighed the suite's local `idsOf` and its positional assertions and
+  left both deliberately, with reasons recorded in `decision-log.md`.
+- **Assistant:** under the developer's per-stage permission ran typecheck, lint, a Prettier check and
+  the backend suite at both stages (230 tests green), and found the repository-wide Prettier drift that
+  per-file checks had hidden: the generated Prisma client is not in `.prettierignore`, and nine
+  committed files lack a final newline. Both were reported rather than changed.
+- **Assistant:** on request added the rule that a task labeled `RED/GREEN` in `tasks.md` carries its
+  Red, Green, Refactor and documentation in one chat, after the developer decided this task's Green
+  would follow its Red here instead of in a fresh chat, and then rewrote this log entry to describe the
+  whole task rather than its first stage.
+- **Developer:** approved the plan and its decisions, committed each stage separately (`test:`,
+  `feat:`, `refactor:`), and ran the suite and Prettier checks of its own as well.

@@ -758,3 +758,18 @@ factory stamps one, so no fixture describes a state the API could not reach. A r
 read follows `postBooking`: the endpoint reads the caller from the token alone, so a defaulted one
 would answer an empty list for a caller that owns nothing and turn a forgotten caller into a green
 case.
+
+## 2026-12-12 — The My-bookings suite keeps the event suites' conventions
+
+**Decision:** `my-bookings.test.ts` keeps its own local `idsOf` and states its list cases as expected
+arrays — including the case that proves a cancelled booking is still listed, where the two rows are
+matched in the order their explicit `bookedAt` stamps put them in.
+
+**Reason:** `idsOf` is a per-suite convention — `events/list.test.ts` and `events/search.test.ts` each
+define their own over `eventsOf` — so hoisting it would mean editing two completed suites, the thing
+the earlier decisions avoided, while a `Map` or a `find` would introduce vocabulary no other suite
+uses. The positional comparison is deterministic because the stamps are chosen, and it cannot mislead
+when it fails: the ordering case names the order's own breakage. Both were weighed at the task's
+Refactor and left deliberately rather than overlooked; that pass instead corrected the two comments
+the Green had made stale and let `listMyBookings` read as the one expression the two event list
+functions use.
