@@ -105,13 +105,14 @@ decisions live in `project-context.md`.
 
 ## Phase 7 — Dashboard & search UI
 
-- [~] RED: the card's states — "Book" disabled when sold out or when the start date has passed, with the reason in text
+- [x] RED: the card's states — "Book" disabled when sold out or when the start date has passed, with the reason in text (`frontend/src/components/EventCard.test.tsx`: seven cases over the four states and the event the card presents, plus the `Event` contract the suite is typed against in `src/types/event.ts`)
 - [ ] RED: the dashboard's states — loading skeletons shaped like cards, and the empty state for the plain upcoming list
 - [ ] RED: filter behaviour — each filter reaching `specs/04`, a cleared filter returning to the plain list, and a refused filter shown against the field the API names
 - [ ] GREEN: event card component (imagery, date, venue, category, price, seats left)
 - [ ] GREEN: dashboard listing upcoming events with loading skeletons and empty state
 - [ ] GREEN: search and filter bar (name, venue, category, date range, price range)
 - [ ] REFACTOR: the card's states and the filter bar's field set stated once, shared by the dashboard and the search view
+- [x] `docs:` `specs/06-frontend-app.md` — §"Dashboard and search" 6 said a passed start date leaves the card without a booking control; it now states the control disabled with the reason in text, which is what the same spec's business rule 4 and `tasks.md` already said
 
 ## Phase 8 — Booking flow & My Bookings
 

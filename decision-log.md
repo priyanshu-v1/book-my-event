@@ -1328,3 +1328,70 @@ create and edit", a shared route constant would reach `RequireGuest`, `RequireAd
 `App.tsx`, and the link treatment is three copies of one class string rather than a behaviour. Two
 branches of `refusalOf` — a failure that is not an `ApiError`, and a `details` entry naming a field
 the form does not have — are reached by no suite, and a Refactor writes no test.
+
+## 2026-12-12 — A started event's card disables its booking control
+
+**Decision:** `EventCard` always offers its booking control and disables it, with the reason stated in
+text and named as the control's accessible description, in the two states the client already knows
+from the answer it was given: every seat is taken, or the event has started. The start of an event is
+read exactly as the API reads it — `hasStarted`'s `startsAt <= now` (`specs/05`, business rule 5) — so
+at the instant the event begins the card has already disabled the control. `specs/06` §"Dashboard and
+search" 6 said "absent for a start date that has already passed"; it now states the disabled control
+with its reason, which is what the same spec's business rule 4 and `tasks.md` already said.
+
+**Reason:** the three statements disagreed, and the one spec sentence that was outvoted could not be
+implemented without the client deciding that an instant is behind it — which business rule 4 forbids in
+its own words and then allows in the states it names. Disabling keeps that decision to the two states
+the spec calls "already known", and the API stays the authority for everything else: an event that
+starts between the page loading and the request still answers `EVENT_ALREADY_STARTED`, and the card
+corrects itself on the next refresh. No case pins a precedence between sold out and started, because
+`specs/06` fixes none — the discipline the booking suite already follows for a past and cancelled
+event.
+
+## 2026-12-12 — The card's suite freezes `Date` and nothing else
+
+**Decision:** `frontend/src/components/EventCard.test.tsx` runs the whole file under
+`vi.useFakeTimers({ toFake: ['Date'] })` with `vi.setSystemTime(NOW)`, and restores the real clock
+after each test.
+
+**Reason:** both states the card pins are a comparison against "now", so one fixed instant puts a start
+date unambiguously on one side of the boundary and lets the boundary itself be pinned exactly — an
+event starting at the frozen instant has begun, one starting a millisecond later has not — where the
+backend suites have to stand five seconds clear, because the server reads its own clock mid-request.
+Faking only `Date` leaves the runtime's scheduling alone: the card starts no timer, so none needs
+faking, and React's own work is not starved by a clock that never advances.
+
+## 2026-12-12 — The card's date format is the card's; the zone is the viewer's
+
+**Decision:** the card writes a start date through `Intl.DateTimeFormat` in the app's locale, with no
+zone of its own, so an instant is written in whichever zone the viewer is in (`specs/06`, business rule
+4). The suite derives its expectation through the platform's formatter with the same options, and
+additionally asserts the wire format (the ISO string) is not on the card.
+
+**Reason:** the hour an instant lands on is a fact about the reader's zone, so a literal expectation
+would pass on one machine and fail on another. Computing it in the suite keeps the case deterministic
+while still pinning the failures worth catching — the card showing the ISO string, or a zone of its own
+rather than the viewer's. The look of the date itself is a design choice, pinned by the suite's
+options the way the design foundation pinned its words and states.
+
+## 2026-12-12 — The SPA's event contract types the API's enums
+
+**Decision:** `frontend/src/types/event.ts` holds the whole event contract — `EVENT_CATEGORIES` and the
+new `EVENT_STATUSES`, each with its type derived from the list, and the thirteen `Event` fields
+(`specs/03`, mirroring the backend's `PublicEvent`), with `category` and `status` typed as those
+enumerations rather than as plain strings.
+
+**Reason:** the API issues exactly those values, in that casing, so a client typing them as text could
+compare against a value that never arrives — the guard the category treatment map already has. The
+type arrived with the `test:` commit because types carry no behaviour and the suite is typed against
+it, the pattern the design foundation's Red used for the contract's category values.
+
+## 2026-12-12 — The event fixture stays local to the card's suite
+
+**Decision:** `eventFixture(overrides)` lives in `EventCard.test.tsx` rather than in `src/test/mocks`,
+where the harness keeps what more than one suite needs (`TEST_USER`, `TEST_SESSION`, the handlers).
+
+**Reason:** the card is the first suite that reads an event. The dashboard suite is the second reader
+and the natural moment to hoist it — the pattern `invalidFieldsOf` and the event helpers followed — so
+moving it now would be guessing at a home the next task settles. The fixture also builds its own start
+dates relative to the frozen instant, which is what keeps it honest for a suite about time.

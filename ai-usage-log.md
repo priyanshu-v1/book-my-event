@@ -730,3 +730,25 @@ conversations live in `prompts/`.
   admin route guards" as it is. Committed the spec change before this documentation update, and asked
   for the phase's last task to be marked complete.
 
+## 2026-12-12 — Phase 7: the event card's Red tests
+
+- **Assistant:** planned the Red stage from `specs/06`'s "Dashboard and search" and "Testing" sections
+  with `specs/03`/`specs/04` and the backend's own event contract, and settled decisions A–H with the
+  developer before writing anything — the card's states *and* its content, the started-event conflict,
+  the frozen clock, the copy, the contract types, the props, the local fixture and the omissions. It
+  reported the disagreement `tasks.md`, `specs/06` §Dashboard 6 and §Business rules 4 state about a
+  passed start date instead of choosing silently, and confirmed the boundary the API itself uses
+  (`hasStarted`, `startsAt <= now`) before pinning the card to the same one. It also checked the
+  installed Vitest 5 declarations for the fake-timer form it intended (`toFake: ['Date']`) rather than
+  assuming it, and re-read the project's Prettier and ESLint configuration before writing a line.
+- **Assistant:** then wrote `frontend/src/components/EventCard.test.tsx` — seven cases over the four
+  states and the event the card presents, with every status assertion ahead of reading a value — and
+  added the `Event` contract with its two enumerations to `src/types/event.ts`, the type arriving with
+  the `test:` commit because types carry no behaviour and the suite is typed against it.
+- **Assistant:** under one explicit permission ran the four verification commands: the suite failing to
+  resolve `./EventCard` (the expected Red, no tests run), the full suite at 118 tests green across the
+  other 26 files, typecheck reporting only that missing module, and lint clean.
+- **Developer:** approved the plan and decisions A–H — the control disabled with a reason rather than
+  absent, with `specs/06`'s contradictory sentence to be corrected in the documentation — created the
+  `feature/dashboard-search` branch, committed the `test:` stage, and granted the permission to run the
+  verification commands.
