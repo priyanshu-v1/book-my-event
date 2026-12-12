@@ -214,4 +214,12 @@ navigation, the shared loading, empty and error states, and the not-found screen
 authentication screens over `lib/formChecks.ts`, whose refusal reading and typed-field state the
 phase's refactor hoisted into `lib/formRefusal.ts` and `lib/formValues.ts`. `specs/06`'s data-layer
 table names the route guards without counting them, since the guest-only redirect makes three.
-Phase 7 builds the dashboard and search UI next.
+Phase 7 (dashboard and search UI) is complete: the event card — the event's own data, and a booking
+control disabled with the reason in text once every seat is gone or the event has started — the dashboard
+over the plain upcoming list (placeholder cards under one announcement, the API's own order, the empty
+state), the search beside it, and the filtered empty state that names the filters that produced it and
+offers to clear them. The field set lives in `lib/eventFilters.ts` — the seven parameters, their blank
+values, the label each carries, and the readers that turn a field into the request and into that
+sentence — while the bar renders the seven from one entry per parameter, and `useEventList` switches
+between the list and the search under one `['events']` key. Phase 8 (booking flow and My Bookings) is
+next.

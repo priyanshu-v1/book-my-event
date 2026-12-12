@@ -908,3 +908,27 @@ conversations live in `prompts/`.
   green with the existing 139, typecheck, lint and a Prettier check — and committed the `feat:` stage
   before this documentation update.
 
+## 2026-12-13 — Phase 7: the card's states and the field set stated once (Refactor)
+
+- **Assistant:** planned the phase's Refactor from `tasks.md` line 116 and the record's own notes — "The
+  harness answers the events list, and the card's fixture stays local" (the two fixtures becoming one) and
+  "The filtered empty state names the filters the bar carries" (the field set's rendering) — and put the
+  scope to the developer as one question with four options rather than deciding it silently, because the
+  line's wording ("shared by the dashboard and the search view") did not settle whether the card's own
+  state derivation moved, whether the bar's markup changed, or both. It then wrote the approved A + B: the
+  new `frontend/src/test/fixtures/events.ts` (`eventFixture`, whose start date is read when it is built,
+  with `TEST_EVENT` built from it), `handlers.ts` importing that fixture instead of holding its own
+  literal, both suites building from it — the dashboard's `LATER` given an id of its own, which is the
+  fixture-side change the duplicate-key entry had asked for — and the bar's `FIELD_KINDS` plus a private
+  `FilterField` rendering the seven fields from one entry per parameter. `EventCard`'s state derivation,
+  `EventCardPlaceholder` and every test case were left untouched.
+- **Assistant:** checked the installed types and configuration instead of assuming them — that a
+  `ChangeEvent<HTMLInputElement | HTMLSelectElement>` handler is assignable to both controls' `onChange` by
+  parameter contravariance (the spread props object), that `FieldErrors` indexes to `string | undefined`,
+  and that `src/test/**` is already outside coverage, so the new module needs no config change — and kept
+  the new docblocks and the wrapped arrow inside Prettier's 100 columns by hand. It ran no verification
+  commands, as the developer asked, and named the four to run instead.
+- **Developer:** chose the scope (A + B only, with the event fixture in a dedicated `src/test/fixtures/`
+  module rather than in `handlers.ts`, and no widening to the card's shape), reviewed the change and
+  committed the `refactor:` stage before this documentation update.
+

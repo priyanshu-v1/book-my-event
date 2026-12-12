@@ -1721,3 +1721,39 @@ would have been a second way to say it — and one the shared hook would have ca
 need, since the two authentication screens use it too and never ask it to empty themselves. The hook keeps
 its one contract: a field changes, and the rest are kept.
 
+## 2026-12-13 — The event fixture has one home, and `TEST_EVENT` is built from it
+
+**Decision:** `frontend/src/test/fixtures/events.ts` owns the one event the frontend suites read:
+`eventFixture(overrides)` holds the literal and `TEST_EVENT = eventFixture()`;
+`src/test/mocks/handlers.ts` imports it for the list answer, and `EventCard.test.tsx` and
+`DashboardPage.test.tsx` build their events from it. A fixture reads its start date from the clock when
+it is built (`upcomingInstant(30)`) rather than when the module loads, and the dashboard's `LATER` carries
+an id of its own. The auth fixtures (`TEST_USER`, `TEST_SESSION`, …) stay in `handlers.ts`.
+
+**Reason:** the entry "The harness answers the events list, and the card's fixture stays local" left the
+two becoming one to this Refactor, and named why it had waited: the card's fixture builds start dates
+around the frozen instant of a suite about time and would stop being honest if it were shared. Reading the
+clock per call is what answers that — the card's suite still gets a start date measured from the instant
+it froze, while the harness's handler still answers an upcoming event. The two literals were also the same
+event written twice, same id included, which is the fixture problem the entry "The list is keyed by the
+event's id, so the suite's fixtures warn" recorded: the id is now the fixture's own, so the order case
+prints no duplicate-key warning, and the change came with the fixtures' move rather than as a workaround
+inside a case. The auth fixtures are left where they are deliberately — this task's subject was the event,
+and moving them would touch eleven suites without changing anything they prove.
+
+## 2026-12-13 — How a field is asked is the bar's own map, keyed by the parameter
+
+**Decision:** `EventFilterBar.tsx` holds `FIELD_KINDS`, one entry per `EventSearchParameter` (`text`,
+`day`, `amount`, `category`), and renders the seven fields through a private `FilterField` that builds one
+shared props object — label, value, message, tone and the one change handler — and returns the control its
+kind says. The parameters, the blank value of each, the label each carries and the readers stay in
+`lib/eventFilters.ts`.
+
+**Reason:** the entry "The bar's labels are stated once, in the field set" left the field set's rendering
+to this Refactor, and the bar stated the same wiring seven times, once per field. The split is deliberate
+and already recorded: the field set itself is stated once in `lib/eventFilters.ts`, and *how* a field is
+asked — its type, its options and the states it can be in — is the bar's own decision, so the kind map sits
+in the bar rather than beside the labels. Keying it by the parameter keeps a parameter without an entry a
+compile error, the way `FILTER_FIELD_LABELS` and `CATEGORY_TREATMENTS` do, and the controls, their labels
+and the order of the seven fields are unchanged.
+
