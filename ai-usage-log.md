@@ -799,3 +799,27 @@ conversations live in `prompts/`.
   verification commands — the suite failing to resolve `./DashboardPage` (the expected Red, no tests
   run), 118 tests green across the other 26 files, typecheck reporting only the two missing modules,
   lint and Prettier clean — and committed the `test:` stage before this documentation update.
+
+## 2026-12-12 — Phase 7: the event card (Green)
+
+- **Assistant:** planned the Green stage from the committed card suite and the phase's decisions, settling
+  seven points with the developer before writing anything — the card alone as this chat's task, the
+  `Badge` paint union, the three display-helper files, `hasStarted` staying local, and every exclusion. It
+  then wrote `EventCard.tsx` — the gradient imagery band over `CategoryMotif`, the category badge, the
+  name, venue, start, seats-left and price, and the `Book` control disabled with its reason in text and as
+  the control's accessible description — added `lib/locale.ts`, `lib/money.ts` and `lib/dates.ts`, and
+  gave `Badge` the mutually exclusive `category` prop that paints it from `CATEGORY_TREATMENTS`, because
+  the neutral tone's `bg-field` beside a treatment's tint would have put two fighting classes on one
+  element, which `cn`'s docblock rules out.
+- **Assistant:** reported the one gap the approved decisions left — where a category's *words* come from
+  — and kept them in a `CATEGORY_LABELS` map inside the card rather than widening the treatment map the
+  decision log records as four fields, leaving the filter bar's task to decide whether to hoist them.
+  Under the chat's explicit permission it ran the verification commands: 125 tests green with the card's
+  seven included and the dashboard's Red suite the one unresolved import, typecheck reporting only that
+  module, lint clean, `vite build` green with the emitted CSS carrying the card's classes
+  (`bg-linear-to-br` and the concert treatment's stops among them), and Prettier clean after it matched the
+  two files to what Prettier wanted — the paint union on one line after the `=`, the conditional reason
+  broken across lines, both the opposite of the assistant's first hand-wrapping.
+- **Developer:** approved the plan and decisions A–G, granted permission for this chat's verification
+  commands, and committed the `feat:` stage before this documentation update.
+

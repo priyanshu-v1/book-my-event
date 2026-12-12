@@ -1503,3 +1503,60 @@ API's answer apart from one that refuses it locally, since `specs/06` §"Dashboa
 refusal in the API's hands. The absent general failure is the feedback table's own distinction: a refusal
 naming one field is the "Invalid input" row rather than the "Error" row, the rule the authentication
 screens already follow.
+
+## 2026-12-12 — A category badge is painted by its treatment
+
+**Decision:** `frontend/src/components/Badge.tsx` takes an optional `category` prop, mutually exclusive
+with `tone` (`{ tone?: BadgeTone; category?: never } | { tone?: never; category: EventCategory }`), and
+paints the badge from that category's tint and accent in `CATEGORY_TREATMENTS`.
+
+**Reason:** the map's own decision states all four parts of a treatment although only the accent and
+the motif were read then, so the badge that follows reads the tint. Passing the tint as `className`
+beside the neutral tone's `bg-field` would put two background classes on one element and let the
+stylesheet's order decide, which the `cn` docblock refuses ("the foundation's components only ever
+compose classes that do not fight one another"). The union makes giving both a compile error rather
+than a silent precedence rule — the guarantee the map's key already gives for a category without a
+treatment — and `Badge`'s suite asserts the words rather than the classes, so it needed no change.
+
+## 2026-12-12 — The display helpers have one home each, and one locale
+
+**Decision:** money and time are written by `frontend/src/lib/money.ts` (`formatMoney(amount)`, Indian
+rupees with two decimals) and `frontend/src/lib/dates.ts` (`formatEventStart(instant)`, in the viewer's
+own zone), and both take the locale from a new `frontend/src/lib/locale.ts` (`APP_LOCALE = 'en-IN'`).
+Each formatter is built once, at module load.
+
+**Reason:** `specs/06`'s data-layer table gives `src/lib/` the display helpers, and the card is the
+first reader of both, so the home is settled while there is one reader. One helper per concern is the
+shape the foundation already follows (`pageColumn`, `stateSurface`), and one `APP_LOCALE` stops money and
+time being written in two spellings — the card's suite calls `en-IN` "the locale the app writes in". The
+date formatter names no zone deliberately: the hour an instant lands on is a fact about the reader
+(`specs/06`, business rule 4). The booking preview's exact-hundredths arithmetic stays with the screen
+that shows it rather than entering a display helper.
+
+## 2026-12-12 — The card disables its control on the two states the client already knows
+
+**Decision:** `EventCard` always offers its booking control and disables it when `seatsAvailable < 1` or
+when the start instant has been reached — a card-local `hasStarted(startsAt)`, `startsAt <= Date.now()`
+— with the reason in text and named as the control's accessible description. Sold out is read first.
+
+**Reason:** both states are the ones `specs/06` calls already known, and the comparison is the API's
+own boundary (`specs/05`, business rule 5), so the card cannot disagree with the answer a request for
+that seat would get. Everything else — an event that starts between this render and the booking, a seat
+won by somebody else — stays the API's answer, which the card shows again on the next refresh. The order
+between the two reasons is the card's own and is pinned nowhere: no case seeds an event that is both, the
+discipline the booking suites already follow for a past and cancelled event. The predicate stays in the
+component because it is the first reader of an instant against the clock; hoisting it waits for the
+second, as the event fixture's home did.
+
+## 2026-12-12 — A category's words are the card's, not the treatment map's
+
+**Decision:** the four display names (`Concert`, `Conference`, `Sports`, `Theatre`) are a
+`CATEGORY_LABELS: Record<EventCategory, string>` map inside `EventCard.tsx`. `CATEGORY_TREATMENTS` keeps
+the four fields the decision that created it records: accent, soft tint, gradient and motif.
+
+**Reason:** the treatment map is the one map a category is painted from, and the API's enum spelling
+(`CONCERT`) is not how a reader reads it, so the words are a second fact — stated where their only reader
+is, keyed by the contract's own type so a fifth category is a compile error rather than a blank word. The
+filter bar's category select is the next reader and pins no option labels, so hoisting the map (or
+folding the words into the treatment) stays that task's decision rather than a change made here.
+
