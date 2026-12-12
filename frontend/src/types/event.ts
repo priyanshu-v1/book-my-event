@@ -1,14 +1,43 @@
 /**
- * The event contract `specs/03-events.md` defines, as far as the SPA reads it today.
+ * The event contract `specs/03-events.md` defines, as the SPA reads it.
  *
- * `EventCategory` mirrors the `Category` enum of `specs/01-data-model.md` and `schema.prisma`: the
- * API answers exactly these four values, in this casing, so the client never invents a fifth one or
- * a lower-case spelling of an existing one. The list is the single definition, and the type is
- * derived from it, so a category treatment map keyed by `EventCategory` cannot silently omit one.
- *
- * The rest of the event contract — the `Event` object `GET /api/events` answers with — arrives with
- * the task that reads it.
+ * `EventCategory` mirrors the `Category` enum of `specs/01-data-model.md` and `schema.prisma`, and
+ * `EventStatus` mirrors the event's own status enum: each list is the single definition and the type
+ * is derived from it, so the API answers exactly these values, in this casing, and the client never
+ * invents a fifth category or a lower-case spelling of an existing one. Keying the category
+ * treatment map by `EventCategory` is what makes a category the API answers without a treatment a
+ * compile error rather than blank artwork.
  */
 export const EVENT_CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'] as const;
 
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+/** The states an event can be in. Cancellation is terminal (`specs/03-events.md` rule 5). */
+export const EVENT_STATUSES = ['ACTIVE', 'CANCELLED'] as const;
+
+export type EventStatus = (typeof EVENT_STATUSES)[number];
+
+/**
+ * An event, as `data.event` and every entry of `data.events` report one (`specs/03`, `specs/04`).
+ *
+ * The fields are exactly the thirteen the API answers with, so the client reads the contract rather
+ * than a subset of it: money arrives as a JSON number with two decimals (`specs/01-data-model.md`),
+ * every timestamp is an ISO-8601 string (`specs/00`), and `cancelledAt` is null while the event is
+ * active. `category` and `status` are typed as the enumerations above rather than as plain text,
+ * because the API issues those exact values and nothing else.
+ */
+export interface Event {
+  readonly id: string;
+  readonly eventCode: string;
+  readonly name: string;
+  readonly venue: string;
+  readonly category: EventCategory;
+  readonly startsAt: string;
+  readonly ticketPrice: number;
+  readonly totalSeats: number;
+  readonly seatsAvailable: number;
+  readonly status: EventStatus;
+  readonly cancelledAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}

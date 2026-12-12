@@ -105,7 +105,7 @@ decisions live in `project-context.md`.
 
 ## Phase 7 — Dashboard & search UI
 
-- [ ] RED: the card's states — "Book" disabled when sold out or when the start date has passed, with the reason in text
+- [~] RED: the card's states — "Book" disabled when sold out or when the start date has passed, with the reason in text
 - [ ] RED: the dashboard's states — loading skeletons shaped like cards, and the empty state for the plain upcoming list
 - [ ] RED: filter behaviour — each filter reaching `specs/04`, a cleared filter returning to the plain list, and a refused filter shown against the field the API names
 - [ ] GREEN: event card component (imagery, date, venue, category, price, seats left)
