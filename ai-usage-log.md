@@ -888,3 +888,23 @@ conversations live in `prompts/`.
   verify, granted one explicit permission for the stage's verification in this chat, and committed the
   `test:` stage before this documentation update.
 
+## 2026-12-13 — Phase 7: the filtered empty state (Green)
+
+- **Assistant:** planned the Green from the five committed cases and `specs/06` "Dashboard and search" 7,
+  settling four decisions with the developer before writing anything — the seven field labels hoisted into
+  `lib/eventFilters.ts` as `FILTER_FIELD_LABELS`, one `suppliedParametersOf` read by both `filtersOf` and
+  the new `namedFiltersOf`, the approved title and sentence, and a secondary `Clear filters` `Button` —
+  then changed the three files the plan named and nothing else: the field set gained the labels, the shared
+  reading and the naming (a category through `CATEGORY_LABELS` behind an `isCategory` predicate, so no
+  cast); the bar reads each field's label from the map; the page gained `clearFilters`, which sets every
+  parameter back to `BLANK_FILTERS`, and `emptyStateOf`, which chooses between the filtered state and the
+  plain one.
+- **Assistant:** checked the installed `@testing-library/dom` rather than assuming how it matches text —
+  `getNodeText` joins only an element's direct text children, so one text node in one `<p>` is what makes
+  the suite's function matcher find the sentence exactly once and leaves the plain state's own words
+  unmatched — and kept the sentence to the visitor's values rather than the request's, which is what the
+  day and the price assertions read.
+- **Developer:** approved the plan and decisions A–D, ran the four verification commands — the five cases
+  green with the existing 139, typecheck, lint and a Prettier check — and committed the `feat:` stage
+  before this documentation update.
+

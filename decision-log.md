@@ -1687,3 +1687,37 @@ differently for a case to watch the page return to the plain list, while the ten
 `answerLists` for the opposite reason — one list from both addresses — so the new recorder is a
 second helper rather than a widening of the first.
 
+## 2026-12-13 — The bar's labels are stated once, in the field set
+
+**Decision:** `FILTER_FIELD_LABELS`, the seven labels keyed by `EventSearchParameter`, lives in
+`frontend/src/lib/eventFilters.ts`; `EventFilterBar` reads each field's label from the map instead of
+carrying the literal, and the filtered empty state names a filter by the same words.
+
+**Reason:** the empty state is the labels' second reader, which the entry "The filtered empty state names
+the filters the bar carries" left to this Green, and two copies of "From date" are the duplication the
+field set exists to prevent. Keying the map by the parameter makes a field without a label a compile error
+rather than a blank word, the way `CATEGORY_TREATMENTS` and `CATEGORY_LABELS` do for a category.
+
+## 2026-12-13 — Which fields are in play is read once, and the sentence reads the form
+
+**Decision:** `suppliedParametersOf(values)` decides which fields the visitor has supplied something for,
+and both readings go through it: `filtersOf` builds the request from it, and `namedFiltersOf` builds the
+empty state's sentence from it. That sentence is written from the values the visitor typed rather than
+from the parameters the request carries.
+
+**Reason:** the request and the sentence have to agree about which filters are in play, or the state could
+name a field the search never carried; the blank rule — a field left empty is no filter — had been stated
+inside the request builder alone, and a second reading would have been a second place to change it.
+Reading the form's values is also what keeps a date as the calendar day its control spells rather than the
+instant it was converted to, which is what the Red's own decision asked the state to name.
+
+## 2026-12-13 — Clearing the bar is the page's own loop, not a reset on the shared hook
+
+**Decision:** `DashboardPage`'s `clearFilters` sets every parameter back to `BLANK_FILTERS` in one loop
+over `EVENT_SEARCH_PARAMETERS`; `useFormValues` gains no `reset`.
+
+**Reason:** `BLANK_FILTERS` is already the one statement of "the bar as a visitor finds it", so a reset
+would have been a second way to say it — and one the shared hook would have carried for a single screen's
+need, since the two authentication screens use it too and never ask it to empty themselves. The hook keeps
+its one contract: a field changes, and the rest are kept.
+
