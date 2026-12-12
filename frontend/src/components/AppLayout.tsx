@@ -23,9 +23,11 @@ function noticeFrom(state: unknown): string | null {
  * Every screen renders inside it, so it owns what they all share: the header above the page, which
  * holds the navigation and the session controls, and the one place a reason a guard carried is
  * shown. That reason travelled in the history entry the guard replaced, so it is read once, taken
- * out of the entry — a fresh visit does not repeat a message about a screen the visitor has already
- * been sent to — and it stops being shown as soon as they move on, because it explains the screen
- * they were looking at rather than being a message of their own.
+ * out of that entry — a fresh visit does not repeat a message about a screen the visitor has
+ * already been sent to — and it stops being shown as soon as they move on, because it explains the
+ * screen they were looking at rather than being a message of their own. Only an entry that carried
+ * a reason is emptied: the route a guard interrupted travels the same way (`RequireAuth`), and the
+ * screen that reads it still has to find it there.
  */
 export function AppLayout() {
   const location = useLocation();
@@ -38,7 +40,7 @@ export function AppLayout() {
   }));
 
   useEffect(() => {
-    if (location.state !== null) {
+    if (noticeFrom(location.state) !== null) {
       void navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.state, location.pathname, navigate]);
