@@ -377,3 +377,22 @@ conversations live in `prompts/`.
   verification — typecheck, lint and Prettier clean, the seven new cases failing with 404 because the
   route is not mounted, and the full suite at 203 passing with all 16 failures confined to the four
   booking suites — before committing the `test:` stage.
+
+## 2026-12-12 — Phase 5: booking endpoint (Green)
+
+- **Assistant:** planned the Green stage from the four failing booking suites and `specs/05`/`specs/00`
+  and settled six decisions with the developer before writing anything — the bookings router mounted
+  at `/api` and owning `/events/:id/book`, `callerOf` in the auth middleware, the events schema's
+  `eventIdSchema` reused for the path parameter, a readable seat pre-check beside an atomic guarded
+  decrement, the names `bookTickets`/`book`/`bookTicketsSchema`/`toPublicBooking`/`insertBooking`, and
+  one interactive `prisma.$transaction`. It then added the bookings module (schema, repository,
+  service, controller, routes), the mount in `createApp()`, the `callerOf` helper, and widened the
+  `eventIdSchema` doc comment the reuse had made stale.
+- **Assistant:** checked the installed Prisma 7 declarations before relying on them rather than
+  assuming them — the runtime's bundled decimal.js (`mul(n: Decimal.Value): Decimal`, `toFixed`),
+  `Prisma.BookingGetPayload`, and the interactive `$transaction` overload — and kept the guarded
+  `updateMany` free of the event's status so its zero count stays unambiguous.
+- **Developer:** approved the plan and decisions A–F, granted one explicit permission for the
+  assistant to run the stage's verification (typecheck, lint and Prettier clean, and 219 tests green
+  with the 16 booking cases included and no existing test touched), and committed the `feat:` stage
+  before the documentation update.

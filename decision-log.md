@@ -621,3 +621,58 @@ that is both, and no order between the two checks is asserted.
 cancelled, so a case would decide a rule the spec leaves open and Green would be written to satisfy a
 test rather than a specification. Whichever order the service settles on can be pinned once the spec
 says so.
+
+## 2026-12-12 — The bookings router is mounted at `/api`
+
+**Decision:** `createApp()` mounts `bookingsRouter` at `/api`, after the events router, and the
+booking routes declare the whole path the spec gives them (`POST /events/:id/book` today;
+`/bookings/me`, `/bookings/:id/cancel` and `/events/:id/add-seats` in the tasks that follow). Booking
+behaviour stays in the bookings module: the events router does not import its controller.
+
+**Reason:** `specs/05` reaches a booking through the event it acts on, so the feature's endpoints have
+no common prefix of its own; one router owning all of them keeps the feature together and avoids one
+feature's routes importing another's controller. Express restores the path when a mounted router
+matches nothing, so a request no event route answered falls through to it — which is what lets the two
+routers share `/api/events`.
+
+## 2026-12-12 — `callerOf` hands the caller to a controller
+
+**Decision:** `modules/auth/middleware.ts` exports `callerOf(request): AuthUser`, which returns the
+caller `authenticate` identified and refuses an absent one as `UNAUTHENTICATED`. The bookings
+controller reads the booker's id through it, and the three Phase 5 endpoints that follow will too.
+`requireAdmin` keeps its own copy of that check.
+
+**Reason:** the request field is optional, so a handler mounted without `authenticate` would
+otherwise read a caller nobody identified — a 401 states that mistake where a 500 would hide it — and
+every endpoint that needs the caller's identity needs the same typed access. The copy left inside
+`requireAdmin` is deliberate: Phase 2's middleware is complete and its suites pass, so folding the two
+together belongs with a refactor rather than with this Green.
+
+## 2026-12-12 — A booking borrows the event schema's id reader
+
+**Decision:** the booking endpoint validates its path parameter with `eventIdSchema`, imported from
+`modules/events/schema.ts`, whose doc now reads "the path parameter of a single-event endpoint"
+instead of naming the two event write endpoints.
+
+**Reason:** "an id that names an event" is one rule, and the alternative — a second
+`z.object({ id: z.uuid() })` in the bookings schema — would be a second place for the data model's
+`UUID` decision to change. It stays in the events feature because `src/http` and `src/errors` are the
+only homes outside a feature and neither owns a request shape; the event test helper is shared with
+the booking suites for the same reason.
+
+## 2026-12-12 — A booking states the seat rule, the repository enforces it
+
+**Decision:** `bookTickets` asks the event it has already fetched whether it may be booked at all
+(`NOT_FOUND`, `EVENT_CANCELLED`, `EVENT_ALREADY_STARTED`) and refuses tickets above `seatsAvailable`
+with `INSUFFICIENT_SEATS`; `insertBooking` then takes the seats with a guarded `updateMany`
+(`seatsAvailable >= tickets`) inside one interactive `$transaction` together with the booking insert,
+where a count of zero becomes the same 409. The guard names the seats and deliberately not the
+event's status, and the price is computed in the service as `ticketPrice.mul(tickets).toFixed(2)`.
+
+**Reason:** the shape the unique event code already follows — the rule reads as a rule where the rule
+is stated, while the layer that knows the storage answers the case no pre-check can, two requests
+passing it at the same instant (`specs/05`, business rule 4). Leaving the status out keeps a zero
+count unambiguous, since a cancelled event was refused a line earlier, and at Read Committed the
+losing request re-checks the guard against the committed row, so it reports `INSUFFICIENT_SEATS`
+rather than selling a seat that is gone. The race path itself is pinned by the concurrency Red task
+that follows, not by this Green.
