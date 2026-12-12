@@ -183,11 +183,13 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
  * Cancels an event (`specs/03`, Cancel — logical delete).
  *
  * The row stays, the code stays reserved and the seats are left exactly as they were: the event is
- * simply no longer on sale, which is what keeps the booking history referencing it honest. The
- * cascade over confirmed bookings is `specs/05`'s subject.
+ * simply no longer on sale, which is what keeps the booking history referencing it honest. Its
+ * confirmed bookings are cancelled with it, in the same transaction, keeping the tickets and the
+ * price each was sold at (`specs/05`, Event cancellation cascade) — and returning nothing to the
+ * seats, because the event is no longer bookable at all.
  *
  * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is already
- * cancelled.
+ * cancelled — before the write or while it is being made.
  */
 export async function cancelEvent(id: string): Promise<PublicEvent> {
   await assertEventActive(id);
