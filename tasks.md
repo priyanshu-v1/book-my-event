@@ -106,7 +106,7 @@ decisions live in `project-context.md`.
 ## Phase 7 — Dashboard & search UI
 
 - [x] RED: the card's states — "Book" disabled when sold out or when the start date has passed, with the reason in text (`frontend/src/components/EventCard.test.tsx`: seven cases over the four states and the event the card presents, plus the `Event` contract the suite is typed against in `src/types/event.ts`)
-- [ ] RED: the dashboard's states — loading skeletons shaped like cards, and the empty state for the plain upcoming list
+- [x] RED: the dashboard's states — loading skeletons shaped like cards, and the empty state for the plain upcoming list (`frontend/src/pages/DashboardPage.test.tsx`: four cases over the placeholder cards and their announcement, the plain list asked for with no query at all, the API's answer rendered in its own order, and the empty state with no error; the shared `GET /api/events` handler and `TEST_EVENT` fixture join `src/test/mocks/handlers.ts`, and the error state is left to the task that claims it)
 - [ ] RED: filter behaviour — each filter reaching `specs/04`, a cleared filter returning to the plain list, and a refused filter shown against the field the API names
 - [ ] GREEN: event card component (imagery, date, venue, category, price, seats left)
 - [ ] GREEN: dashboard listing upcoming events with loading skeletons and empty state

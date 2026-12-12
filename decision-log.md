@@ -1395,3 +1395,53 @@ where the harness keeps what more than one suite needs (`TEST_USER`, `TEST_SESSI
 and the natural moment to hoist it — the pattern `invalidFieldsOf` and the event helpers followed — so
 moving it now would be guessing at a home the next task settles. The fixture also builds its own start
 dates relative to the frozen instant, which is what keeps it honest for a suite about time.
+
+## 2026-12-12 — The dashboard's states are pinned in one suite, and its error state waits
+
+**Decision:** `frontend/src/pages/DashboardPage.test.tsx` covers three of the screen's states — the
+placeholder cards and their announcement, the events the API answered in the order it gave them, and
+the empty state — and no case pins the error state. Each placeholder card carries
+`data-testid="event-card-placeholder"`, and the loading case requires more than one of them.
+
+**Reason:** the task line names the loading and the empty state while the Green's own line also
+delivers "listing upcoming events", and the error state belongs to whichever task claims it, so pinning
+it here would have widened the stage past what was agreed — the scope question was asked rather than
+answered silently. A placeholder says nothing itself and so carries no role a case could ask for, which
+is why it is asked for by test id, the way `Skeleton.test.tsx` asks for one; requiring more than one is
+what tells a grid of placeholder cards apart from a single block standing in for a page. The error state
+is unverified, not overlooked: `specs/06`'s feedback table expects it and no suite reaches it yet.
+
+## 2026-12-12 — The harness answers the events list, and the card's fixture stays local
+
+**Decision:** `frontend/src/test/mocks/handlers.ts` gains `TEST_EVENT` and a `GET /api/events` handler
+answering `data.events`, with the fixture's `startsAt` read from the clock (`upcomingInstant(30)`) so it
+is an upcoming event whenever the suite runs. `EventCard.test.tsx` keeps its own `eventFixture`.
+
+**Reason:** the harness is where `specs/06` puts the endpoints a suite exercises, and the dashboard is
+the first suite to read the list — the "second reader" the earlier entry named as the natural moment to
+hoist. What it needed was an event the API answers with, not the card's fixture, which builds start
+dates around the frozen instant of a suite about time and would stop being honest if it were shared.
+Whether the two become one stays with the phase Refactor, whose line already covers the card's states
+being stated once.
+
+## 2026-12-12 — The plain list is pinned by the request's own address
+
+**Decision:** the dashboard suite records the address every request asked for and asserts each one is
+exactly `GET /api/events`, with no query string.
+
+**Reason:** MSW matches a handler's path and ignores its query, so the shared events handler answers a
+filtered request just as happily and the rendered list cannot tell the plain list apart from a search
+that happened to match the same rows. The address is the only evidence of which endpoint was asked, and
+`specs/06` §"Dashboard and search" 1 makes "the plain list while no filter is applied" part of the
+screen's contract. The parameters themselves, and the refusal of one the API rejects, stay with the
+next Red task.
+
+## 2026-12-12 — The order case answers the events later-first
+
+**Decision:** the case that pins the API's order is answered with the later event first, so the page
+has to keep an order a re-sorting client would reverse.
+
+**Reason:** `specs/06` §"Dashboard and search" 4 states that results are rendered in the order the API
+returns them and that the client never re-sorts, and an answer in the API's usual order could not tell a
+faithful page from one that sorted by start date — both would show the same thing. The fixture's order
+is deliberately unrealistic and is commented as such, so a later reader does not "correct" it.

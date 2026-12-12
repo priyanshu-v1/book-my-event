@@ -752,3 +752,25 @@ conversations live in `prompts/`.
   absent, with `specs/06`'s contradictory sentence to be corrected in the documentation — created the
   `feature/dashboard-search` branch, committed the `test:` stage, and granted the permission to run the
   verification commands.
+
+## 2026-12-12 — Phase 7: the dashboard's states (Red)
+
+- **Assistant:** planned the Red stage from `specs/06`'s "Dashboard and search" and "Feedback and
+  states" with `specs/03` and the code already in place, and settled the decisions it raised before
+  writing anything — the suite's home, the harness's events handler and fixture, the copy the states
+  pin, the loading case's shape, and the hero band being the Green's. It reported that the task line
+  names two states while the Green's own line and the spec's feedback table imply the listing as well,
+  and asked rather than choosing silently, which is why no case pins the error state. It then wrote
+  `frontend/src/pages/DashboardPage.test.tsx` — four cases over the loading placeholder cards and their
+  announcement, the plain list asked for with no query at all, the API's answer rendered in its own
+  order, and the empty state with no error — and added `TEST_EVENT` plus the `GET /api/events` handler
+  to `src/test/mocks/handlers.ts`, with the fixture's start date read from the clock so it never goes
+  stale. It left `EventCard.test.tsx` untouched and the error state unverified, both stated rather than
+  hidden.
+- **Assistant:** under one explicit permission ran the four verification commands: the new suite
+  failing to resolve `./DashboardPage` (the expected Red, no tests run), 118 tests green across the
+  other 26 files, typecheck reporting only the two missing modules — this suite's and the card's, whose
+  Green is still ahead — lint clean, and Prettier clean on both touched files.
+- **Developer:** chose the scope (loading, empty and the content listing, no error case), approved the
+  plan before any file was written, committed the `test:` stage, and asked for this documentation
+  update.
