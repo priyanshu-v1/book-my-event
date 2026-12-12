@@ -1,9 +1,16 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
+import { storeSession } from '../lib/sessionStorage';
+import { bookingFixture } from '../test/fixtures/bookings';
 import { eventFixture } from '../test/fixtures/events';
+import { bookingAnswer, bookUrl } from '../test/mocks/bookings';
+import { refusal, TEST_SESSION } from '../test/mocks/handlers';
+import { server } from '../test/mocks/server';
 import { renderWithProviders } from '../test/renderWithProviders';
+import type { Booking } from '../types/booking';
 import type { Event } from '../types/event';
 import { BookingModal } from './BookingModal';
 
@@ -20,17 +27,24 @@ import { BookingModal } from './BookingModal';
  * (`INSUFFICIENT_SEATS`, `EVENT_ALREADY_STARTED`) stay what a booking request receives, and the
  * amount a booking actually cost is the total the API returns for it.
  *
- * Nothing here makes a request. The modal is rendered directly — the way the dashboard will mount it
- * once a card's booking control is pressed — so what is pinned is the control and the preview, and
- * not the write: the request, the refusal that leaves the modal open with what the visitor typed, and
- * the seats a successful booking leaves behind belong to the tasks that own them, as do the press
- * that opens the modal and the modal's own title. The label the count carries, the word the total is
- * read by and the messages a refused count shows are pinned, because a case has to find them; the
- * words between the total's label and its amount are not. A count of `1.5` is pinned by
- * `lib/formChecks.test.ts`, and the arithmetic itself by `lib/money.test.ts`.
+ * The write is this suite's other half, and it is read at the address the modal is supposed to call:
+ * the count the visitor chose is what the request carries, a success is confirmed with the total the
+ * API answered with — never with the preview, which is a courtesy — and a refusal leaves the modal
+ * open with the API's own message, keeping what the visitor typed. The modal is still rendered
+ * directly, so the press that opens it and the seats a booking leaves on a card belong to the
+ * dashboard's suite; what the request carries, what a refusal does to the modal, and what the control
+ * shows while the write is on its way belong here.
  *
- * The modal is mounted under the providers the application mounts it under, because the write that
- * follows reads the session and the cache; no case here reads either.
+ * The label the count carries, the control that sends the booking, the word the total is read by and
+ * the messages a refused count shows are pinned, because a case has to find them; the modal's own
+ * title, the wording between the total's label and its amount, and the words a confirmation uses are
+ * not. A refusal that names no field is the modal's own message, and one naming the count is marked
+ * against it — the one mistake reported once rule `lib/formRefusal.ts` follows. A count of `1.5` is
+ * pinned by `lib/formChecks.test.ts`, and the arithmetic itself by `lib/money.test.ts`.
+ *
+ * The modal is mounted under the providers the application mounts it under, with a session stored,
+ * because a booking belongs to a signed-in visitor: the API does not answer a booking on the strength
+ * of the token, so no case here reads one.
  */
 
 /** The label the ticket count carries, which is also the field a refusal names. */
@@ -66,9 +80,85 @@ const AWKWARD_PRICE = 19.99;
 /** That product, as the modal has to state it. */
 const AWKWARD_TOTAL = '₹59.97';
 
-/** Renders the modal as the dashboard will: the event being booked, and what closing reports. */
+/** The control that sends the booking, pinned because a case has to press it to read the write. */
+const BOOK_ACTION = 'Book tickets';
+
+/** What the preview says for two tickets — which is not what the API answers that booking with. */
+const TWO_TICKET_TOTAL = '₹2,501.00';
+
+/** The total the API answered a booking of two tickets with, which the modal has to state. */
+const ANSWERED_TOTAL = '₹2,000.00';
+
+/** What `specs/00` sends as a validation refusal's own message; `details` carries the fields. */
+const INVALID_INPUT = 'The request contains invalid input';
+
+/** What the API answers a booking with once the seats have gone. */
+const INSUFFICIENT_SEATS = 'There are not enough seats available';
+
+/** What it says about the count it will not accept, against the field it names. */
+const TICKETS_REFUSED = 'Tickets must be a whole number of at least one.';
+
+/** Renders the modal as the dashboard mounts it: the event being booked, and what closing reports. */
 function renderModal(event: Event) {
+  // A booking belongs to a signed-in visitor, and the token a request carries comes from the session.
+  storeSession(TEST_SESSION);
+
   return renderWithProviders(<BookingModal event={event} onClose={vi.fn()} />);
+}
+
+/** The control that sends the booking, found by the words it carries. */
+function bookControl(): HTMLElement {
+  return screen.getByRole('button', { name: BOOK_ACTION });
+}
+
+/**
+ * Answers the booking of `event` with `booking`, recording the body of every request.
+ *
+ * The address is built from the event's own id, so a modal that booked the wrong event would send an
+ * unhandled request and fail the case rather than pass on the strength of any request at all.
+ */
+function recordBooking(event: Event, booking: Booking) {
+  const sent = vi.fn();
+
+  server.use(
+    http.post(bookUrl(event.id), async ({ request }) => {
+      sent(await request.json());
+
+      return bookingAnswer(booking, 201);
+    }),
+  );
+
+  return sent;
+}
+
+/** Holds the booking open until the case lets it go, so a working control can be seen. */
+function holdBooking(event: Event, booking: Booking) {
+  let release = () => {};
+
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  server.use(
+    http.post(bookUrl(event.id), async () => {
+      await held;
+
+      return bookingAnswer(booking, 201);
+    }),
+  );
+
+  return release;
+}
+
+/**
+ * Whether an amount is still stated anywhere on screen.
+ *
+ * Read over every element rather than through one lookup, because the question a case asks is
+ * whether the figure appears at all: once a booking exists, the amount it cost is the one the API
+ * answered with (`specs/06`, "Booking" 4), so the preview's own figure has to be gone.
+ */
+function statesAmount(amount: string): boolean {
+  return screen.queryAllByText((content) => content.includes(amount)).length > 0;
 }
 
 /** The ticket count, found by the label a visitor reads. */
@@ -179,5 +269,96 @@ describe('BookingModal', () => {
     expect(ticketsField()).toBeInvalid();
     expect(ticketsField()).toHaveAccessibleDescription(NO_COUNT);
     expect(queryTotalLine()).not.toBeInTheDocument();
+  });
+
+  it('asks the API for one booking of the count the visitor chose', async () => {
+    const user = userEvent.setup();
+    const event = eventFixture();
+    const sent = recordBooking(event, bookingFixture({ tickets: 2, totalPrice: 2501 }));
+    renderModal(event);
+
+    await enterCount(user, '2');
+    await user.click(bookControl());
+
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledWith({ tickets: 2 });
+    });
+  });
+
+  it('confirms the booking with the total the API answered with', async () => {
+    const user = userEvent.setup();
+    const event = eventFixture();
+    recordBooking(event, bookingFixture({ tickets: 2, totalPrice: 2000 }));
+    renderModal(event);
+
+    await enterCount(user, '2');
+
+    expect(totalLine()).toHaveTextContent(TWO_TICKET_TOTAL);
+
+    await user.click(bookControl());
+
+    const confirmed = await screen.findByRole('status');
+
+    expect(confirmed).toHaveTextContent(ANSWERED_TOTAL);
+    expect(statesAmount(TWO_TICKET_TOTAL)).toBe(false);
+  });
+
+  it("keeps the modal open with the API's message when the booking is refused", async () => {
+    const user = userEvent.setup();
+    const event = eventFixture();
+    server.use(
+      http.post(bookUrl(event.id), () =>
+        refusal({ code: 'INSUFFICIENT_SEATS', message: INSUFFICIENT_SEATS }, 409),
+      ),
+    );
+    renderModal(event);
+
+    await enterCount(user, '2');
+    await user.click(bookControl());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(INSUFFICIENT_SEATS);
+    expect(screen.getByRole('dialog')).toBeVisible();
+    expect(ticketsField()).toHaveValue(2);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('marks the count field with the message the API sent for it', async () => {
+    const user = userEvent.setup();
+    const event = eventFixture();
+    const details = [{ field: 'tickets', message: TICKETS_REFUSED }];
+    server.use(
+      http.post(bookUrl(event.id), () =>
+        refusal({ code: 'VALIDATION_ERROR', message: INVALID_INPUT, details }, 400),
+      ),
+    );
+    renderModal(event);
+
+    await enterCount(user, '2');
+    await user.click(bookControl());
+
+    await waitFor(() => {
+      expect(ticketsField()).toHaveAccessibleDescription(TICKETS_REFUSED);
+    });
+    expect(ticketsField()).toBeInvalid();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the booking as working, so a second press cannot book twice', async () => {
+    const user = userEvent.setup();
+    const event = eventFixture();
+    const release = holdBooking(event, bookingFixture({ tickets: 1, totalPrice: 1250.5 }));
+    renderModal(event);
+    const submit = bookControl();
+
+    await user.click(submit);
+
+    await waitFor(() => {
+      expect(submit).toBeDisabled();
+    });
+    expect(submit).toHaveAttribute('aria-busy', 'true');
+
+    release();
+
+    expect(await screen.findByRole('status')).toBeVisible();
   });
 });
