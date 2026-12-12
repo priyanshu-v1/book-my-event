@@ -1305,3 +1305,26 @@ twice would be the reversal of the closing-bound rule `specs/04` follows. A faul
 the API's answer, so showing it as one would tell the visitor to correct input the API never saw. The
 refusal reading and the per-field updaters are deliberately stated once per screen for now: hoisting
 them is this task's own Refactor, the boundary the event helpers and the seat accounting were left at.
+
+## 2026-12-12 — The two authentication screens share one refusal reader and one field updater
+
+**Decision:** `lib/formRefusal.ts` holds `UNEXPECTED_FAILURE`, `FieldErrors<Field>`, `Refusal<Field>`
+and `refusalOf(error, fields)`; `lib/formValues.ts` holds `useFormValues(initial)`, which answers the
+values a form is holding and the one `change(field, value)` that replaces a field. Each screen
+declares `REFUSABLE_FIELDS` typed from its own shape — `readonly (keyof Credentials)[]` and
+`readonly (keyof Account)[]` — and the hook constrains its values with `Record<keyof Values, string>`
+rather than `Record<string, string>`. The chrome markup, the footer link treatment, the submit flow,
+`DASHBOARD` and `destinationOf` stay where they are.
+
+**Reason:** the Green stated the two types, the constant, the refusal reader and one updater per field
+once per screen — the duplication this phase's refactors exist to remove, as the focus ring, the field
+control and the content column were hoisted the same way. Typing the field list from the form is what
+keeps the shared reader as strict as the two copies were: they compared literal names, so a reader
+taking a plain `string[]` would silently drop a `details` entry for a field the form does not show.
+`Record<keyof Values, string>` is not `Record<string, string>` because an interface receives no
+implicit index signature, which the typecheck caught when the screens' `Credentials` and `Account`
+were refused. The leftovers are deliberate: the submit machine is Phase 9's "one form shape shared by
+create and edit", a shared route constant would reach `RequireGuest`, `RequireAdmin`, `AppHeader` and
+`App.tsx`, and the link treatment is three copies of one class string rather than a behaviour. Two
+branches of `refusalOf` — a failure that is not an `ApiError`, and a `details` entry naming a field
+the form does not have — are reached by no suite, and a Refactor writes no test.

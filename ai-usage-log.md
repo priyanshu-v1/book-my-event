@@ -698,3 +698,19 @@ conversations live in `prompts/`.
   edits). Granted one explicit permission for the five verification commands — 118 frontend tests green
   across 26 files, typecheck, lint and build clean, and Prettier clean on the six touched files — then
   reviewed the implementation and committed the `feat:` stage before this documentation update.
+
+## 2026-12-12 — Phase 6: the two authentication screens' refactor pass
+
+- **Assistant:** read both screens and named the duplication the Green had deliberately left — the two
+  types, `UNEXPECTED_FAILURE`, the refusal reader and one updater per field, each stated once per
+  screen — then hoisted them into `src/lib/formRefusal.ts` and `src/lib/formValues.ts`, and disclosed
+  the two `refusalOf` branches no suite reaches. The chrome markup, the link treatment, the submit flow
+  and the per-screen `DASHBOARD` were left as they are, with the reason each is not this stage's work.
+- **Assistant:** fixed the fault its own first attempt carried: the hook's `Record<string, string>`
+  constraint refused both screens, because an interface never receives an implicit index signature. The
+  constraint now names the form's own fields, and the reason sits in the docblock so it is not
+  "simplified" back.
+- **Developer:** chose the minimal scope — the refusal reader and the field updater, no shared chrome
+  component and no link constant — and granted one explicit permission for the four verification
+  commands: 118 tests green across 26 files with no test touched, typecheck, lint and the production
+  build clean. Committed the `refactor:` stage before this documentation update.
