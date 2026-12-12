@@ -716,3 +716,17 @@ conversations live in `prompts/`.
   build clean. Asked for `project-context.md`'s "Current state" to be corrected as well, since the
   screens it still named as the phase's last task are built. Committed the `refactor:` stage before
   this documentation update.
+
+## 2026-12-12 — Phase 6: the frontend spec's route guard count
+
+- **Assistant:** found the phase's last open line in `tasks.md`, read `specs/06`'s data-layer table and
+  the three guards in the tree (`RequireAuth`, `RequireAdmin`, `RequireGuest`), and confirmed the count
+  was the only stale claim — the route table's own notes already describe both redirects — while
+  flagging that the spec names no component identifier anywhere. It offered three wordings, made the
+  one-line edit only after the developer chose one, and verified it by re-reading the table around it
+  and searching the repository for the old count.
+- **Developer:** chose the count-free wording ("the route guards") over naming the guards or correcting
+  the number, so a fourth guard cannot falsify the spec, and left the Scope line's "the protected and
+  admin route guards" as it is. Committed the spec change before this documentation update, and asked
+  for the phase's last task to be marked complete.
+
