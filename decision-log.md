@@ -676,3 +676,51 @@ count unambiguous, since a cancelled event was refused a line earlier, and at Re
 losing request re-checks the guard against the committed row, so it reports `INSUFFICIENT_SEATS`
 rather than selling a seat that is gone. The race path itself is pinned by the concurrency Red task
 that follows, not by this Green.
+
+## 2026-12-12 — The booking race is pinned by a burst, not by a forced interleaving
+
+**Decision:** `backend/tests/modules/bookings/concurrency.test.ts` states the race in three cases —
+two requests for the last seat, six requests of one ticket each on a three-seat event, and two
+requests of four tickets on a five-seat event — with every request in a case started together and
+awaited together, so they read the same event state before any of them writes. Nothing in the suite
+holds a row lock, sleeps, or otherwise reaches into the database to force an order, and the event-code
+collision two parallel creates could race on stays out of it: this task is the oversell rule alone.
+
+**Reason:** `specs/05` states the rule as "concurrent requests can never oversell", so the suite states
+it in the only form a caller can observe — the requests a caller would make, in the shape that makes
+them overlap. The outcome is deterministic for a correct implementation (a three-seat event can sell
+exactly three tickets, so exactly three requests are 201 and the rest are refused), which is what lets
+a case assert exact counts on both sides instead of a range. Forcing one interleaving with a held
+`FOR UPDATE` lock would have pinned the same guard through the database's internals, at the cost of a
+sleep in the suite and a result that depends on the lock's timing.
+
+## 2026-12-12 — A concurrency Red is evidenced by mutation
+
+**Decision:** the Red stage for the race was run by temporarily removing the `seatsAvailable` condition
+from the guarded decrement in `modules/bookings/repository.ts` (`where: { id: booking.eventId }`),
+running the suite, and restoring the line verbatim. The `test:` commit carries the suite alone; the
+mutation was never committed.
+
+**Reason:** the atomic guard was written by the Green, which needed it for booking to be correct at
+all, so the suite passes the moment it exists and a normal Red is impossible without touching
+production code. The mutation is what proves the suite is not vacuous, and it earned its keep: the
+burst and the seat-amount cases catch the removal — the losing request arrives as a 500 from the
+`events_seats_available_non_negative` CHECK instead of the spec's 409 — while
+two-requests-for-the-last-seat passes without the guard, because the service's own seat check settles
+it whenever the two requests happen to serialize. That is the distinction the suite's docblock draws
+between the spec's edge case and the rule the guard enforces.
+
+## 2026-12-12 — A refused race is asserted as the spec's 409, not as a surviving counter
+
+**Decision:** every case asserts that the number of booking rows is exactly the number of 201s, that
+each other response is `409 INSUFFICIENT_SEATS` with no `data`, and that the seats the event gave up
+equal the tickets its bookings were sold (`totalSeats - seatsAvailable`). The burst case states the
+exact counts on both sides; the seat-amount case states the one seat left where the loser would have
+taken four more.
+
+**Reason:** `CHECK (seats_available >= 0)` turns an oversell that slipped past the guard into a 500
+rather than a negative counter, so a case that asserted only "the seats are not negative" would have
+been satisfied by the wrong outcome. The codes and the arithmetic together state what `specs/05`
+business rule 4 requires and what business rule 2 adds, and the seat-amount case is what tells the
+guard apart from "one request at a time": both of its requests passed the service's own seat check, so
+only the guard can refuse the loser.

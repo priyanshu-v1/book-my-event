@@ -396,3 +396,25 @@ conversations live in `prompts/`.
   assistant to run the stage's verification (typecheck, lint and Prettier clean, and 219 tests green
   with the 16 booking cases included and no existing test touched), and committed the `feat:` stage
   before the documentation update.
+
+## 2026-12-12 — Phase 5: concurrency Red tests
+
+- **Assistant:** planned the Red stage from `specs/05` (business rule 4 and the parallel-requests edge
+  case) against the four existing booking suites, and wrote
+  `tests/modules/bookings/concurrency.test.ts`: three cases that start several bookings together and
+  await them together — two requests for the last seat, a burst of six requests of one ticket on a
+  three-seat event, and two requests of four tickets on a five-seat event. Each case pins the seats
+  the bookings were sold against the seats the event gave up, asserts every refusal is the 409
+  `INSUFFICIENT_SEATS` the spec names rather than the 500 the `seats_available` CHECK raises, and
+  checks the winning booking belongs to the caller that sent the winning request. No helper or factory
+  needed changing, and no event-code race was written — the stage stayed on the oversell rule.
+- **Assistant:** raised the one problem the stage had — the atomic guard had been written by the Green
+  (which needed it for booking to be correct), so the suite could not fail on its own — and, on the
+  developer's instruction, evidenced the Red by temporarily removing the `seatsAvailable` condition
+  from the guarded decrement, confirming the burst and the seat-amount cases fail with 500 instead of
+  409, and restoring the guard verbatim (an empty `git diff` proves it). It also chose the burst shape
+  over a lock-forcing interleaving, keeping the suite at the requests a caller would actually make.
+- **Developer:** approved the plan and the mutation approach, and gave one explicit permission for the
+  assistant to run this stage's verification — typecheck, lint and Prettier clean, the three new cases
+  green and stable across repeated runs, and the full backend suite at 222 passing — then committed
+  the `test:` stage.
