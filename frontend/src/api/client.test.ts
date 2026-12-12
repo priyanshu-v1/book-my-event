@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { storeSession } from '../lib/sessionStorage';
-import { TEST_API_BASE_URL, TEST_SESSION } from '../test/mocks/handlers';
+import { refusal, TEST_API_BASE_URL, TEST_SESSION } from '../test/mocks/handlers';
 import { server } from '../test/mocks/server';
 import { ApiError, onUnauthenticated, request } from './client';
 
@@ -21,6 +21,22 @@ const registered: Array<() => void> = [];
 
 function watch(listener: () => void): void {
   registered.push(onUnauthenticated(listener));
+}
+
+/**
+ * The failure a request was refused with, or an explanation that the client reported none.
+ *
+ * Every case that asserts a refusal reads it through here, so the case states only the refusal it is
+ * about — and a request that answered successfully fails loudly instead of looking like a refusal.
+ */
+async function failureOf(call: Promise<unknown>): Promise<ApiError> {
+  const failure = await call.catch((cause: unknown) => cause);
+
+  if (!(failure instanceof ApiError)) {
+    throw new Error('expected the request to report an ApiError');
+  }
+
+  return failure;
 }
 
 afterEach(() => {
@@ -102,23 +118,12 @@ describe('request', () => {
     const details = [{ field: 'email', message: 'Enter a valid email address.' }];
     server.use(
       http.post(`${TEST_API_BASE_URL}/auth/login`, () =>
-        HttpResponse.json(
-          {
-            success: false,
-            error: { code: 'VALIDATION_ERROR', message: 'The request is not valid.', details },
-          },
-          { status: 400 },
-        ),
+        refusal({ code: 'VALIDATION_ERROR', message: 'The request is not valid.', details }, 400),
       ),
     );
 
-    const failure = await request('/auth/login', { method: 'POST', body: CREDENTIALS }).catch(
-      (cause: unknown) => cause,
-    );
+    const failure = await failureOf(request('/auth/login', { method: 'POST', body: CREDENTIALS }));
 
-    if (!(failure instanceof ApiError)) {
-      throw new Error('expected the client to report an ApiError');
-    }
     expect(failure.code).toBe('VALIDATION_ERROR');
     expect(failure.message).toBe('The request is not valid.');
     expect(failure.details).toEqual(details);
@@ -128,11 +133,8 @@ describe('request', () => {
   it('reports a request that never reached the API in the same shape', async () => {
     server.use(http.get(`${TEST_API_BASE_URL}/events`, () => HttpResponse.error()));
 
-    const failure = await request('/events').catch((cause: unknown) => cause);
+    const failure = await failureOf(request('/events'));
 
-    if (!(failure instanceof ApiError)) {
-      throw new Error('expected the client to report an ApiError');
-    }
     expect(failure.code).toBe('NETWORK_ERROR');
     expect(failure.status).toBeNull();
     expect(failure.message).not.toBe('');
@@ -143,11 +145,8 @@ describe('request', () => {
       http.get(`${TEST_API_BASE_URL}/events`, () => HttpResponse.json({ hello: 'there' })),
     );
 
-    const failure = await request('/events').catch((cause: unknown) => cause);
+    const failure = await failureOf(request('/events'));
 
-    if (!(failure instanceof ApiError)) {
-      throw new Error('expected the client to report an ApiError');
-    }
     expect(failure.code).toBe('UNEXPECTED_RESPONSE');
     expect(failure.message).not.toBe('');
   });
@@ -157,11 +156,8 @@ describe('request', () => {
       http.get(`${TEST_API_BASE_URL}/events`, () => HttpResponse.text('<html>Not the API</html>')),
     );
 
-    const failure = await request('/events').catch((cause: unknown) => cause);
+    const failure = await failureOf(request('/events'));
 
-    if (!(failure instanceof ApiError)) {
-      throw new Error('expected the client to report an ApiError');
-    }
     expect(failure.code).toBe('UNEXPECTED_RESPONSE');
   });
 
@@ -171,18 +167,12 @@ describe('request', () => {
     watch(ended);
     server.use(
       http.get(`${TEST_API_BASE_URL}/bookings/me`, () =>
-        HttpResponse.json(
-          { success: false, error: { code: 'UNAUTHENTICATED', message: 'Your session ended.' } },
-          { status: 401 },
-        ),
+        refusal({ code: 'UNAUTHENTICATED', message: 'Your session ended.' }, 401),
       ),
     );
 
-    const failure = await request('/bookings/me').catch((cause: unknown) => cause);
+    const failure = await failureOf(request('/bookings/me'));
 
-    if (!(failure instanceof ApiError)) {
-      throw new Error('expected the client to report an ApiError');
-    }
     expect(failure.code).toBe('UNAUTHENTICATED');
     expect(ended).toHaveBeenCalledTimes(1);
   });
@@ -195,25 +185,17 @@ describe('request', () => {
     server.use(
       http.post(`${TEST_API_BASE_URL}/auth/login`, ({ request: seenRequest }) => {
         seenHeader(seenRequest.headers.get('Authorization'));
-        return HttpResponse.json(
-          {
-            success: false,
-            error: { code: 'INVALID_CREDENTIALS', message: 'Email and password do not match.' },
-          },
-          { status: 401 },
+        return refusal(
+          { code: 'INVALID_CREDENTIALS', message: 'Email and password do not match.' },
+          401,
         );
       }),
     );
 
-    const failure = await request('/auth/login', {
-      method: 'POST',
-      body: CREDENTIALS,
-      attachToken: false,
-    }).catch((cause: unknown) => cause);
+    const failure = await failureOf(
+      request('/auth/login', { method: 'POST', body: CREDENTIALS, attachToken: false }),
+    );
 
-    if (!(failure instanceof ApiError)) {
-      throw new Error('expected the client to report an ApiError');
-    }
     expect(failure.code).toBe('INVALID_CREDENTIALS');
     expect(seenHeader).toHaveBeenCalledWith(null);
     expect(ended).not.toHaveBeenCalled();
@@ -225,18 +207,12 @@ describe('request', () => {
     watch(ended);
     server.use(
       http.get(`${TEST_API_BASE_URL}/bookings/me`, () =>
-        HttpResponse.json(
-          { success: false, error: { code: 'FORBIDDEN', message: 'That booking is not yours.' } },
-          { status: 403 },
-        ),
+        refusal({ code: 'FORBIDDEN', message: 'That booking is not yours.' }, 403),
       ),
     );
 
-    const failure = await request('/bookings/me').catch((cause: unknown) => cause);
+    const failure = await failureOf(request('/bookings/me'));
 
-    if (!(failure instanceof ApiError)) {
-      throw new Error('expected the client to report an ApiError');
-    }
     expect(failure.code).toBe('FORBIDDEN');
     expect(ended).not.toHaveBeenCalled();
   });

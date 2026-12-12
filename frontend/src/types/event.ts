@@ -7,7 +7,7 @@
  * derived from it, so a category treatment map keyed by `EventCategory` cannot silently omit one.
  *
  * The rest of the event contract — the `Event` object `GET /api/events` answers with — arrives with
- * the API client in the task that reads it.
+ * the task that reads it.
  */
 export const EVENT_CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'] as const;
 

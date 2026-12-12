@@ -1,12 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
 import { renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { HttpResponse, http } from 'msw';
+import { http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { request } from '../api/client';
 import { readStoredSession, storeSession } from '../lib/sessionStorage';
-import { TEST_API_BASE_URL, TEST_SESSION, TEST_USER } from '../test/mocks/handlers';
+import { refusal, TEST_API_BASE_URL, TEST_SESSION, TEST_USER } from '../test/mocks/handlers';
 import { server } from '../test/mocks/server';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { useAuth } from './authContext';
@@ -118,10 +118,7 @@ describe('AuthProvider', () => {
     queryClient.setQueryData(['bookings'], [{ id: 'a-stale-visitor' }]);
     server.use(
       http.get(`${TEST_API_BASE_URL}/bookings/me`, () =>
-        HttpResponse.json(
-          { success: false, error: { code: 'UNAUTHENTICATED', message: 'Your session ended.' } },
-          { status: 401 },
-        ),
+        refusal({ code: 'UNAUTHENTICATED', message: 'Your session ended.' }, 401),
       ),
     );
     renderWithProviders(<ProtectedRequestProbe />, queryClient);
@@ -141,13 +138,7 @@ describe('AuthProvider', () => {
     storeSession(TEST_SESSION);
     server.use(
       http.post(`${TEST_API_BASE_URL}/auth/login`, () =>
-        HttpResponse.json(
-          {
-            success: false,
-            error: { code: 'INVALID_CREDENTIALS', message: 'Email and password do not match.' },
-          },
-          { status: 401 },
-        ),
+        refusal({ code: 'INVALID_CREDENTIALS', message: 'Email and password do not match.' }, 401),
       ),
     );
     renderWithProviders(<SessionProbe onSignInRefused={refused} />);

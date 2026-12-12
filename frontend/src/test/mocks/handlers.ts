@@ -1,6 +1,6 @@
 import { HttpResponse, http } from 'msw';
 
-import type { ApiSuccess } from '../../types/api';
+import type { ApiErrorBody, ApiFailure, ApiSuccess } from '../../types/api';
 import type { Session, User } from '../../types/auth';
 
 /**
@@ -37,6 +37,17 @@ export const TEST_SESSION: Session = { token: 'test-access-token', user: TEST_US
 
 /** The same answer for an administrator. */
 export const TEST_ADMIN_SESSION: Session = { token: 'test-admin-access-token', user: TEST_ADMIN };
+
+/**
+ * The refusal the API would answer with, in the envelope's own shape.
+ *
+ * A case that states a refusal builds its response here, the way the client reads it back: the error
+ * body and the status it is reported with. The envelope is then written once, and a code that is not
+ * one of `specs/00`'s is a compile error rather than a handler that quietly drifts from the app.
+ */
+export function refusal(body: ApiErrorBody, status: number) {
+  return HttpResponse.json({ success: false, error: body } satisfies ApiFailure, { status });
+}
 
 export const handlers = [
   http.post(`${TEST_API_BASE_URL}/auth/login`, () =>

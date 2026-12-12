@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { server } from './server';
 
-// The probe stands in for the API handlers Phase 6 adds: it proves that the mock server started by
-// the test setup intercepts a request, so a later suite can trust it to describe the API. The URL is
-// written out here because nothing reads VITE_API_BASE_URL yet.
+// The probe is the harness's own proof: the mock server started by the test setup intercepts a
+// request a suite describes, so the API handlers in `./handlers` can be trusted to describe the API.
+// It uses an address of its own, because what it tests is the interception, not the app's endpoint.
 const PROBE_URL = 'http://localhost:4000/api/health';
 
 describe('mock server', () => {
