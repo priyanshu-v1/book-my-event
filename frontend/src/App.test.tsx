@@ -9,9 +9,10 @@ import { renderWithProviders } from './test/renderWithProviders';
  *
  * One shared layout wraps every route, so every screen renders inside the header, and a route the
  * table does not answer is the not-found screen rather than a blank page. The app renders the real
- * router here, which is why a case states the address it visits; the screens and the guards that
- * protect them arrive with the tasks that build them, so every address is an unknown one today
- * (`RequireAuth` and `RequireAdmin` are pinned by their own suites in the meantime).
+ * router here, which is why a case states the address it visits. The login and registration routes
+ * are mounted and are where a guest reaches those two screens; the screens the later phases build
+ * arrive with the tasks that own them (`RequireAuth` and `RequireAdmin` are pinned by their own
+ * suites in the meantime).
  */
 function goTo(path: string) {
   window.history.pushState({}, '', path);
@@ -33,6 +34,26 @@ describe('App', () => {
 
     expect(
       within(screen.getByRole('main')).getByRole('heading', { name: 'Page not found' }),
+    ).toBeVisible();
+  });
+
+  it('shows the sign-in screen at the login address', () => {
+    goTo('/login');
+
+    renderWithProviders(<App />);
+
+    expect(
+      within(screen.getByRole('main')).getByRole('heading', { name: 'Sign in' }),
+    ).toBeVisible();
+  });
+
+  it('shows the registration screen at the registration address', () => {
+    goTo('/register');
+
+    renderWithProviders(<App />);
+
+    expect(
+      within(screen.getByRole('main')).getByRole('heading', { name: 'Create an account' }),
     ).toBeVisible();
   });
 });
