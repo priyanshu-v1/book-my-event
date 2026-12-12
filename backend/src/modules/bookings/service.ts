@@ -167,7 +167,7 @@ export async function cancelBooking(bookingId: string, userId: string): Promise<
 export async function addSeatsToEvent(id: string, input: AddSeatsInput): Promise<PublicEvent> {
   const event = await assertEventActive(id);
 
-  assertCapacityFits(event.totalSeats, input.seats);
+  assertCapacityFits(event, input.seats);
 
   return toPublicEvent(await raiseEventSeats(id, input.seats));
 }
@@ -225,12 +225,13 @@ function assertSeatsAvailable(event: Event, tickets: number): void {
  * capacity the top-up starts from, so the sum is a question about the row. A capacity the column
  * rejects is bad input rather than the 500 it would otherwise become, and `details` names `seats`
  * because that is the value the client has to change — the reasoning that already makes an
- * unstorable price or capacity a 400 on create.
+ * unstorable price or capacity a 400 on create. It reads the event it was handed, as
+ * `assertSeatsAvailable` does, so the two seat guards ask their questions in the same shape.
  *
  * @throws {AppError} VALIDATION_ERROR naming `seats`.
  */
-function assertCapacityFits(totalSeats: number, seats: number): void {
-  if (totalSeats + seats > MAX_TOTAL_SEATS) {
+function assertCapacityFits(event: Event, seats: number): void {
+  if (event.totalSeats + seats > MAX_TOTAL_SEATS) {
     throw new AppError(ErrorCode.VALIDATION_ERROR, 'The seats cannot be added', [
       {
         field: 'seats',

@@ -8,7 +8,7 @@ import { dataOf } from './response.js';
  * The booking feature's test vocabulary (`specs/05-bookings.md`), stated once for the booking suites.
  *
  * Four things live here because every booking suite needs them and none of them belongs to a single
- * endpoint: the contract a booking response carries, the request body a case starts from, the calls
+ * endpoint: the contract a booking response carries, the request bodies a case starts from, the calls
  * the endpoints answer, and the rows those calls leave behind. A suite states the case it is about —
  * `postBooking(event.id, token, { tickets: 0 })` — and reads the outcome through these, so no suite
  * re-describes the contract or the caller convention.

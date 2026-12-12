@@ -41,6 +41,27 @@ useTestDatabase();
  */
 const MAX_CAPACITY = 2_147_483_647;
 
+/**
+ * The fields a refused top-up names, after proving the refusal itself is the expected one.
+ *
+ * A case that reads `details` must first be sure it is reading the refusal it asked for — at Red the
+ * route answers 404 — so the assertions every rejected body shares live here, in order. What a
+ * refusal must leave behind is not asserted here but by each case, which knows the event that has to
+ * be exactly as it was (`specs/05`, business rule 2).
+ */
+async function fieldsRefused(
+  id: string,
+  body: Record<string, unknown>,
+): Promise<readonly string[]> {
+  const response = await addSeats(id, tokenFor('ADMIN'), body);
+
+  expect(response.status).toBe(400);
+  expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
+  expect(response.body).not.toHaveProperty('data');
+
+  return invalidFieldsOf(response);
+}
+
 describe('POST /api/events/:id/add-seats', () => {
   it('raises the capacity and the seats available by the same amount', async () => {
     const event = await createEvent({ totalSeats: 10, seatsAvailable: 3 });
@@ -105,8 +126,11 @@ describe('POST /api/events/:id/add-seats', () => {
     const response = await addSeats(event.id, tokenFor('ADMIN'), { seats: 3 });
 
     expect(response.status).toBe(200);
-    expect(eventOf(response).totalSeats).toBe(13);
-    expect(eventOf(response).seatsAvailable).toBe(7);
+
+    const updated = eventOf(response);
+
+    expect(updated.totalSeats).toBe(13);
+    expect(updated.seatsAvailable).toBe(7);
   });
 
   it('refuses a seat count that is not a whole number of at least one', async () => {
@@ -115,12 +139,7 @@ describe('POST /api/events/:id/add-seats', () => {
     // The shapes `specs/05` names — 0, a negative number and a fraction — plus a string and a null,
     // which are no more whole numbers of at least one than the rest of the list.
     for (const seats of [0, -1, 1.5, '2', null]) {
-      const response = await addSeats(event.id, tokenFor('ADMIN'), { seats });
-
-      expect(response.status).toBe(400);
-      expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
-      expect(invalidFieldsOf(response)).toContain('seats');
-      expect(response.body).not.toHaveProperty('data');
+      expect(await fieldsRefused(event.id, { seats })).toEqual(['seats']);
     }
 
     // Every refusal above is one that must not have touched anything (`specs/05`, business rule 2).
@@ -130,12 +149,7 @@ describe('POST /api/events/:id/add-seats', () => {
   it('refuses a request that leaves the seat count out', async () => {
     const event = await createEvent();
 
-    const response = await addSeats(event.id, tokenFor('ADMIN'), {});
-
-    expect(response.status).toBe(400);
-    expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
-    expect(invalidFieldsOf(response)).toEqual(['seats']);
-    expect(response.body).not.toHaveProperty('data');
+    expect(await fieldsRefused(event.id, {})).toEqual(['seats']);
     await expectUntouched(event.id, event);
   });
 
@@ -144,12 +158,7 @@ describe('POST /api/events/:id/add-seats', () => {
 
     // Capacity is changed through this endpoint alone (`specs/03`, Update), so a body that tries to
     // set `totalSeats` outright is refused rather than partly obeyed (`specs/00` rule 6).
-    const response = await addSeats(event.id, tokenFor('ADMIN'), { seats: 1, totalSeats: 20 });
-
-    expect(response.status).toBe(400);
-    expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
-    expect(invalidFieldsOf(response)).toEqual(['totalSeats']);
-    expect(response.body).not.toHaveProperty('data');
+    expect(await fieldsRefused(event.id, { seats: 1, totalSeats: 20 })).toEqual(['totalSeats']);
     await expectUntouched(event.id, event);
   });
 
@@ -166,12 +175,7 @@ describe('POST /api/events/:id/add-seats', () => {
   it('refuses a seat count the column could not hold', async () => {
     const event = await createEvent();
 
-    const response = await addSeats(event.id, tokenFor('ADMIN'), { seats: MAX_CAPACITY + 1 });
-
-    expect(response.status).toBe(400);
-    expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
-    expect(invalidFieldsOf(response)).toContain('seats');
-    expect(response.body).not.toHaveProperty('data');
+    expect(await fieldsRefused(event.id, { seats: MAX_CAPACITY + 1 })).toEqual(['seats']);
     await expectUntouched(event.id, event);
   });
 
@@ -180,12 +184,7 @@ describe('POST /api/events/:id/add-seats', () => {
 
     // The count is storable on its own; the capacity it would produce is not, and a value the
     // column rejects is bad input rather than the 500 it would otherwise become.
-    const response = await addSeats(event.id, tokenFor('ADMIN'), { seats: 1 });
-
-    expect(response.status).toBe(400);
-    expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
-    expect(invalidFieldsOf(response)).toContain('seats');
-    expect(response.body).not.toHaveProperty('data');
+    expect(await fieldsRefused(event.id, { seats: 1 })).toEqual(['seats']);
     await expectUntouched(event.id, event);
   });
 
@@ -194,12 +193,7 @@ describe('POST /api/events/:id/add-seats', () => {
 
     // Bad input rather than a missing resource: the id is refused before anything is looked up
     // (`specs/00` rule 1), so the event the caller meant is never reached.
-    const response = await addSeats('not-a-uuid', tokenFor('ADMIN'), { seats: 5 });
-
-    expect(response.status).toBe(400);
-    expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
-    expect(invalidFieldsOf(response)).toContain('id');
-    expect(response.body).not.toHaveProperty('data');
+    expect(await fieldsRefused('not-a-uuid', { seats: 5 })).toEqual(['id']);
     await expectUntouched(event.id, event);
   });
 
