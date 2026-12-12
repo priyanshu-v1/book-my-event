@@ -70,6 +70,8 @@ charts, publishing workflow, reactivating a cancelled event. Seat top-ups live i
 - A code colliding on update → 409, and the event is left unchanged.
 - `PUT` with the event's own unchanged code → accepted.
 - `PUT` or `add-seats` on a cancelled event → 409 `EVENT_CANCELLED`.
+- An id that is not a UUID is bad input rather than a missing event → 400 `VALIDATION_ERROR`, because
+  `specs/00` rule 1 validates path parameters like any other input.
 - Unknown id on `PUT`/`DELETE` → 404 `NOT_FOUND`.
 - `DELETE` twice → the second attempt returns 409 `EVENT_CANCELLED`.
 - `totalSeats` sent to `PUT` → 400, because capacity is changed via add-seats only.
