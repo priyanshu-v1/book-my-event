@@ -76,6 +76,8 @@ summary (`id`, `eventCode`, `name`, `venue`, `startsAt`, `category`) and the boo
 - `tickets` greater than `seatsAvailable` → 409 `INSUFFICIENT_SEATS`, no booking, seats unchanged.
 - `tickets` exactly equal to `seatsAvailable` → succeeds, and the event is then sold out.
 - Booking a sold-out event → 409 `INSUFFICIENT_SEATS`; the UI disables the button beforehand.
+- An id that is not a UUID is bad input rather than a missing resource → 400 `VALIDATION_ERROR`,
+  because `specs/00` rule 1 validates path parameters like any other input.
 - Unknown event id → 404 `NOT_FOUND`; unknown booking id on cancel → 404 `NOT_FOUND`.
 - No token → 401 `UNAUTHENTICATED`.
 - Booking an event that already started → 409 `EVENT_ALREADY_STARTED`.
