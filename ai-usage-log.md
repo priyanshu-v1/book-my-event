@@ -620,3 +620,32 @@ conversations live in `prompts/`.
 - **Developer:** set the scope (the ring and the field control, no shared status map), required behaviour
   and rendered output to be preserved, and ran the four verification commands himself — the suite,
   typecheck, lint and the production build all green — before committing the `refactor:` stage.
+
+## 2026-12-12 — Phase 6: the API client, the session and the route guards (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/06`'s session, data-layer, caching and feedback
+  sections with `specs/00` and `specs/02`, and settled the decisions with the developer before writing
+  anything — the request module as the reader of the session's stored token, the `401` that ends a
+  session only when it refused a token, the client's own two failure codes, the admin guard reading the
+  stored role copy, the suite's fixed API address, and where the task's boundary lies. It then wrote the
+  six failing suites — the session's two storage entries, the request module's address, token, envelope
+  and failures, the two auth endpoints, the session's restore/sign-in/sign-out/cache-reset/refused-request
+  rules, and the two guards — together with the harness they needed: the shared address, fixtures and
+  auth handlers, the `refusal` builder, and the providers a screen is rendered under.
+- **Assistant:** implemented the Green as the contract types (`types/api.ts`, `types/auth.ts`), the
+  storage module, the request client (`ApiError`, `request`, `onUnauthenticated`, the public-endpoint
+  opt-out), the auth resource module, the context and its provider, and `RequireAuth`/`RequireAdmin`.
+  The developer's single run caught one fault of its own: a context callback declared with method syntax,
+  which `unbound-method` rejects when a suite destructures it, fixed by declaring both as properties.
+- **Assistant:** at the Refactor it read the whole implementation again and changed only what earned it —
+  one `refusal` builder for the failure envelope both suites had spelled out, one `failureOf` helper for
+  the client suite's six identical "read the rejection as an `ApiError`" blocks, and the three comments
+  this task had made stale (`vite-env.d.ts`, `types/event.ts`, `mocks/server.test.ts`). It reported the
+  two guards, the client's single envelope path and the provider's two cache clears as deliberately left
+  alone, with the reason each is not duplication.
+- **Developer:** approved the plan and its decisions — the login and register screens became a pending
+  task of their own rather than part of this one, the stored user stays a rendering concern and never an
+  authorisation boundary, only a token-carrying `401` may end a session, and no retry or refresh
+  machinery is introduced. Ran the Red suite to confirm the expected failure (six suites failing to
+  resolve the modules they import), granted one explicit permission for the four verification commands,
+  and committed each stage separately (`test:`, `feat:`, `refactor:`) before this documentation update.

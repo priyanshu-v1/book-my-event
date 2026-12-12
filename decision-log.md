@@ -1123,3 +1123,83 @@ because `useId` is what makes a generated id, and `FieldTone` is imported rather
 again so the tone has one definition; being a type, that import adds nothing to the bundle. The
 result is the same classes on the same elements — the select's list is unchanged, and the input's
 placeholder tone arrives one position later, which the browser does not read.
+
+## 2026-12-12 — The request module reads the token where it is kept, and reports a session's end
+
+**Decision:** `frontend/src/lib/sessionStorage.ts` owns the two entries a session lives in — the
+token under `book-my-event:access-token` and the user under `book-my-event:user`, with a read, a
+write, a clear and a shape check on whatever comes back. `frontend/src/api/client.ts` reads the token
+from there before every request, `src/context/` is the only writer, and a refusal that ended a
+session is reported to a listener (`onUnauthenticated`) rather than acted on: `AuthProvider` answers
+by clearing both entries and the query cache.
+
+**Reason:** `specs/06` states the session as two browser entries and a page load as restoring them,
+which is what puts the token where the client reads it instead of in a second copy the provider hands
+over — a token accessor registered during render would have raced a child's first effect and left
+that request without a token. The check exists because the entries are the browser's own: a value
+that is not a session reads as signed out, rather than rendering a name that is not there.
+
+## 2026-12-12 — Only a `401` that refused a token ends a session
+
+**Decision:** `request` attaches the session's token to a protected endpoint and not to a public one
+— `login` and `register` pass `attachToken: false` — and it reports a session's end when, and only
+when, the answer is `401` **and** the request carried a token. A `403` never takes that path.
+
+**Reason:** `specs/02` answers a refused login with `401 INVALID_CREDENTIALS` as well, so "a `401`"
+on its own would let a wrong password end a session that is still good; the token is what makes the
+answer a statement about a session, and `specs/06`'s "a `401` arriving at any moment" is about a
+protected call. A `403` is a permissions answer, which `specs/06` says outright keeps the session.
+
+## 2026-12-12 — The failures no endpoint can report carry two codes of the client's own
+
+**Decision:** `ApiError` carries the envelope's `code`, `message` and optional `details`, plus the
+`status` it was reported with (`null` when no answer came back). `NETWORK_ERROR` — a request that
+never reached the API — and `UNEXPECTED_RESPONSE` — an answer that is not the envelope — are the
+client's own codes, listed in `src/types/api.ts` beside the catalogue of `specs/00`, and nothing else
+invents one.
+
+**Reason:** `specs/06`'s feedback table promises that a request which never reached the API says so
+"in the same shape", so a screen shows one message with one retry without asking which kind of
+failure it is holding. The two codes read as the client's, so a screen branching on the API's codes
+cannot mistake one for an answer of the API's.
+
+## 2026-12-12 — The admin guard reads the stored role copy, which is not the boundary
+
+**Decision:** `RequireAdmin` sends a visitor whose stored role is not `ADMIN` to `/` with a notice
+that the screen is for administrators, and `RequireAuth` sends a visitor with no session to `/login`,
+carrying the route they were going to. The role is read from the copy the login answer left in the
+browser, and from nothing else.
+
+**Reason:** two sentences of `specs/06` pull against each other — "the route guards are what keep an
+unauthorised visitor away from a screen" and "no guard, request or visibility rule asks it what the
+caller may do" — and the only reading that keeps both is that a guard decides what to
+*render* while the API decides what the caller may *do*: every protected request is answered by the
+token alone, and the copy cannot drift because nothing changes a role after registration. The other
+possible source, a "who am I" endpoint, is one `specs/06` refuses to invent. Recorded because the two
+sentences are read again by whoever writes the route table.
+
+## 2026-12-12 — The suite's API address and handlers belong to the harness
+
+**Decision:** `frontend/src/test/mocks/handlers.ts` holds the address the suite runs against
+(`TEST_API_BASE_URL`), the contract fixtures, the shared handlers and the `refusal(body, status)`
+builder for a failure envelope; `src/test/setup.ts` stubs `VITE_API_BASE_URL` to that address before
+every test and empties `localStorage` after it; `src/test/renderWithProviders.tsx` renders a screen
+under the query client and the session. `client.ts` reads `VITE_API_BASE_URL` when a request is made
+rather than when the module is loaded, which is what lets a case point the app at a second address.
+
+**Reason:** without the stub a suite would depend on the developer's `frontend/.env`, which is not a
+deterministic input, and the session lives in the browser's storage, so a test that signs nobody in
+has to start from an empty store. `specs/06` asks for handlers built on the contract types so they
+cannot drift from the specs — which is what the `refusal` builder's `ApiFailure` clause is for, and
+what made the second copy of the envelope in the suites worth removing.
+
+## 2026-12-12 — The login and register screens are added to Phase 6
+
+**Decision:** the two screens `specs/06`'s route table lists but no task built get a `RED/GREEN` task
+of their own in `tasks.md`, after the layout and navigation task, and are not part of the API client
+task.
+
+**Reason:** a session starts only by signing in, and the dashboard's reads are protected, so the two
+screens are what makes the rest of the application reachable at all — without them the gap would have
+surfaced inside the dashboard task as work it had never agreed to. Found while planning the API
+client task, and recorded rather than filled in silently.
