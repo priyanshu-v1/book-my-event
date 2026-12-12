@@ -48,9 +48,28 @@ function tokenFor(role: 'USER' | 'ADMIN'): string {
   return signToken({ id: CALLER_ID, role });
 }
 
-/** A token the API's own secret signs for a payload a case chooses itself. */
-function signedWithOurSecret(payload: object): string {
-  return jwt.sign(payload, getEnv().jwtSecret, { expiresIn: 3600 });
+/** The claims a case signs for itself, which is how a payload the API never issues is built. */
+interface TokenClaims {
+  readonly sub?: string;
+  readonly role: string;
+}
+
+/** A token the API's own secret signs, expiring in an hour, for the claims a case chooses. */
+function signedWithOurSecret(claims: TokenClaims): string {
+  return jwt.sign(claims, getEnv().jwtSecret, { expiresIn: 3600 });
+}
+
+/**
+ * A token the API's own secret signed with an expiry in the past.
+ *
+ * The expiry is a claim rather than an option: jsonwebtoken refuses `expiresIn` on a payload that
+ * already carries `exp`, and no test can wait for a real token to age.
+ */
+function expiredToken(): string {
+  return jwt.sign(
+    { sub: CALLER_ID, role: 'USER', exp: Math.floor(Date.now() / 1000) - 60 },
+    getEnv().jwtSecret,
+  );
 }
 
 /** Calls a probe route with the given Authorization header, if a case sends one at all. */
@@ -110,13 +129,7 @@ describe('authenticate', () => {
   });
 
   it('refuses an expired token', async () => {
-    const expired = signedWithOurSecret({
-      sub: CALLER_ID,
-      role: 'USER',
-      exp: Math.floor(Date.now() / 1000) - 60,
-    });
-
-    const response = await call('/probe/protected', `Bearer ${expired}`);
+    const response = await call('/probe/protected', `Bearer ${expiredToken()}`);
 
     expect(response.status).toBe(401);
     expect(failureOf(response).error.code).toBe('UNAUTHENTICATED');

@@ -21,12 +21,48 @@ loadDotenv({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../.env'
 const nodeEnvSchema = z.enum(['development', 'test', 'production']);
 const portSchema = z.coerce.number().int().min(1).max(65535);
 
-// NODE_ENV and PORT are the variables every run needs; the database URL is resolved separately
-// below, because which of the two URL variables applies depends on NODE_ENV.
+/** A short secret is brute-forceable, so a signing secret has a floor rather than only a shape. */
+const JWT_SECRET_MIN_LENGTH = 32;
+
+/**
+ * A token lifetime with a unit: `30m`, `24h`, `7d`. A bare number is ambiguous, so it is refused.
+ */
+const JWT_EXPIRES_IN_PATTERN = /^(\d+)([smhd])$/;
+
+/** How many seconds one unit of a token lifetime is worth. */
+const DURATION_UNITS_IN_SECONDS: Record<string, number> = { s: 1, m: 60, h: 3_600, d: 86_400 };
+
+// NODE_ENV, PORT and the JWT settings are the variables every run needs; the database URL is
+// resolved separately below, because which of the two URL variables applies depends on NODE_ENV.
 const envSchema = z.object({
   NODE_ENV: nodeEnvSchema.default('development'),
   PORT: portSchema.default(4000),
+  JWT_SECRET: z
+    .string()
+    .min(JWT_SECRET_MIN_LENGTH, `JWT_SECRET must be at least ${JWT_SECRET_MIN_LENGTH} characters`),
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(JWT_EXPIRES_IN_PATTERN, 'JWT_EXPIRES_IN must be a duration with a unit, such as 24h')
+    .default('24h'),
 });
+
+/**
+ * The number of seconds the lifetime describes.
+ *
+ * @throws {Error} when the value does not match the pattern the schema enforces, which cannot happen
+ * for a validated environment and must not pass silently if it ever does.
+ */
+function durationInSeconds(lifetime: string): number {
+  const match = JWT_EXPIRES_IN_PATTERN.exec(lifetime);
+
+  if (!match) {
+    throw new Error(`Unreadable token lifetime: ${lifetime}`);
+  }
+
+  const [, amount, unit] = match;
+
+  return Number(amount) * DURATION_UNITS_IN_SECONDS[unit];
+}
 
 export type NodeEnv = z.infer<typeof nodeEnvSchema>;
 
@@ -39,6 +75,8 @@ export interface Env {
   readonly nodeEnv: NodeEnv;
   readonly port: number;
   readonly databaseUrl: string;
+  readonly jwtSecret: string;
+  readonly jwtExpiresInSeconds: number;
 }
 
 export class EnvValidationError extends Error {
@@ -131,14 +169,25 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new EnvValidationError([...issues, ...databaseUrlIssues(source)]);
   }
 
-  const { NODE_ENV: nodeEnv, PORT: port } = parsed.data;
+  const {
+    NODE_ENV: nodeEnv,
+    PORT: port,
+    JWT_SECRET: jwtSecret,
+    JWT_EXPIRES_IN: jwtExpiresIn,
+  } = parsed.data;
   const resolved = resolveDatabaseUrl(nodeEnv, source);
 
   if ('issue' in resolved) {
     throw new EnvValidationError([resolved.issue]);
   }
 
-  return { nodeEnv, port, databaseUrl: resolved.databaseUrl };
+  return {
+    nodeEnv,
+    port,
+    databaseUrl: resolved.databaseUrl,
+    jwtSecret,
+    jwtExpiresInSeconds: durationInSeconds(jwtExpiresIn),
+  };
 }
 
 let cached: Env | undefined;

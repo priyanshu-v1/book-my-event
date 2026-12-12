@@ -15,3 +15,13 @@ const BCRYPT_ROUNDS = 10;
 export function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
+
+/**
+ * Whether a plain password is the one behind `passwordHash`.
+ *
+ * The comparison is bcrypt's own, which is constant-time, so a wrong password cannot be narrowed
+ * down by how long the answer took.
+ */
+export function verifyPassword(password: string, passwordHash: string): Promise<boolean> {
+  return bcrypt.compare(password, passwordHash);
+}
