@@ -62,3 +62,19 @@ conversations live in `prompts/`.
   constraint tests still start Red; chose a package-level `.gitignore` over committing the generated
   client; approved both the plan and the CI change; ran every command and committed each TDD stage. The
   assistant executed no commands of its own.
+
+## 2026-12-12 — Phase 0: Vitest + Supertest harness (Red → Green → Refactor)
+
+- **Assistant:** checked the installed Vitest 5 against its bundled skill references before planning
+  (serial files, `poolOptions` removed, coverage without `all`) instead of assuming older conventions,
+  then wrote the failing tests first: a reset test that builds its own probe table (empties it,
+  restarts its identity, refuses any environment but `test`) and a Supertest smoke test for an unknown
+  route. Green added `vitest.config.ts`, `tests/helpers/database.ts` with a guarded truncate that skips
+  `_prisma_migrations`, `tests/helpers/app.ts`, and the `NODE_ENV=test` test scripts plus the missing
+  `test:coverage`; the Refactor pass shared the duplicated probe insert.
+- **Assistant:** reviewed `ci.yml` on request and reported that the harness needs no workflow change —
+  job-level `NODE_ENV=test`, generate → migrate → test order, and the migrations-table exclusion being
+  the one CI-relevant risk, since truncating it would break every later `migrate deploy`.
+- **Developer:** approved the plan before any file was written, ran every command in each stage,
+  confirmed the Red failure was for the expected reason before Green, and asked for the CI review
+  before moving on.

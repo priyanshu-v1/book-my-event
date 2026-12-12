@@ -73,3 +73,32 @@ development and in the compiled `dist` build, and an app-level ignore file match
 have spared that step, but it puts generated code in every diff and lets the client drift from
 `schema.prisma`. The cost is accepted knowingly: generation validates the environment, so it needs a
 syntactically valid database URL present even though it connects to nothing.
+
+## 2026-12-12 — The backend suite runs serially against one test database
+
+**Decision:** `backend/vitest.config.ts` sets `fileParallelism: false`, and
+`backend/tests/helpers/database.ts` empties every table in `public` with
+`TRUNCATE ... RESTART IDENTITY CASCADE` before each test, skipping `_prisma_migrations`. The reset is
+opt-in — a suite calls `useTestDatabase()`, which also disconnects the client when the file ends — and
+`resetDatabase()` first asserts `NODE_ENV=test`.
+
+**Reason:** every integration test shares the one `book_my_event_test` database from Compose and CI,
+so parallel files would truncate each other's fixtures mid-test. Excluding Prisma's migration table is
+what keeps a later `migrate deploy` from re-applying migrations that PostgreSQL has already recorded.
+Opting in rather than truncating from a global `setupFiles` keeps a pure unit test like
+`tests/config/env.test.ts` free of any database dependency, while the environment guard means a suite
+started without the switch stops with an explanation instead of wiping development data.
+
+## 2026-12-12 — `test` scripts name the test environment; coverage has no thresholds yet
+
+**Decision:** `backend/package.json` runs the suite as `NODE_ENV=test vitest run` and gains the
+`test:coverage` script the root task runner already delegates to. Coverage is v8 over `src/**/*.ts`,
+excluding `src/generated/**` and `src/server.ts`, with no thresholds. `.github/workflows/ci.yml` is
+unchanged.
+
+**Reason:** the explicit prefix mirrors the existing `migrate:test` and makes the database switch
+visible at the command, which matters because that switch is what points the suite at the test
+database; CI already sets `NODE_ENV=test` at job level. Coverage needs an explicit `include` because
+Vitest 4 dropped `coverage.all`, and thresholds are left to the test-report task instead of being
+guessed while most of the API does not exist yet. `src/server.ts` is only a listening entry point and
+the generated client is build output, so neither belongs in the percentage.

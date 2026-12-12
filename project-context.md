@@ -152,8 +152,8 @@ working on that app alone. Each app is installed separately (`npm --prefix backe
 ## Current state
 
 Phase 0 (project setup) is in progress. In place: the PostgreSQL Compose service, the root task
-runner, the backend scaffold, the validated environment module, and the Prisma wiring — CLI config,
+runner, the backend scaffold, the validated environment module, the Prisma wiring — CLI config,
 schema with the client generator, the singleton, and migrations run against the development and test
-databases — plus a CI workflow that runs the backend suite against a PostgreSQL service. Next in
-Phase 0: the Vitest + Supertest harness, the response envelope with its central error handler, and the
-frontend scaffold.
+databases — the CI workflow, and the Vitest + Supertest harness (serial test files, a guarded
+truncate before each test, and a smoke test). Next in Phase 0: the response envelope with its central
+error handler, and the frontend scaffold.

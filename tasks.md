@@ -36,7 +36,7 @@ architecture decisions live in `project-context.md`.
 - [x] `config/env.ts` with zod-validated env; `NODE_ENV=test` reads `TEST_DATABASE_URL` (`tests/config/env.test.ts`)
 - [x] Prisma init: `prisma.config.ts` takes the URL from `getEnv()`, datasource + `prisma-client` generator schema, client singleton in `src/database/prisma.ts` with the pg adapter, `generate`/`migrate`/`migrate:test` scripts, migrated against both databases (`tests/database/prisma.test.ts`)
 - [x] GitHub Actions `ci.yml`: PostgreSQL 16 service with the test database, Prisma generate, test-database migrations, tests, lint, typecheck, build
-- [ ] Vitest + Supertest harness (test DB reset helper, truncate before each test) + one smoke test
+- [x] Vitest + Supertest harness: `vitest.config.ts` (serial files, v8 coverage), `tests/helpers/database.ts` (truncate with `RESTART IDENTITY` before each test, `_prisma_migrations` excluded, `NODE_ENV=test` guard) and `tests/helpers/app.ts`, smoke test in `tests/app.test.ts`
 - [ ] Response-envelope serializer, central error handler, error-code catalogue from specs/00
 - [ ] Frontend scaffold: Vite + React + TypeScript + Tailwind + Vitest + RTL + MSW, `frontend/.env.example`
 
