@@ -5,9 +5,15 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { EventCard } from '../components/EventCard';
 import { EventCardPlaceholder } from '../components/EventCardPlaceholder';
+import { EventFilterBar } from '../components/EventFilterBar';
 import { HeroBand } from '../components/HeroBand';
 import { LoadingState } from '../components/LoadingState';
 import { useEventList } from '../hooks/useEventList';
+import { BLANK_FILTERS, filtersOf } from '../lib/eventFilters';
+import type { FilterValues } from '../lib/eventFilters';
+import { refusalOf } from '../lib/formRefusal';
+import { useFormValues } from '../lib/formValues';
+import { EVENT_SEARCH_PARAMETERS } from '../types/event';
 import type { Event } from '../types/event';
 
 /** What the loading state announces while the list is on its way. */
@@ -25,22 +31,28 @@ const PLACEHOLDER_COUNT = 6;
 /**
  * The dashboard (`specs/06-frontend-app.md`, "Screens and routes" and "Dashboard and search").
  *
- * It is where a signed-in visitor sees what is coming up: the opening band, then the events that
- * have not started, read through `specs/03`'s plain list — the one read every role may make — in
- * the order the API answered with, because that order is part of the contract.
+ * It is where a signed-in visitor sees what is coming up: the opening band, the filter bar, then the
+ * events that have not started. With no filter supplied it reads the plain list of `specs/03` — the
+ * one read every role may make — and the moment a field is supplied it reads the search of
+ * `specs/04`, one field per parameter of that endpoint. Either way the events are rendered in the
+ * order the API answered with, because that order is part of the contract.
  *
- * The filter bar that turns this page into the search of `specs/04` is the next task's; until it
- * exists the page asks for the plain list and nothing else.
+ * What the visitor has typed is this screen's own state rather than server data, and a refusal is
+ * shown against the field the API named, so nothing about the read is decided here beyond which of
+ * the two answers the page is asking for.
  */
 export function DashboardPage() {
-  const query = useEventList();
+  const { values, change } = useFormValues<FilterValues>(BLANK_FILTERS);
+  const query = useEventList(filtersOf(values));
+  const refused = query.error ? refusalOf(query.error, EVENT_SEARCH_PARAMETERS) : null;
 
   return (
     <div className="flex flex-col gap-8">
       <HeroBand />
+      <EventFilterBar values={values} onChange={change} errors={refused?.fields ?? {}} />
       <section className="flex flex-col gap-6">
         <h2 className="text-heading font-semibold text-ink">Upcoming events</h2>
-        {listOf(query)}
+        {listOf(query, refused?.message ?? null)}
       </section>
     </div>
   );
@@ -51,10 +63,12 @@ export function DashboardPage() {
  * answer is on its way, the API's own message with a retry when it could not be read, the empty
  * state when no upcoming event is on offer, and the events themselves.
  *
- * A failure that arrives while events are already on screen leaves the list where it is rather than
- * replacing it, because the retry belongs to a screen that has nothing to show.
+ * `message` is only the failure this screen has to report itself: a refusal the API described as
+ * input is null here, because the field it named says so (`EventFilterBar`) and the list is left
+ * where it is. A failure that arrives while events are already on screen leaves them there too,
+ * because the retry belongs to a screen that has nothing to show.
  */
-function listOf(query: UseQueryResult<Event[]>): ReactNode {
+function listOf(query: UseQueryResult<Event[]>, message: string | null): ReactNode {
   const events = query.data ?? [];
 
   if (query.isPending) {
@@ -65,8 +79,8 @@ function listOf(query: UseQueryResult<Event[]>): ReactNode {
     );
   }
 
-  if (query.error && events.length === 0) {
-    return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />;
+  if (message !== null && events.length === 0) {
+    return <ErrorState message={message} onRetry={() => void query.refetch()} />;
   }
 
   if (events.length === 0) {

@@ -16,7 +16,11 @@ if (!rootElement) {
 
 // One query client for the whole app, and the session above the router, because the guards and the
 // header read it — the composition `src/test/renderWithProviders.tsx` renders a screen under too.
-const queryClient = new QueryClient();
+//
+// Nothing is retried: an answer the API gave is the answer, so a refused filter is reported at once
+// rather than asked for three more times, and a failure is retried by the visitor, with the retry
+// the error state offers.
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 createRoot(rootElement).render(
   <StrictMode>

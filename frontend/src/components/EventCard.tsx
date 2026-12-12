@@ -1,10 +1,10 @@
 import { useId } from 'react';
 
-import { CATEGORY_TREATMENTS } from '../lib/categoryTreatments';
+import { CATEGORY_LABELS, CATEGORY_TREATMENTS } from '../lib/categoryTreatments';
 import { cn } from '../lib/cn';
 import { formatEventStart } from '../lib/dates';
 import { formatMoney } from '../lib/money';
-import type { Event, EventCategory } from '../types/event';
+import type { Event } from '../types/event';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -32,20 +32,6 @@ const SOLD_OUT_REASON = 'Sold out — every seat is taken.';
 
 /** What a card says once the event has started. */
 const STARTED_REASON = 'This event has already started.';
-
-/**
- * The words a card writes for a category.
- *
- * The API stores and answers a category in capitals (`specs/01-data-model.md`), which is not how a
- * reader reads it, so the four are written out here. Keying the map by the contract's own type is
- * what makes a fifth category a compile error rather than a blank word.
- */
-const CATEGORY_LABELS: Record<EventCategory, string> = {
-  CONCERT: 'Concert',
-  CONFERENCE: 'Conference',
-  SPORTS: 'Sports',
-  THEATRE: 'Theatre',
-};
 
 interface EventCardProps {
   event: Event;

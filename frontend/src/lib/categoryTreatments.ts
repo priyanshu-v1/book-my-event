@@ -50,3 +50,18 @@ export const CATEGORY_TREATMENTS: Record<EventCategory, CategoryTreatment> = {
     motif: 'curtain',
   },
 };
+
+/**
+ * The four categories in words (`specs/06-frontend-app.md`, "Category treatments").
+ *
+ * The API stores and answers a category in capitals (`specs/01-data-model.md`), which is not how a
+ * reader reads it, so the four are written out here once and read by the card's badge and the filter
+ * bar's options alike. Keying the map by the contract's own type is what makes a fifth category a
+ * compile error rather than a blank word.
+ */
+export const CATEGORY_LABELS: Record<EventCategory, string> = {
+  CONCERT: 'Concert',
+  CONFERENCE: 'Conference',
+  SPORTS: 'Sports',
+  THEATRE: 'Theatre',
+};

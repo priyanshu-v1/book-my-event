@@ -41,3 +41,29 @@ export interface Event {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
+
+/**
+ * The parameters `GET /api/events/search` reads (`specs/04-event-search.md`).
+ *
+ * The filter bar maps one field onto each of them, and the API names them again in the `details` of a
+ * refusal, so one list gives the request its keys, the bar its field labels and `refusalOf` the
+ * fields a refusal may mark.
+ */
+export const EVENT_SEARCH_PARAMETERS = [
+  'name',
+  'venue',
+  'category',
+  'dateFrom',
+  'dateTo',
+  'minPrice',
+  'maxPrice',
+] as const;
+
+export type EventSearchParameter = (typeof EVENT_SEARCH_PARAMETERS)[number];
+
+/**
+ * The filters a search was asked with: only the parameters the visitor supplied, each in the spelling
+ * the endpoint reads — a price bound as it was typed, and a day as the instant it bounds `startsAt`
+ * with.
+ */
+export type EventSearchFilters = Partial<Record<EventSearchParameter, string>>;
