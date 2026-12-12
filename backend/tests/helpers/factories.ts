@@ -22,6 +22,7 @@ export function createUser(email = 'booker@example.test') {
 interface EventFields {
   readonly eventCode?: string;
   readonly status?: 'ACTIVE' | 'CANCELLED';
+  readonly startsAt?: Date;
   readonly ticketPrice?: string;
   readonly totalSeats?: number;
   readonly seatsAvailable?: number;
@@ -31,12 +32,13 @@ interface EventFields {
 const CANCELLED_AT = new Date('2026-12-01T00:00:00.000Z');
 
 /**
- * An event that satisfies every column the schema requires; capacity fills the seats by default and
- * an event is active unless a case asks for a cancelled one.
+ * An event that satisfies every column the schema requires; capacity fills the seats by default, it
+ * starts on the default future date and it is active unless a case asks for something else.
  */
 export function createEvent({
   eventCode = 'SUMMER-BEATS-2027',
   status = 'ACTIVE',
+  startsAt = EVENT_START,
   ticketPrice = '1250.50',
   totalSeats = 10,
   seatsAvailable = totalSeats,
@@ -47,7 +49,7 @@ export function createEvent({
       name: 'Summer Beats',
       venue: 'Sunshine Arena',
       category: 'CONCERT',
-      startsAt: EVENT_START,
+      startsAt,
       ticketPrice,
       totalSeats,
       seatsAvailable,

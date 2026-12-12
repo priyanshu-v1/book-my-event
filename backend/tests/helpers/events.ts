@@ -29,3 +29,8 @@ export interface PublicEvent {
 export function eventOf(response: request.Response): PublicEvent {
   return dataOf<{ event: PublicEvent }>(response).event;
 }
+
+/** The events a list response carries, named inside `data` (`specs/00` allows no bare array). */
+export function eventsOf(response: request.Response): readonly PublicEvent[] {
+  return dataOf<{ events: readonly PublicEvent[] }>(response).events;
+}
