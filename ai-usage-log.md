@@ -497,3 +497,30 @@ conversations live in `prompts/`.
   verification (Red: the fifteen cases failing with 404; Green and Refactor: 257 tests green,
   typecheck, lint and Prettier clean), committing each stage separately (`test:`, `feat:`,
   `refactor:`) before the documentation update.
+
+## 2026-12-12 — Phase 5: the event-cancellation cascade (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/05` (Event cancellation cascade), `specs/03`
+  and `specs/01` against the events and bookings modules, and settled five decisions with the
+  developer before writing anything — the suite's home, the cascade staying in the events repository,
+  the status-guarded write, one instant for both stamps, and the request-window assertion. It then
+  wrote `backend/tests/modules/bookings/cascade.test.ts` (ten cases: the cascade over each confirmed
+  booking, the tickets, price and booking moment kept, no seats returned, other events' bookings and
+  already-cancelled ones left alone, each owner's list, the stamp window, the refused second
+  cancellation, a refused cancellation paired with an admin's success, and an event that has already
+  started), pairing every case that asserts what survived with a booking that must move so none of
+  them passes before the cascade exists. It also raised one case beyond the plan — an event that has
+  already started, whose booking its owner can no longer cancel, so the cascade is its only path to
+  `CANCELLED`.
+- **Assistant:** implemented the Green as one transaction in `markEventCancelled` — a status-guarded
+  `updateMany` whose zero count is `EVENT_CANCELLED`, then the guarded write over the event's
+  confirmed bookings at the same instant, then the row read back — and corrected the two docblocks the
+  change had made incomplete; at the Refactor it hoisted `expectBookingUntouched` into
+  `tests/helpers/bookings.ts`, the move the cancellation suite's own decision-log entry had deferred
+  until a second suite needed it, and left the Phase 3 event suite untouched. The runs caught one
+  fault of its own: a new docblock line at 101 characters, rewrapped before the stage was handed over.
+- **Developer:** approved the plan and decisions A–E, choosing the status-guarded write and keeping the
+  paired refused-cancellation case, and ran and reviewed every stage's verification (Red: the ten
+  cases failing because the cascade did not exist; Green and Refactor: the full backend suite green
+  with typecheck, lint and a Prettier check clean), committing each stage separately (`test:`,
+  `feat:`, `refactor:`) before the documentation update.

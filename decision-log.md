@@ -912,3 +912,51 @@ takes its token as a required argument like the other booking calls.
 search suite and both my-bookings rules in one file, while `fieldsRefused` is the shape
 `events/search.test.ts` already uses. A required token is what makes a case state the role it is
 about — an admin's top-up against a normal user's 403 — instead of inheriting one.
+
+## 2026-12-12 — The cascade is written where the event is cancelled, in one transaction
+
+**Decision:** `modules/events/repository.ts`'s `markEventCancelled(id, cancelledAt)` is now one
+interactive `$transaction`: a status-guarded `event.updateMany({ where: { id, status: 'ACTIVE' } })`
+whose zero count is `EVENT_CANCELLED`, then `booking.updateMany({ where: { eventId, status:
+'CONFIRMED' } })` stamping the same instant, then `event.findUniqueOrThrow` for the answer. The
+cascade stays in the events repository rather than moving to the bookings module.
+
+**Reason:** `specs/03` states the cascade as part of cancelling the event, so the repository behind
+that endpoint is the layer that owns the write, while the bookings repository would have made `events`
+import `bookings` when `bookings` already imports `events`. The guard is the shape `raiseEventSeats`
+established — a cancellation arriving between the service's check and the write cannot re-stamp an
+event that is already withdrawn — and the bookings' own guard is what leaves a booking its owner had
+already cancelled alone. `specs/05` states no parallel-cancel case, so no case pins the guard;
+recorded here rather than implied.
+
+## 2026-12-12 — One instant stamps the event and the bookings it cascades to
+
+**Decision:** the `cancelledAt` the service read once is written to the event and to every booking the
+cascade cancels, and `tests/modules/bookings/cascade.test.ts` asserts the booking's stamp lies inside
+the request's own window — widened by a named margin — rather than equal to the event's.
+
+**Reason:** `specs/05` cancels those bookings with the event, and one clock per request is what
+`cancelBooking` already does, so the two stamps cannot disagree about which moment the request was.
+Pinning equality would fix a design choice the spec leaves open, while the window still proves the
+instant is the moment of cancellation rather than `bookedAt` or an earlier request.
+
+## 2026-12-12 — The cascade is one booking suite, and its negatives are paired
+
+**Decision:** `tests/modules/bookings/cascade.test.ts` owns the cascade in ten cases, every case that
+asserts what survived paired with a booking that must move, and `events/cancel.test.ts` keeps its
+wording that the cascade is "tested in the booking suites".
+
+**Reason:** the three suites that already existed each disclaim the cascade and name the booking
+suites as its home. A case asserting only what survived passes before the cascade exists, so pairing
+is what makes it fail for the right reason — the rule the event suites' unknown-id case already
+follows. The event suite is a completed Phase 3 file whose sentence remains true, so it was left
+alone.
+
+## 2026-12-12 — The untouched-booking assertion is shared once a second suite reads it
+
+**Decision:** `expectBookingUntouched` moved from `bookings/cancel.test.ts` to
+`tests/helpers/bookings.ts`, and both suites import it.
+
+**Reason:** the cancellation suite's own entry recorded that the helper would move "when a second
+suite needs it", and the cascade suite now asserts the same contract — one witness list for a booking
+row that must not have moved, so a column added to the model is answered in one place instead of two.

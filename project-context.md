@@ -200,5 +200,7 @@ is `CONFIRMED` and its event has not started — stamping `cancelledAt` and retu
 through a guarded write in the same transaction. `POST /api/events/:id/add-seats` raises an event's
 capacity and its seats available by the same amount for an admin — the one path capacity moves —
 refusing a cancelled event through a status-guarded write and a capacity beyond the `int4` column as
-a 400 naming `seats`. Next: the rest of Phase 5 — the event-cancellation cascade, and the refactor
-that consolidates seat accounting in one place.
+a 400 naming `seats`. Cancelling an event cancels the bookings it had sold, in the same transaction:
+the event's status moves through a status-guarded write and each booking still `CONFIRMED` becomes
+`CANCELLED` at the same instant, with no seat returned — which leaves the refactor that consolidates
+seat accounting in one place as Phase 5's only remaining task.
