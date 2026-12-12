@@ -342,3 +342,20 @@ conversations live in `prompts/`.
   switched to the `feature/bookings` branch, and permitted the assistant to run the stage's
   verification — typecheck and lint clean, the seven new cases failing with 404 because the route is
   not mounted, and the existing 203 tests green — before committing the `test:` stage.
+
+## 2026-12-12 — Phase 5: invalid ticket counts Red tests
+
+- **Assistant:** planned the Red stage from `specs/05` (Booking rule 3, business rule 2 and the
+  edge case naming 0, a negative number, 1.5, `"2"` and a missing count) and wrote
+  `backend/tests/modules/bookings/tickets.test.ts`: the five shapes plus `null`, each a 400
+  `VALIDATION_ERROR` naming `tickets`, and each refusal proved to have written no booking and left
+  `seatsAvailable` untouched. No source, helper or factory needed changing — `postBooking`,
+  `bookingCount` and `expectUntouched` already carried everything the cases read.
+- **Assistant:** raised the four points the plan left open — the suite's name and split, whether
+  the 409 `INSUFFICIENT_SEATS` refusals belong to this task, whether `null` joins the loop, and
+  whether the validation-before-lookup ordering gets a case — and recorded the answers in
+  `decision-log.md`.
+- **Developer:** approved the plan and all four decisions (suite named for the field, 400 shapes
+  only, `null` included, ordering documented but not pinned) and ran the stage's verification —
+  typecheck and lint clean, the two new cases failing with 404 because the route is not mounted,
+  and the existing 210 tests green — before committing the `test:` stage.

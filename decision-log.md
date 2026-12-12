@@ -549,3 +549,31 @@ carries none.
 which nothing is written against in the event suites — would turn a forgotten caller into a
 foreign-key violation reported as a 500. A required argument makes that mistake a compile error
 instead of a puzzling server fault.
+
+## 2026-12-12 — The ticket count's own rules get their own suite
+
+**Decision:** `backend/tests/modules/bookings/tickets.test.ts` owns the shape of `tickets` — a whole
+number of at least one, spelled as a JSON number — and states the 400 `VALIDATION_ERROR` for `0`,
+`-1`, `1.5`, `"2"`, `null` and a missing count, each refusal proved to have written no booking and
+moved no seat. The 409 `INSUFFICIENT_SEATS` refusals (more tickets than remain, a sold-out event)
+and the unknown, started and cancelled event refusals stay with the next Red task's suites, while
+the successful booking and the sold-out boundary remain `book.test.ts`'s.
+
+**Reason:** `specs/05` states the field's shape in rule 3 and the seat question as a separate
+business rule with a status and code of its own, so a suite per rule keeps the 400 contract in one
+place instead of splitting it across two suites that would each cover half. `null` joins the four
+values and the missing count the spec's edge case names because a null is no more a whole number of
+at least one than they are, and `create.test.ts` already refuses `null` for `ticketPrice` and
+`startsAt`.
+
+## 2026-12-12 — Input validation comes before the event lookup
+
+**Decision:** a booking request whose `tickets` is refused is a 400 even when the id names no
+event, because `specs/00` rule 1 validates the input before a controller reaches the service that
+looks the event up. The rule is stated in the ticket suite's docblock; no case pins it, because the
+unknown-event refusal is the next Red task's subject.
+
+**Reason:** the ordering is a cross-cutting rule `specs/00` already fixes rather than a new one,
+and it is what tells a bad count apart from a missing event — the same distinction the event suites
+draw between a malformed id and an id naming no row. Stating it where the field's rules are read
+keeps it visible without a suite reaching into another task's refusals.
