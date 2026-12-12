@@ -130,3 +130,52 @@ a wrapper would be indirection with no effect; a test pins that forwarding so a 
 a version downgrade cannot silently make handlers hang. Mapping a 4xx-marked error to
 `VALIDATION_ERROR` keeps spec rule 1 true for input that never reaches a schema, and the fixed 500
 message keeps internals out of responses (spec rule 4).
+
+## 2026-12-12 — One Node floor: 24.15 in every package
+
+**Decision:** the root, `backend/` and `frontend/` `package.json` files all declare
+`"engines": { "node": ">=24.15.0" }`, and CI runs both jobs on `node-version: 24` (the latest 24.x,
+which satisfies it). The frontend scaffold introduced the floor; the other two declarations were
+raised to match.
+
+**Reason:** the highest requirement in the stack is `jsdom@31` (`^22.22.2 || ^24.15.0 || >=26.0.0`),
+followed by `vitest@5` (`^22.12 || ^24 || >=26`), `eslint@10` (`^20.19 || ^22.13 || >=24`) and
+`prisma@7` (`^20.19 || ^22.12 || >=24`), so the old `>=20` / `>=20.19` declarations permitted Node
+versions where the installed tooling does not run. One line sits inside every range, with no gap for
+the odd Major numbers Vitest excludes, and both the developer's machine and CI sit on the 24 line.
+
+## 2026-12-12 — One Vite config, co-located tests, MSW in the setup file
+
+**Decision:** `frontend/vite.config.ts` is the only config the SPA has — `defineConfig` from
+`vitest/config` carries the React and Tailwind v4 plugins together with the `test` block
+(`environment: 'jsdom'`, `include: ['src/**/*.test.{ts,tsx}']`,
+`setupFiles: ['./src/test/setup.ts']`). Tests live beside the code they describe, and `src/test/`
+holds the shared harness only: `setup.ts` (jest-dom matchers, MSW lifecycle) and `mocks/server.ts`
+(`setupServer()` from `msw/node`). The server starts with `listen({ onUnhandledFrame: 'error' })`,
+handlers reset after every test, and React Testing Library's `cleanup()` is called explicitly.
+Coverage excludes `src/main.tsx` and `src/test/**`.
+
+**Reason:** a separate `vitest.config.ts` would import the plugins a second time or merge the Vite
+config, and one pipeline means a test sees exactly what the browser gets. Vitest globals stay off, as
+in the backend, which is why `cleanup()` is explicit — RTL only registers its own `afterEach` when
+one exists globally. MSW 3 renamed the unhandled-request option to `onUnhandledFrame` and moved it
+onto `listen()`, so an unexpected request fails a test instead of reaching the network. A mount point
+and a harness belong in nobody's coverage percentage, the same reasoning that excludes
+`src/server.ts` in the backend.
+
+## 2026-12-12 — The frontend shell, Tailwind v4, and dependencies bought early
+
+**Decision:** Tailwind v4 is wired through `@tailwindcss/vite` with `@import 'tailwindcss';` in
+`src/index.css` — no `tailwind.config.js` and no PostCSS config. `src/App.tsx` stays a minimal shell
+(the product name and a few utilities) until Phase 6 replaces it with the real layout and routes, and
+`src/vite-env.d.ts` declares `VITE_API_BASE_URL` as a typed `ImportMetaEnv` entry.
+`react-router-dom` and `@tanstack/react-query` are installed with the scaffold even though nothing
+imports them yet, and CI gains a second job (`frontend`: install, typecheck, lint, tests, build).
+
+**Reason:** v4 is CSS-first, so a JS config file would be dead configuration. The design foundation
+is Phase 6's task, so the shell deliberately renders no feature. Typing the one environment variable
+now keeps `.env.example` and the type in step, and pinning the two Phase 6 libraries in the same
+install settles their versions instead of leaving an errand — nothing imports them, so Rollup ships
+none of them and the production bundle stays React alone. The workflow change puts both apps under CI
+on every push, which is also the only place a lockfile-keyed `npm ci` can be proved.
+

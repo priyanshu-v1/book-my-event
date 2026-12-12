@@ -95,3 +95,24 @@ conversations live in `prompts/`.
   caught what the assistant had missed: Vitest types `expect.any(String)` as `any`, which the
   type-aware rules reject inside a typed envelope, so the placeholder moved behind one typed matcher
   in the test helper.
+
+## 2026-12-12 — Phase 0: frontend scaffold (Vite, Tailwind v4, Vitest + RTL + MSW)
+
+- **Assistant:** planned the scaffold against the installed toolchain rather than recalled
+  conventions — read the npm registry for every version, found that MSW 3 had renamed the
+  unhandled-request option to `onUnhandledFrame`, took the React plugins' flat presets from their own
+  READMEs, and confirmed `tsc -b` usage against the current official Vite template. Wrote the Red
+  specs first (the shell heading, and MSW interception proved by a probe handler the test defines
+  itself), then the single `vite.config.ts`, the split TypeScript projects, the ESLint flat config,
+  the entry HTML, CSS and mount point, the minimal `App`, the typed env variable, the MSW test setup,
+  the package-level `.gitignore` and the `frontend` CI job. In the Refactor pass it pinned the suite
+  glob explicitly and gave the unused `@eslint/js` dependency the job of linting JS files.
+- **Assistant:** produced the Node engine audit behind the version-floor question — installed
+  manifests for the backend, registry metadata for the frontend additions — which showed `jsdom@31`
+  was the highest requirement and that the root and backend declarations were laxer than the code
+  they install.
+- **Developer:** approved the plan, decided the two Phase 6 libraries ship with the scaffold, chose a
+  single Vite config and jsdom, asked for the frontend `.gitignore` before the Red commit, and
+  reviewed each stage's run before approving the next. Ran every verification — Red failing for the
+  expected reason, then 45 backend and 2 frontend tests, lint and build green — and kept the engine
+  alignment as its own commit.

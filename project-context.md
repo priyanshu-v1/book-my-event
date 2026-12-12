@@ -19,6 +19,8 @@ events and seats. Nothing beyond the assessment is in scope.
 | Backend testing | Vitest + Supertest against a real PostgreSQL test database |
 | Frontend testing | Vitest + React Testing Library + MSW |
 
+Runtime: Node.js 24.15 or newer. Every package declares the same `engines.node`, and CI runs Node 24.
+
 Tooling: VS Code, Cline (OpenRouter, DeepSeek V4.1 Flash), codebase-memory-mcp for code navigation.
 
 ## Repository layout (monorepo: two independent packages + a thin root task runner)
@@ -29,7 +31,7 @@ book-my-event/
 ├── prompts/             raw, unedited AI conversation history
 ├── docs/                screenshots/ and test-report.md
 ├── scripts/             local infrastructure (PostgreSQL first-boot script)
-├── .github/workflows/   backend CI (PostgreSQL service, Prisma generate, migrate, tests, lint, build)
+├── .github/workflows/   CI per app: backend (PostgreSQL, Prisma, tests, lint, build) and frontend (typecheck, lint, tests, build)
 ├── tasks.md             task tracker
 ├── project-context.md   this file
 ├── package.json         thin root task runner, not a workspace root (decision 7)
@@ -59,7 +61,9 @@ singleton (`@prisma/adapter-pg`), and the generated client under `src/generated/
 generated code in the tree — not committed, rebuilt with `npm run generate`.
 
 Frontend groups by role: `src/api/`, `src/context/`, `src/hooks/`, `src/components/`, `src/pages/`,
-`src/lib/`, `src/types/`.
+`src/lib/`, `src/types/`, with `src/test/` holding the shared harness (the jest-dom matchers and the
+MSW mock server). One `vite.config.ts` serves the build and the suite: the React and Tailwind v4
+plugins plus a jsdom test block whose files are the tests co-located under `src`.
 
 Deliberately absent: memory bank, shared-types package, DI container, microservices, npm workspaces
 (see decision 7), pattern layering for its own sake.
@@ -155,9 +159,10 @@ working on that app alone. Each app is installed separately (`npm --prefix backe
 
 ## Current state
 
-Phase 0 (project setup) is in progress. In place: the PostgreSQL Compose service, the root task
-runner, the backend scaffold, the validated environment module, the Prisma wiring — CLI config,
-schema with the client generator, the singleton, and migrations run against the development and test
-databases — the CI workflow, the Vitest + Supertest harness (serial test files, a guarded
-truncate before each test, and a smoke test), and the response envelope with the error-code
-catalogue and the central error handler. Next in Phase 0: the frontend scaffold.
+Phase 0 (project setup) is complete. In place: the PostgreSQL Compose service, the root task runner,
+the backend scaffold, the validated environment module, the Prisma wiring (CLI config, schema with
+the client generator, the singleton, and migrations run against both databases), the Vitest +
+Supertest harness (serial test files, a guarded truncate before each test), the response envelope
+with the error-code catalogue and the central error handler, and the frontend scaffold — Vite,
+React, Tailwind v4, and Vitest with React Testing Library and MSW — with a CI job per app. Next:
+Phase 1, the data model and seed.
