@@ -30,10 +30,9 @@ export interface ErrorDetailsEntry {
   readonly message: string;
 }
 
-export interface ErrorDefinition {
-  /** The HTTP status the code is reported with. */
+/** What a code carries: the HTTP status it is reported with and the message it defaults to. */
+interface ErrorDefinition {
   readonly status: number;
-  /** The message used when the thrower has nothing more specific to say. */
   readonly message: string;
 }
 

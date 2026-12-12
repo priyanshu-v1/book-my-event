@@ -13,9 +13,7 @@ import { failureBody } from './envelope.js';
 
 /** Answers a route no router matched. */
 export function notFoundHandler(_request: Request, response: Response): void {
-  const failure = new AppError(ErrorCode.NOT_FOUND, 'This route does not exist');
-
-  response.status(failure.status).json(failureBody(failure));
+  sendFailure(response, new AppError(ErrorCode.NOT_FOUND, 'This route does not exist'));
 }
 
 /**
@@ -23,7 +21,8 @@ export function notFoundHandler(_request: Request, response: Response): void {
  *
  * An `AppError` is reported with the status its code carries. Anything else is a fault of our own:
  * it is logged so it can be diagnosed, and the client is told only that something went wrong,
- * never what — no stack trace, no database message.
+ * never what — no stack trace, no database message. Express recognises an error handler by its
+ * four parameters, which is why the request it never reads stays in the signature.
  */
 export function errorHandler(
   error: unknown,
@@ -43,6 +42,11 @@ export function errorHandler(
     console.error(error);
   }
 
+  sendFailure(response, failure);
+}
+
+/** Sends the failure envelope with the status the error's code carries. */
+function sendFailure(response: Response, failure: AppError): void {
   response.status(failure.status).json(failureBody(failure));
 }
 
