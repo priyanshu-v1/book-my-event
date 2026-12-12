@@ -713,4 +713,6 @@ conversations live in `prompts/`.
 - **Developer:** chose the minimal scope — the refusal reader and the field updater, no shared chrome
   component and no link constant — and granted one explicit permission for the four verification
   commands: 118 tests green across 26 files with no test touched, typecheck, lint and the production
-  build clean. Committed the `refactor:` stage before this documentation update.
+  build clean. Asked for `project-context.md`'s "Current state" to be corrected as well, since the
+  screens it still named as the phase's last task are built. Committed the `refactor:` stage before
+  this documentation update.

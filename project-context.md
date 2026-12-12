@@ -207,7 +207,11 @@ the event's status moves through a status-guarded write and each booking still `
 accounting one home: `modules/bookings/seats.ts` holds `takeSeats`, `returnSeats` and `raiseSeats`,
 the three statements booking, cancellation and add-seats call inside the transactions they already
 owned, while event creation initialises both counters and the event-cancellation cascade moves
-neither. Phase 6 (frontend foundation) is in progress: the design foundation, the typed API client with
-the session and the two route guards, and the application shell — the header, its navigation, the
-shared loading, empty and error states and the not-found screen — are in place, leaving the login and
-register screens as the phase's last task.
+neither. Phase 6 (frontend foundation) is complete but for one documentation line. In place: the design
+foundation — the `@theme` tokens and the shared component set — the typed API client with the
+session and the three route guards (`RequireAuth`, `RequireAdmin`, `RequireGuest`), the application
+shell (the header, its navigation, the shared loading, empty and error states, and the not-found
+screen), and the two authentication screens over `lib/formChecks.ts`, whose refusal reading and
+typed-field state the phase's refactor hoisted into `lib/formRefusal.ts` and `lib/formValues.ts`.
+`tasks.md` keeps one Phase 6 item open: `specs/06`'s home table names "the two route guards" where
+the guest-only redirect makes three. Phase 7 builds the dashboard and search UI next.
