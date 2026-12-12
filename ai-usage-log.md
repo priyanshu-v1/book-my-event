@@ -844,3 +844,23 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and the scoping choice, granted permission for this chat's
   verification commands, and committed the `feat:` stage before this documentation update.
 
+## 2026-12-13 — Phase 7: the search and filter bar (Green)
+
+- **Assistant:** planned the stage from the ten committed filter cases, `specs/06` §"Dashboard and search"
+  and `specs/04`, and settled six decisions with the developer before writing anything — the filtered empty
+  state left to a Red task of its own, no debounce and each value sent as typed, the previous answer kept
+  on screen, retries off, the hero band's anchor to the bar, and a responsive grid rather than a collapsing
+  panel. It then added `EventFilterBar` and the module behind it (`lib/eventFilters.ts`: the field set, its
+  blank values and each field's reading into the endpoint's parameters, with `startOfLocalDay` and
+  `endOfLocalDay` joining `lib/dates.ts`), `searchEvents` in `src/api/events.ts`, the two-key read in
+  `src/hooks/useEventList.ts`, the page's wiring over the existing `refusalOf`, the hero anchor, and the
+  `retry: false` query client the last decision asked for.
+- **Assistant:** recognised from the recorded decision that a `.tsx` module may export a component and
+  nothing else (`react-refresh/only-export-components`) and moved the bar's field set into `src/lib/`
+  before lint could say so, hoisted `CATEGORY_LABELS` out of `EventCard.tsx` into the treatment map so the
+  bar's options and the card's badge write a category once, and re-read every file it had touched to
+  confirm the state it was handing over.
+- **Developer:** approved the plan and all six decisions, ran the four verification commands — typecheck,
+  lint, the frontend suite with the ten filter cases green, and a Prettier check — and committed the
+  `feat:` stage before this documentation update.
+

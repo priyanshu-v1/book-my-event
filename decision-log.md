@@ -1614,3 +1614,39 @@ the API, so the app's key is right and the fixtures are what is unrealistic — 
 of its own rather than a workaround here. Keying on the event code would silence the warning at the cost
 of resting on a business rule instead of an identity, and an index key would rest on nothing.
 
+## 2026-12-13 — The query client retries nothing
+
+**Decision:** `frontend/src/main.tsx` builds its `QueryClient` with
+`defaultOptions: { queries: { retry: false } }`, so no read is asked again after an answer the API gave.
+
+**Reason:** TanStack's default is three retries with a widening delay, which for this API means an answer
+the visitor has to wait out: a filter refused with a 400 `VALIDATION_ERROR` is a statement about the input
+rather than a fault a second try could fix, so its message would reach the field it names several seconds
+late. Every suite already renders its screens under a client with retries off, so the app now behaves the
+way the suite has been proving it does, and a failure is retried by the visitor, with the retry the error
+state offers.
+
+## 2026-12-13 — A filter asks as it is typed, and the last answer stays on screen
+
+**Decision:** the filter bar asks as soon as a field changes — no debounce — and sends each value exactly
+as it was typed, neither trimmed nor checked in the browser; the read keeps the previous answer on screen
+(`placeholderData: keepPreviousData`) while the next one is on its way.
+
+**Reason:** `specs/06` "Dashboard and search" 2 fixes *what* is sent and business rule 2 keeps the client
+to shape while the API's `details` decide the rest, so a value that is merely wrong is answered by the API
+against the field it came from rather than corrected or dropped here. A debounce would also put the
+suite's "the last request is the plain list" case at the mercy of a timer. Keeping the previous answer is
+what stops a grid of cards being replaced by placeholder shapes on every keystroke, and it repeats no rule
+of its own: a refused request still changes nothing it did not cause (`specs/06`, business rule 8).
+
+## 2026-12-13 — A category's words are a map beside the treatments, not a fifth field
+
+**Decision:** `CATEGORY_LABELS`, the four categories written out, moves from `EventCard.tsx` into
+`frontend/src/lib/categoryTreatments.ts`, beside `CATEGORY_TREATMENTS`; the card's badge and the filter
+bar's options read it.
+
+**Reason:** the entry that kept the words in the card ("A category's words are the card's, not the treatment
+map's") left this to the task that brought the second reader, and the second reader is here — two copies of
+"Concert" is the duplication that module exists to prevent. Folding the words into each treatment would
+have made a label part of an object whose four fields say how a category is *drawn*.
+
