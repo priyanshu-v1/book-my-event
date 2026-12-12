@@ -60,7 +60,7 @@ architecture decisions live in `project-context.md`.
 
 - [x] RED: create (admin only, required fields, invalid price/date/seats, past-date allowed)
 - [x] RED: unique event code on create **and** update (case-insensitive, trimmed); own code unchanged is allowed
-- [ ] RED: `GET /api/events` returns `ACTIVE` events starting now or later, ordered by start date
+- [x] RED: `GET /api/events` returns `ACTIVE` events starting now or later, ordered by start date
 - [ ] RED: update rules (admin only, cancelled event rejected, code collision → 409)
 - [ ] RED: `DELETE /api/events/:id` sets `CANCELLED` + `cancelledAt`; already cancelled → 409
 - [ ] GREEN: endpoints + EventService rules

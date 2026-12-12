@@ -187,3 +187,20 @@ conversations live in `prompts/`.
   rest of `PUT` to the later update task, and permitted the assistant to run this stage's verification
   — typecheck and lint clean, and the nine new cases failing with 404 because the event routes are not
   mounted yet.
+
+## 2026-12-12 — Phase 3: event listing Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` (List) against the code already in place and
+  wrote the failing suite `backend/tests/modules/events/list.test.ts`: the upcoming active events, the
+  already-started and near-boundary exclusions, a cancelled event absent whether it is upcoming or
+  started, start-date ordering seeded deliberately out of order, a sold-out event still listed, the
+  empty list named inside `data`, the shared event contract, 401 without a token and the same answer
+  for both roles. It added `eventsOf` to the event helper and an optional `startsAt` to the event
+  factory.
+- **Assistant:** raised how strictly to pin the "now or later" boundary, since the server reads its
+  own clock mid-request, and on the developer's instruction approached it from five seconds either
+  side; after the first run it also moved the contract case's status assertion ahead of reading
+  `data`, so that case fails on the 404 rather than on a helper `TypeError`.
+- **Developer:** approved the plan and the boundary approach, and permitted the assistant to run the
+  stage's verification — typecheck and lint clean, and the twelve new cases failing with 404 because
+  the event routes are not mounted yet.

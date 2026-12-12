@@ -288,3 +288,15 @@ would only hide a mistake — `specs/00` rule 6 already refuses a field that doe
 coercing it. An offset date-time is accepted because `specs/01` asks for "a UTC instant", not for one
 spelling of it, while a date-only string names no instant at all and is refused.
 
+## 2026-12-12 — The listing boundary is approached from five seconds away
+
+**Decision:** the listing suite proves the "now or later" rule with an event starting five seconds in
+the past and one starting five seconds ahead — the margin held in one named constant
+(`BOUNDARY_MARGIN_MS`) — instead of an event whose `startsAt` equals the instant of the request.
+
+**Reason:** the server reads its own clock while answering, so an event starting exactly now cannot be
+pinned from outside the request; a millisecond-exact case would be either flaky or a test of the
+suite's own clock. Seeding and one request take milliseconds, so five seconds on either side is a real
+boundary check that cannot drift. The inclusive `>=` itself belongs to the service, which reads one
+`now` per request.
+
