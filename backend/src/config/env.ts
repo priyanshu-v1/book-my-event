@@ -153,3 +153,45 @@ export function getEnv(): Env {
 
   return cached;
 }
+
+const seedEnvSchema = z.object({
+  ADMIN_NAME: z.string().trim().min(1).max(120),
+  ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
+  ADMIN_PASSWORD: z.string().min(8),
+});
+
+export interface SeedAdmin {
+  readonly name: string;
+  readonly email: string;
+  readonly password: string;
+}
+
+/**
+ * The admin credentials the seed script creates.
+ *
+ * Deliberately not part of `loadEnv()`: the API has no use for them, and a process that never seeds
+ * must not refuse to boot because an admin password is missing. Only the seed reads this, and it
+ * reads the environment through here so `process.env` still has exactly one reader.
+ *
+ * The name and the email are normalised the way `specs/02-authentication.md` normalises a
+ * registration, so the account the seed writes is the account a login would find.
+ *
+ * @throws {EnvValidationError} when a variable is missing or unusable, listing every offender.
+ */
+export function loadSeedEnv(source: NodeJS.ProcessEnv = process.env): SeedAdmin {
+  const parsed = seedEnvSchema.safeParse(source);
+
+  if (!parsed.success) {
+    throw new EnvValidationError(
+      parsed.error.issues.map((issue) => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+      })),
+    );
+  }
+
+  const { ADMIN_NAME: name, ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = parsed.data;
+
+  return { name, email, password };
+}
+
