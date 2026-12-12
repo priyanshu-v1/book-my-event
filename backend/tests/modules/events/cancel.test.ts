@@ -1,14 +1,18 @@
-import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
-import { prisma } from '../../../src/database/prisma.js';
-import type { Event } from '../../../src/generated/prisma/client.js';
-import { app } from '../../helpers/app.js';
 import { tokenFor } from '../../helpers/auth.js';
 import { useTestDatabase } from '../../helpers/database.js';
-import { eventOf } from '../../helpers/events.js';
-import { createBooking, createEvent as seedEvent, createUser } from '../../helpers/factories.js';
-import { failureOf } from '../../helpers/response.js';
+import {
+  deleteEvent,
+  eventCount,
+  eventOf,
+  EVENT_FIELDS,
+  expectUntouched,
+  storedEvent,
+  UNKNOWN_ID,
+} from '../../helpers/events.js';
+import { createBooking, createEvent, createUser } from '../../helpers/factories.js';
+import { failureOf, invalidFieldsOf } from '../../helpers/response.js';
 
 useTestDatabase();
 
@@ -27,31 +31,6 @@ useTestDatabase();
  * booking suites: this endpoint sets the event's own status, and nothing here asserts a booking's.
  */
 
-/** The fields `specs/03` says an event response carries, which a cancelled event must carry too. */
-const EVENT_FIELDS = [
-  'cancelledAt',
-  'category',
-  'createdAt',
-  'eventCode',
-  'id',
-  'name',
-  'seatsAvailable',
-  'startsAt',
-  'status',
-  'ticketPrice',
-  'totalSeats',
-  'updatedAt',
-  'venue',
-];
-
-/**
- * A well-formed identifier no event holds.
- *
- * The column is a UUID, so this is the "names no row" case; an id of the wrong shape never reaches
- * the database at all and is refused as bad input.
- */
-const UNKNOWN_ID = '0195f7c2-1d3a-7a4b-8f2e-9c0d1e2f3a4b';
-
 /**
  * How much slack the cancellation stamp is allowed either side of the request.
  *
@@ -62,61 +41,9 @@ const UNKNOWN_ID = '0195f7c2-1d3a-7a4b-8f2e-9c0d1e2f3a4b';
  */
 const STAMP_MARGIN_MS = 5_000;
 
-/**
- * Calls `DELETE /api/events/:id` as an admin, unless a case hands over another token or none at all.
- */
-function cancelEvent(id: string, token: string | null = tokenFor('ADMIN')) {
-  const call = request(app).delete(`/api/events/${id}`);
-
-  return token === null ? call : call.set('Authorization', `Bearer ${token}`);
-}
-
-/** The event as it was stored, so a case can assert what was written as well as what came back. */
-function storedEvent(id: string) {
-  return prisma.event.findUniqueOrThrow({ where: { id } });
-}
-
-/** The fields a validation failure names, which is how a client learns what to fix. */
-function invalidFieldsOf(response: request.Response): readonly string[] {
-  return (failureOf(response).error.details ?? []).map((entry) => entry.field);
-}
-
-/**
- * How many events exist, which is how a case proves a cancellation kept its row instead of removing
- * it — and, for one code, that the code is still reserved.
- */
-function eventCount(eventCode?: string) {
-  return eventCode === undefined
-    ? prisma.event.count()
-    : prisma.event.count({ where: { eventCode } });
-}
-
-/**
- * Asserts the event a refused request named still holds every field the last write left behind.
- *
- * `updatedAt` is the witness that matters most: Prisma refreshes it on any write, so a value that
- * survived the request is proof nothing was written — the rule `specs/00` states as "a request that
- * violates a business rule changes no data".
- */
-async function expectUntouched(id: string, before: Event): Promise<void> {
-  const after = await storedEvent(id);
-
-  expect(after.eventCode).toBe(before.eventCode);
-  expect(after.name).toBe(before.name);
-  expect(after.venue).toBe(before.venue);
-  expect(after.category).toBe(before.category);
-  expect(after.startsAt).toEqual(before.startsAt);
-  expect(after.ticketPrice.toFixed(2)).toBe(before.ticketPrice.toFixed(2));
-  expect(after.totalSeats).toBe(before.totalSeats);
-  expect(after.seatsAvailable).toBe(before.seatsAvailable);
-  expect(after.status).toBe(before.status);
-  expect(after.cancelledAt).toEqual(before.cancelledAt);
-  expect(after.updatedAt).toEqual(before.updatedAt);
-}
-
 describe('DELETE /api/events/:id', () => {
   it('cancels the event and answers 200 with it', async () => {
-    const seeded = await seedEvent({
+    const seeded = await createEvent({
       eventCode: 'SUMMER-BEATS-2027',
       ticketPrice: '1250.50',
       totalSeats: 40,
@@ -124,7 +51,7 @@ describe('DELETE /api/events/:id', () => {
     });
 
     const before = Date.now();
-    const response = await cancelEvent(seeded.id);
+    const response = await deleteEvent(seeded.id);
     const after = Date.now();
 
     expect(response.status).toBe(200);
@@ -165,9 +92,9 @@ describe('DELETE /api/events/:id', () => {
   });
 
   it('answers with the contract fields and nothing else', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await cancelEvent(seeded.id);
+    const response = await deleteEvent(seeded.id);
 
     expect(response.status).toBe(200);
 
@@ -180,13 +107,13 @@ describe('DELETE /api/events/:id', () => {
     expect(event.createdAt).toBe(seeded.createdAt.toISOString());
   });
   it('keeps the row and the event code instead of removing them', async () => {
-    const seeded = await seedEvent({
+    const seeded = await createEvent({
       eventCode: 'SUMMER-BEATS-2027',
       totalSeats: 10,
       seatsAvailable: 4,
     });
 
-    const response = await cancelEvent(seeded.id);
+    const response = await deleteEvent(seeded.id);
 
     expect(response.status).toBe(200);
 
@@ -213,12 +140,12 @@ describe('DELETE /api/events/:id', () => {
   it('cancels an event that has already started', async () => {
     // `specs/03` asks only that the event still be ACTIVE: unlike cancelling a booking, cancelling an
     // event has no `EVENT_ALREADY_STARTED` failure, because withdrawing what was on sale stays possible.
-    const seeded = await seedEvent({
+    const seeded = await createEvent({
       eventCode: 'SUMMER-BEATS-2026',
       startsAt: new Date('2020-01-01T00:00:00.000Z'),
     });
 
-    const response = await cancelEvent(seeded.id);
+    const response = await deleteEvent(seeded.id);
 
     expect(response.status).toBe(200);
     expect(eventOf(response).status).toBe('CANCELLED');
@@ -228,11 +155,11 @@ describe('DELETE /api/events/:id', () => {
 
   it('leaves the seats alone, returning none for the tickets already sold', async () => {
     const user = await createUser();
-    const seeded = await seedEvent({ totalSeats: 10, seatsAvailable: 4 });
+    const seeded = await createEvent({ totalSeats: 10, seatsAvailable: 4 });
 
     await createBooking(user.id, seeded.id, 6);
 
-    const response = await cancelEvent(seeded.id);
+    const response = await deleteEvent(seeded.id);
 
     expect(response.status).toBe(200);
 
@@ -246,9 +173,9 @@ describe('DELETE /api/events/:id', () => {
   });
 
   it('refuses a second cancellation and changes nothing', async () => {
-    const seeded = await seedEvent({ eventCode: 'SUMMER-BEATS-2027' });
+    const seeded = await createEvent({ eventCode: 'SUMMER-BEATS-2027' });
 
-    const first = await cancelEvent(seeded.id);
+    const first = await deleteEvent(seeded.id);
 
     expect(first.status).toBe(200);
     expect(eventOf(first).status).toBe('CANCELLED');
@@ -256,7 +183,7 @@ describe('DELETE /api/events/:id', () => {
     // Cancellation is terminal (`specs/03` rule 5), so the state the first call left is what the
     // second must leave exactly as it found it.
     const cancelled = await storedEvent(seeded.id);
-    const second = await cancelEvent(seeded.id);
+    const second = await deleteEvent(seeded.id);
 
     expect(second.status).toBe(409);
     expect(failureOf(second).error.code).toBe('EVENT_CANCELLED');
@@ -265,9 +192,9 @@ describe('DELETE /api/events/:id', () => {
   });
 
   it('refuses an id that is not an identifier', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await cancelEvent('not-a-uuid');
+    const response = await deleteEvent('not-a-uuid');
 
     expect(response.status).toBe(400);
     expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
@@ -277,9 +204,9 @@ describe('DELETE /api/events/:id', () => {
   });
 
   it('tells the event it knows apart from an id that names none', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const cancelled = await cancelEvent(seeded.id);
+    const cancelled = await deleteEvent(seeded.id);
 
     expect(cancelled.status).toBe(200);
     expect(eventOf(cancelled).status).toBe('CANCELLED');
@@ -287,7 +214,7 @@ describe('DELETE /api/events/:id', () => {
     // The successful call belongs to this case: an unmounted route answers 404 on its own, so a
     // refusal alone would pass before the endpoint exists.
     const afterCancel = await storedEvent(seeded.id);
-    const unknown = await cancelEvent(UNKNOWN_ID);
+    const unknown = await deleteEvent(UNKNOWN_ID);
 
     expect(unknown.status).toBe(404);
     expect(failureOf(unknown).error.code).toBe('NOT_FOUND');
@@ -296,9 +223,9 @@ describe('DELETE /api/events/:id', () => {
   });
 
   it('refuses a request with no token', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await cancelEvent(seeded.id, null);
+    const response = await deleteEvent(seeded.id, null);
 
     expect(response.status).toBe(401);
     expect(failureOf(response).error.code).toBe('UNAUTHENTICATED');
@@ -307,9 +234,9 @@ describe('DELETE /api/events/:id', () => {
   });
 
   it('refuses a normal user with 403 and changes nothing', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await cancelEvent(seeded.id, tokenFor('USER'));
+    const response = await deleteEvent(seeded.id, tokenFor('USER'));
 
     expect(response.status).toBe(403);
     expect(failureOf(response).error.code).toBe('FORBIDDEN');

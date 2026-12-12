@@ -1,11 +1,10 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
-import { app } from '../../helpers/app.js';
 import { tokenFor } from '../../helpers/auth.js';
 import { useTestDatabase } from '../../helpers/database.js';
-import { eventsOf } from '../../helpers/events.js';
-import { createEvent as seedEvent } from '../../helpers/factories.js';
+import { EVENT_FIELDS, eventsOf, getEvents } from '../../helpers/events.js';
+import { createEvent } from '../../helpers/factories.js';
 import { dataOf, failureOf } from '../../helpers/response.js';
 
 useTestDatabase();
@@ -17,7 +16,7 @@ useTestDatabase();
  * answer the upcoming active events and nothing else — no cancelled event, no event that has already
  * started — soonest first. The suite drives the real app over HTTP and seeds through the factory
  * rather than through `POST /api/events`, so a case about visibility never depends on creation
- * working.
+ * working; the call it makes and the contract it answers with come from `helpers/events.ts`.
  *
  * Two subjects belong to other suites: the update and cancellation endpoints, and the guard's own
  * behaviour with a malformed or expired token (`authorization.test.ts`).
@@ -38,30 +37,6 @@ const STARTED = new Date('2020-01-01T00:00:00.000Z');
  */
 const BOUNDARY_MARGIN_MS = 5_000;
 
-/** The fields `specs/03` says an event response carries, which a listed event must carry too. */
-const EVENT_FIELDS = [
-  'cancelledAt',
-  'category',
-  'createdAt',
-  'eventCode',
-  'id',
-  'name',
-  'seatsAvailable',
-  'startsAt',
-  'status',
-  'ticketPrice',
-  'totalSeats',
-  'updatedAt',
-  'venue',
-];
-
-/** Calls `GET /api/events` as a normal user, unless a case hands over another token or none. */
-function listEvents(token: string | null = tokenFor('USER')) {
-  const call = request(app).get('/api/events');
-
-  return token === null ? call : call.set('Authorization', `Bearer ${token}`);
-}
-
 /** The ids of the events a response lists, in the order it lists them. */
 function idsOf(response: request.Response): readonly string[] {
   return eventsOf(response).map((event) => event.id);
@@ -69,39 +44,39 @@ function idsOf(response: request.Response): readonly string[] {
 
 describe('GET /api/events', () => {
   it('lists the upcoming active events', async () => {
-    const sooner = await seedEvent({ eventCode: 'SOONER', startsAt: UPCOMING });
-    const later = await seedEvent({
+    const sooner = await createEvent({ eventCode: 'SOONER', startsAt: UPCOMING });
+    const later = await createEvent({
       eventCode: 'LATER',
       startsAt: new Date('2027-08-01T09:00:00.000Z'),
     });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(idsOf(response)).toEqual([sooner.id, later.id]);
   });
 
   it('leaves out an event that has already started', async () => {
-    await seedEvent({ eventCode: 'STARTED', startsAt: STARTED });
-    const upcoming = await seedEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
+    await createEvent({ eventCode: 'STARTED', startsAt: STARTED });
+    const upcoming = await createEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(idsOf(response)).toEqual([upcoming.id]);
   });
 
   it('leaves out an event that started moments ago', async () => {
-    const justStarted = await seedEvent({
+    const justStarted = await createEvent({
       eventCode: 'JUST-STARTED',
       startsAt: new Date(Date.now() - BOUNDARY_MARGIN_MS),
     });
-    const startingSoon = await seedEvent({
+    const startingSoon = await createEvent({
       eventCode: 'STARTING-SOON',
       startsAt: new Date(Date.now() + BOUNDARY_MARGIN_MS),
     });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(idsOf(response)).not.toContain(justStarted.id);
@@ -109,51 +84,51 @@ describe('GET /api/events', () => {
   });
 
   it('lists an event that starts moments from now', async () => {
-    const startingSoon = await seedEvent({
+    const startingSoon = await createEvent({
       eventCode: 'STARTING-SOON',
       startsAt: new Date(Date.now() + BOUNDARY_MARGIN_MS),
     });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(idsOf(response)).toEqual([startingSoon.id]);
   });
 
   it('leaves out a cancelled event even when it is upcoming', async () => {
-    await seedEvent({ eventCode: 'WITHDRAWN', status: 'CANCELLED', startsAt: UPCOMING });
-    const upcoming = await seedEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
+    await createEvent({ eventCode: 'WITHDRAWN', status: 'CANCELLED', startsAt: UPCOMING });
+    const upcoming = await createEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(idsOf(response)).toEqual([upcoming.id]);
   });
 
   it('leaves out a cancelled event that has already started', async () => {
-    await seedEvent({ eventCode: 'WITHDRAWN', status: 'CANCELLED', startsAt: STARTED });
+    await createEvent({ eventCode: 'WITHDRAWN', status: 'CANCELLED', startsAt: STARTED });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(eventsOf(response)).toEqual([]);
   });
 
   it('orders the events by start date, soonest first', async () => {
-    const last = await seedEvent({
+    const last = await createEvent({
       eventCode: 'LAST',
       startsAt: new Date('2027-09-01T10:00:00.000Z'),
     });
-    const first = await seedEvent({
+    const first = await createEvent({
       eventCode: 'FIRST',
       startsAt: new Date('2027-04-01T10:00:00.000Z'),
     });
-    const middle = await seedEvent({
+    const middle = await createEvent({
       eventCode: 'MIDDLE',
       startsAt: new Date('2027-06-01T10:00:00.000Z'),
     });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(idsOf(response)).toEqual([first.id, middle.id, last.id]);
@@ -165,14 +140,14 @@ describe('GET /api/events', () => {
   });
 
   it('lists a sold-out event, which only booking refuses', async () => {
-    const soldOut = await seedEvent({
+    const soldOut = await createEvent({
       eventCode: 'SOLD-OUT',
       startsAt: UPCOMING,
       totalSeats: 5,
       seatsAvailable: 0,
     });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(idsOf(response)).toEqual([soldOut.id]);
@@ -180,23 +155,23 @@ describe('GET /api/events', () => {
   });
 
   it('answers an empty list when nothing is upcoming', async () => {
-    await seedEvent({ eventCode: 'STARTED', startsAt: STARTED });
+    await createEvent({ eventCode: 'STARTED', startsAt: STARTED });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
     expect(dataOf<{ events: readonly unknown[] }>(response)).toEqual({ events: [] });
   });
 
   it('answers each event in the contract the single-event endpoints use', async () => {
-    const stored = await seedEvent({
+    const stored = await createEvent({
       eventCode: 'UPCOMING',
       startsAt: UPCOMING,
       ticketPrice: '1250.75',
       totalSeats: 40,
     });
 
-    const response = await listEvents();
+    const response = await getEvents();
 
     expect(response.status).toBe(200);
 
@@ -215,9 +190,9 @@ describe('GET /api/events', () => {
   });
 
   it('refuses a request with no token', async () => {
-    await seedEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
+    await createEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
 
-    const response = await listEvents(null);
+    const response = await getEvents(null);
 
     expect(response.status).toBe(401);
     expect(failureOf(response).error.code).toBe('UNAUTHENTICATED');
@@ -225,10 +200,10 @@ describe('GET /api/events', () => {
   });
 
   it('answers a normal user and an admin alike', async () => {
-    const upcoming = await seedEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
+    const upcoming = await createEvent({ eventCode: 'UPCOMING', startsAt: UPCOMING });
 
-    const asUser = await listEvents(tokenFor('USER'));
-    const asAdmin = await listEvents(tokenFor('ADMIN'));
+    const asUser = await getEvents(tokenFor('USER'));
+    const asAdmin = await getEvents(tokenFor('ADMIN'));
 
     expect(asUser.status).toBe(200);
     expect(asAdmin.status).toBe(200);

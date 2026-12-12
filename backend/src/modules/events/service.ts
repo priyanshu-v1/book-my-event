@@ -97,16 +97,7 @@ export async function listUpcomingEvents(): Promise<readonly PublicEvent[]> {
  * EVENT_CODE_TAKEN when a different event already holds the code.
  */
 export async function updateEvent(id: string, input: UpdateEventInput): Promise<PublicEvent> {
-  const event = await findEventById(id);
-
-  if (!event) {
-    throw new AppError(ErrorCode.NOT_FOUND);
-  }
-
-  if (event.status === 'CANCELLED') {
-    throw new AppError(ErrorCode.EVENT_CANCELLED);
-  }
-
+  await assertEventActive(id);
   await assertEventCodeFree(input.eventCode, id);
 
   return toPublicEvent(await saveEvent(id, editableFieldsOf(input)));
@@ -123,15 +114,7 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
  * cancelled.
  */
 export async function cancelEvent(id: string): Promise<PublicEvent> {
-  const event = await findEventById(id);
-
-  if (!event) {
-    throw new AppError(ErrorCode.NOT_FOUND);
-  }
-
-  if (event.status === 'CANCELLED') {
-    throw new AppError(ErrorCode.EVENT_CANCELLED);
-  }
+  await assertEventActive(id);
 
   return toPublicEvent(await markEventCancelled(id, new Date()));
 }
@@ -161,5 +144,26 @@ async function assertEventCodeFree(eventCode: string, exceptId?: string): Promis
 
   if (holder && holder.id !== exceptId) {
     throw new AppError(ErrorCode.EVENT_CODE_TAKEN);
+  }
+}
+
+/**
+ * Refuses an event that is not there, or is no longer on sale (`specs/03`, Update and Cancel).
+ *
+ * Both endpoints open with the same question — the event must exist and must still be `ACTIVE` — and
+ * the order matters: an id naming no row is a 404 even when the caller also sent a taken code, and a
+ * cancelled event is refused before the code it keeps is looked at.
+ *
+ * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is cancelled.
+ */
+async function assertEventActive(id: string): Promise<void> {
+  const event = await findEventById(id);
+
+  if (!event) {
+    throw new AppError(ErrorCode.NOT_FOUND);
+  }
+
+  if (event.status === 'CANCELLED') {
+    throw new AppError(ErrorCode.EVENT_CANCELLED);
   }
 }

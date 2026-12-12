@@ -1,14 +1,20 @@
-import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
 import { prisma } from '../../../src/database/prisma.js';
-import type { Event } from '../../../src/generated/prisma/client.js';
-import { app } from '../../helpers/app.js';
 import { tokenFor } from '../../helpers/auth.js';
 import { useTestDatabase } from '../../helpers/database.js';
-import { eventOf } from '../../helpers/events.js';
-import { createBooking, createEvent as seedEvent, createUser } from '../../helpers/factories.js';
-import { failureOf } from '../../helpers/response.js';
+import {
+  eventCount,
+  eventOf,
+  EVENT_FIELDS,
+  expectUntouched,
+  putEvent,
+  storedEvent,
+  UNKNOWN_ID,
+  VALID_UPDATE,
+} from '../../helpers/events.js';
+import { createBooking, createEvent, createUser } from '../../helpers/factories.js';
+import { failureOf, invalidFieldsOf } from '../../helpers/response.js';
 
 useTestDatabase();
 
@@ -27,102 +33,14 @@ useTestDatabase();
  * rule family rather than a second copy of that matrix. Cancellation is the next task's suite.
  */
 
-/** An update that is valid in every field; `specs/03` keeps `totalSeats` out of the body. */
-const VALID_UPDATE = {
-  eventCode: 'WINTER-JAZZ-2027',
-  name: 'Winter Jazz',
-  venue: 'Blue Note Hall',
-  category: 'CONCERT',
-  startsAt: '2027-06-20T19:00:00.000Z',
-  ticketPrice: 900.5,
-};
-
-/** The fields `specs/03` says an event response carries, which an updated event must carry too. */
-const EVENT_FIELDS = [
-  'cancelledAt',
-  'category',
-  'createdAt',
-  'eventCode',
-  'id',
-  'name',
-  'seatsAvailable',
-  'startsAt',
-  'status',
-  'ticketPrice',
-  'totalSeats',
-  'updatedAt',
-  'venue',
-];
-
 /** The fields `specs/03` makes the body responsible for: the update replaces all of them. */
 const EDITABLE_FIELDS = Object.keys(VALID_UPDATE);
 
-/**
- * A well-formed identifier no event holds.
- *
- * The column is a UUID, so this is the "names no row" case; an id of the wrong shape never reaches
- * the database at all and is refused as bad input.
- */
-const UNKNOWN_ID = '0195f7c2-1d3a-7a4b-8f2e-9c0d1e2f3a4b';
-
-/**
- * Calls `PUT /api/events/:id` as an admin, unless a case hands over another token or none at all.
- */
-function updateEvent(
-  id: string,
-  body: Record<string, unknown> = VALID_UPDATE,
-  token: string | null = tokenFor('ADMIN'),
-) {
-  const call = request(app).put(`/api/events/${id}`).send(body);
-
-  return token === null ? call : call.set('Authorization', `Bearer ${token}`);
-}
-
-/** The event as it was stored, so a case can assert what was written as well as what came back. */
-function storedEvent(id: string) {
-  return prisma.event.findUniqueOrThrow({ where: { id } });
-}
-
-/** The fields a validation failure names, which is how a client learns what to fix. */
-function invalidFieldsOf(response: request.Response): readonly string[] {
-  return (failureOf(response).error.details ?? []).map((entry) => entry.field);
-}
-
-/**
- * How many events exist, which is how a case proves an update replaced a row instead of adding one.
- */
-function eventCount() {
-  return prisma.event.count();
-}
-
-/**
- * Asserts the event a refused request named still holds every field the seed wrote.
- *
- * `updatedAt` is the witness that matters most: Prisma refreshes it on any write, so a value that
- * survived the request is proof nothing was written — the rule `specs/00` states as "a request that
- * violates a business rule changes no data".
- */
-async function expectUntouched(id: string, before: Event): Promise<void> {
-  const after = await storedEvent(id);
-
-  expect(after.eventCode).toBe(before.eventCode);
-  expect(after.name).toBe(before.name);
-  expect(after.venue).toBe(before.venue);
-  expect(after.category).toBe(before.category);
-  expect(after.startsAt).toEqual(before.startsAt);
-  expect(after.ticketPrice.toFixed(2)).toBe(before.ticketPrice.toFixed(2));
-  expect(after.totalSeats).toBe(before.totalSeats);
-  expect(after.seatsAvailable).toBe(before.seatsAvailable);
-  expect(after.status).toBe(before.status);
-  expect(after.cancelledAt).toEqual(before.cancelledAt);
-  expect(after.updatedAt).toEqual(before.updatedAt);
-}
-
 describe('PUT /api/events/:id', () => {
   it('replaces every editable field and answers 200 with the event', async () => {
-    const seeded = await seedEvent({ eventCode: 'SUMMER-BEATS-2027' });
+    const seeded = await createEvent({ eventCode: 'SUMMER-BEATS-2027' });
 
-    const response = await updateEvent(seeded.id);
+    const response = await putEvent(seeded.id);
 
     expect(response.status).toBe(200);
 
@@ -156,9 +74,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('normalises the code and trims the text fields', async () => {
-    const seeded = await seedEvent({ eventCode: 'SUMMER-BEATS-2027' });
+    const seeded = await createEvent({ eventCode: 'SUMMER-BEATS-2027' });
 
-    const response = await updateEvent(seeded.id, {
+    const response = await putEvent(seeded.id, {
       ...VALID_UPDATE,
       eventCode: '  winter-jazz-2027  ',
       name: '  Winter Jazz  ',
@@ -179,9 +97,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('answers with the contract fields and nothing else', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await updateEvent(seeded.id);
+    const response = await putEvent(seeded.id);
 
     expect(response.status).toBe(200);
 
@@ -193,9 +111,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('leaves the capacity and the seats already sold alone', async () => {
-    const seeded = await seedEvent({ totalSeats: 10, seatsAvailable: 4 });
+    const seeded = await createEvent({ totalSeats: 10, seatsAvailable: 4 });
 
-    const response = await updateEvent(seeded.id);
+    const response = await putEvent(seeded.id);
 
     expect(response.status).toBe(200);
 
@@ -209,9 +127,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('refuses a body that carries totalSeats', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await updateEvent(seeded.id, { ...VALID_UPDATE, totalSeats: 20 });
+    const response = await putEvent(seeded.id, { ...VALID_UPDATE, totalSeats: 20 });
 
     expect(response.status).toBe(400);
     expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
@@ -221,9 +139,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('refuses the fields an update does not let a client set', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await updateEvent(seeded.id, {
+    const response = await putEvent(seeded.id, {
       ...VALID_UPDATE,
       seatsAvailable: 0,
       status: 'CANCELLED',
@@ -241,14 +159,14 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('refuses a body that omits a field it edits', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
     for (const field of EDITABLE_FIELDS) {
       const body: Record<string, unknown> = { ...VALID_UPDATE };
 
       delete body[field];
 
-      const response = await updateEvent(seeded.id, body);
+      const response = await putEvent(seeded.id, body);
 
       expect(response.status).toBe(400);
       expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
@@ -259,7 +177,7 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('rejects an invalid field value without changing the event', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
     const spoiled: readonly Record<string, unknown>[] = [
       { ticketPrice: 0 },
@@ -276,7 +194,7 @@ describe('PUT /api/events/:id', () => {
     ];
 
     for (const fields of spoiled) {
-      const response = await updateEvent(seeded.id, { ...VALID_UPDATE, ...fields });
+      const response = await putEvent(seeded.id, { ...VALID_UPDATE, ...fields });
 
       expect(response.status).toBe(400);
       expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
@@ -288,9 +206,9 @@ describe('PUT /api/events/:id', () => {
 
   it('accepts a start date in the past', async () => {
     const startsAt = '2020-01-01T00:00:00.000Z';
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await updateEvent(seeded.id, { ...VALID_UPDATE, startsAt });
+    const response = await putEvent(seeded.id, { ...VALID_UPDATE, startsAt });
 
     expect(response.status).toBe(200);
 
@@ -302,9 +220,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('refuses to update a cancelled event', async () => {
-    const seeded = await seedEvent({ eventCode: 'SUMMER-BEATS-2027', status: 'CANCELLED' });
+    const seeded = await createEvent({ eventCode: 'SUMMER-BEATS-2027', status: 'CANCELLED' });
 
-    const response = await updateEvent(seeded.id);
+    const response = await putEvent(seeded.id);
 
     expect(response.status).toBe(409);
     expect(failureOf(response).error.code).toBe('EVENT_CANCELLED');
@@ -313,9 +231,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('refuses an id that is not an identifier', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await updateEvent('not-a-uuid');
+    const response = await putEvent('not-a-uuid');
 
     expect(response.status).toBe(400);
     expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
@@ -325,9 +243,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('tells the event it knows apart from an id that names none', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const updated = await updateEvent(seeded.id);
+    const updated = await putEvent(seeded.id);
 
     expect(updated.status).toBe(200);
     expect(eventOf(updated).id).toBe(seeded.id);
@@ -335,7 +253,7 @@ describe('PUT /api/events/:id', () => {
     // The successful call belongs to this case: an unmounted route answers 404 on its own, so a
     // refusal alone would pass before the endpoint exists.
     const afterUpdate = await storedEvent(seeded.id);
-    const unknown = await updateEvent(UNKNOWN_ID);
+    const unknown = await putEvent(UNKNOWN_ID);
 
     expect(unknown.status).toBe(404);
     expect(failureOf(unknown).error.code).toBe('NOT_FOUND');
@@ -344,9 +262,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('refuses a request with no token', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await updateEvent(seeded.id, VALID_UPDATE, null);
+    const response = await putEvent(seeded.id, VALID_UPDATE, null);
 
     expect(response.status).toBe(401);
     expect(failureOf(response).error.code).toBe('UNAUTHENTICATED');
@@ -355,9 +273,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('refuses a normal user with 403 and changes nothing', async () => {
-    const seeded = await seedEvent();
+    const seeded = await createEvent();
 
-    const response = await updateEvent(seeded.id, VALID_UPDATE, tokenFor('USER'));
+    const response = await putEvent(seeded.id, VALID_UPDATE, tokenFor('USER'));
 
     expect(response.status).toBe(403);
     expect(failureOf(response).error.code).toBe('FORBIDDEN');
@@ -367,10 +285,10 @@ describe('PUT /api/events/:id', () => {
 
   it('leaves the price a booking was sold at untouched', async () => {
     const user = await createUser();
-    const seeded = await seedEvent({ ticketPrice: '1250.50' });
+    const seeded = await createEvent({ ticketPrice: '1250.50' });
     const booking = await createBooking(user.id, seeded.id, 2);
 
-    const response = await updateEvent(seeded.id, { ...VALID_UPDATE, ticketPrice: 999.99 });
+    const response = await putEvent(seeded.id, { ...VALID_UPDATE, ticketPrice: 999.99 });
 
     expect(response.status).toBe(200);
     expect(eventOf(response).ticketPrice).toBe(999.99);
