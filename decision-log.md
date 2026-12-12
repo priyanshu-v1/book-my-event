@@ -837,3 +837,78 @@ than `tests/helpers/bookings.ts` gaining one beside the events helper's `expectU
 shared module when a second suite needs it — the rule the event helpers were hoisted by. The booking
 tasks still to come assert different things about a booking (add-seats moves the seats, the cascade
 moves the statuses), so nothing is shared yet.
+
+## 2026-12-12 — The seat top-up is a booking endpoint that answers the event contract
+
+**Decision:** `POST /api/events/:id/add-seats` lives in the bookings module — its route on the router
+already mounted at `/api`, guarded by `authenticate, requireAdmin` — and answers `data.event` through
+the events service's exported `toPublicEvent`. The handler is `addSeats`, the service function
+`addSeatsToEvent`, the repository write `raiseEventSeats` and the schema `addSeatsSchema`.
+
+**Reason:** `specs/05` owns seat accounting, and the decision that put the bookings router at `/api`
+already reserved this path for it, while the event contract was exported in Phase 3 for exactly this
+reuse. The handler keeps the endpoint's verb, as the other controllers do, so a service function
+named `addSeats` would have collided with it and forced an import alias the codebase deliberately
+avoids; `raiseEventSeats` uses the spec's own word ("Raise `totalSeats` and `seatsAvailable`").
+
+## 2026-12-12 — The event-active precondition is exported, and hands back the row
+
+**Decision:** `assertEventActive` is exported from `modules/events/service.ts` and returns the `Event`
+it read. `updateEvent` and `cancelEvent` ignore the return, while the bookings service reuses it and
+asks its capacity question of that same row.
+
+**Reason:** "the event must exist and must still be `ACTIVE`" is now one rule for three write
+endpoints, and returning the row spares the seat top-up a second read of an event it has just looked
+up. Nothing about `PUT` or `DELETE` changes — their suites pass untouched — so this widens the
+module's surface rather than changing behaviour.
+
+## 2026-12-12 — The seat top-up's capacity ceiling is a schema bound and a row check
+
+**Decision:** `MAX_TOTAL_SEATS` is exported from `modules/events/schema.ts` and caps `seats` in
+`addSeatsSchema`, and the service's `assertCapacityFits` then refuses a top-up whose resulting
+capacity the `int4` column could not hold with a 400 `VALIDATION_ERROR` whose `details` names `seats`.
+The suite states the bound as its own literal (`MAX_CAPACITY`), as `create.test.ts` does.
+
+**Reason:** a value the column rejects is bad input rather than the 500 it would otherwise become —
+the rule the event bodies already follow — but only the event knows the capacity a top-up starts
+from, so the sum is a question about the row and no schema can ask it. It is the one 400 a service
+raises rather than the schema, and the reason is stated where it is raised. No case pins a pair of
+concurrent top-ups that together exceed the column: `specs/05` states no such case.
+
+## 2026-12-12 — A seat top-up is guarded by the event's status, not only its id
+
+**Decision:** `raiseEventSeats` is one interactive `$transaction`: a guarded `updateMany` whose `where`
+names both the id and `status: 'ACTIVE'`, incrementing `totalSeats` and `seatsAvailable` by the same
+amount, a count of zero becoming `EVENT_CANCELLED`, then `findUniqueOrThrow` for the answer.
+
+**Reason:** the service's pre-check states the rule where it reads as a rule, and this covers the one
+case that check cannot — a cancellation arriving between it and the write, which would otherwise
+reopen seats on an event nobody can book. The shape is the one the booking decrement and the
+cancellation already follow, with the row read back inside the transaction so the response carries
+what was written rather than what was read before it. Increments compose, so no seat guard is needed
+and none is invented.
+
+## 2026-12-12 — A started event can still be topped up
+
+**Decision:** `tests/modules/bookings/add-seats.test.ts` pins that an event which has already started
+but is still `ACTIVE` accepts a top-up, and no case pins a precedence between a started event and
+anything else.
+
+**Reason:** `specs/05` (Adding seats) names cancellation as this endpoint's only refusal, while the
+started-event rule belongs to booking and cancelling — `specs/03` rule 2 makes a past event
+unbookable, not unmanageable — so capacity stays the admin's to change until the event is cancelled.
+Without the case, a Green that reused the booking precondition would have passed every other case in
+the suite.
+
+## 2026-12-12 — The add-seats suite owns the endpoint, and its refusals are stated once
+
+**Decision:** one `add-seats.test.ts` holds the whole rule — the counters, the contract, the reopened
+seats, the started event, every rejected body, the malformed and unknown id, the cancelled event and
+both guards — with a local `fieldsRefused(id, body)` helper for the assertions every rejected body
+shares. The request helper it uses, `addSeats(eventId, token, body)` in `tests/helpers/bookings.ts`,
+takes its token as a required argument like the other booking calls.
+
+**Reason:** one endpoint is one suite, the reasoning that already put the whole of `specs/04` in one
+search suite and both my-bookings rules in one file, while `fieldsRefused` is the shape
+`events/search.test.ts` already uses. A required token is what makes a case state the role it is
+about — an admin's top-up against a normal user's 403 — instead of inheriting one.

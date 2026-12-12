@@ -471,3 +471,29 @@ conversations live in `prompts/`.
   and ran and reviewed every stage's verification (Red: the twelve cases failing with 404; Green and
   Refactor: 242 tests green, typecheck, lint and Prettier clean), committing each stage separately
   (`test:`, `feat:`, `refactor:`) before the documentation update.
+
+## 2026-12-12 — Phase 5: adding seats (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/05` (Adding seats), `specs/03` and `specs/01`
+  against the bookings and events modules and settled six decisions with the developer before writing
+  anything — the endpoint's home and contract, the exported precondition, the capacity ceiling, the
+  guarded write, the started-event case, and the suite's shape with a required token. It then wrote
+  `VALID_ADD_SEATS` and `addSeats(eventId, token, body)` in `tests/helpers/bookings.ts` and the
+  fifteen-case suite `tests/modules/bookings/add-seats.test.ts`, which the developer ran at Red: all
+  fifteen failing with 404 because the route was not mounted, while typecheck, lint and Prettier were
+  clean.
+- **Assistant:** implemented the Green as the exported `MAX_TOTAL_SEATS`, `assertEventActive` returning
+  the row it read, `addSeatsSchema`, the status-guarded `raiseEventSeats`, `addSeatsToEvent` with
+  `assertCapacityFits`, the `addSeats` handler and the guarded route; at the Refactor it gave the two
+  seat guards one shape and the suite a local `fieldsRefused` helper, as `search.test.ts` has. It read
+  `validate` and the error handler before relying on a service-raised 400 that names a field, and
+  raised the naming the handler/service split forced (handler `addSeats`, service `addSeatsToEvent`,
+  repository `raiseEventSeats`) instead of hiding it behind an import alias. The runs caught two faults
+  of its own refactor — an unused `supertest` import and a signature Prettier wanted wrapped — both
+  fixed before the stage was handed over, and consolidating seat accounting was left to the
+  phase-level task, which also has the cascade to cover.
+- **Developer:** approved the plan with one change — a status-guarded write rather than a plain update,
+  so a cancellation arriving mid-request cannot reopen seats — and ran and reviewed every stage's
+  verification (Red: the fifteen cases failing with 404; Green and Refactor: 257 tests green,
+  typecheck, lint and Prettier clean), committing each stage separately (`test:`, `feat:`,
+  `refactor:`) before the documentation update.

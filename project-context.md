@@ -197,6 +197,8 @@ bookings together and asserts the seats sold can never exceed the seats the even
 phase's `GET /api/bookings/me` lists the caller's own bookings, newest first and cancelled ones
 included, and `POST /api/bookings/:id/cancel` marks one the caller made `CANCELLED` — only while it
 is `CONFIRMED` and its event has not started — stamping `cancelledAt` and returning its tickets
-through a guarded write in the same transaction. Next: the rest of Phase 5 —
-`POST /api/events/:id/add-seats`, the event-cancellation cascade, and the refactor that consolidates
-seat accounting in one place.
+through a guarded write in the same transaction. `POST /api/events/:id/add-seats` raises an event's
+capacity and its seats available by the same amount for an admin — the one path capacity moves —
+refusing a cancelled event through a status-guarded write and a capacity beyond the `int4` column as
+a 400 naming `seats`. Next: the rest of Phase 5 — the event-cancellation cascade, and the refactor
+that consolidates seat accounting in one place.
