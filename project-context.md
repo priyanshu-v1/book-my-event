@@ -193,6 +193,10 @@ caller over a strict schema, answers 201 with the booking contract (seven fields
 summary) and takes the seats with a guarded `updateMany` in the same transaction as the insert. A
 request that loses the race is therefore refused with `INSUFFICIENT_SEATS` rather than overselling,
 and the race is pinned by `tests/modules/bookings/concurrency.test.ts`, which starts several
-bookings together and asserts the seats sold can never exceed the seats the event had. Next: the
-rest of Phase 5 — `GET /api/bookings/me`, `POST /api/bookings/:id/cancel`,
-`POST /api/events/:id/add-seats` and the event-cancellation cascade.
+bookings together and asserts the seats sold can never exceed the seats the event had. The same
+phase's `GET /api/bookings/me` lists the caller's own bookings, newest first and cancelled ones
+included, and `POST /api/bookings/:id/cancel` marks one the caller made `CANCELLED` — only while it
+is `CONFIRMED` and its event has not started — stamping `cancelledAt` and returning its tickets
+through a guarded write in the same transaction. Next: the rest of Phase 5 —
+`POST /api/events/:id/add-seats`, the event-cancellation cascade, and the refactor that consolidates
+seat accounting in one place.

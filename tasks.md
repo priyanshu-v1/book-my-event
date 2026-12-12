@@ -82,7 +82,7 @@ architecture decisions live in `project-context.md`.
 - [x] GREEN: `POST /api/events/:id/book` with atomic guarded seat decrement
 - [x] RED: concurrency — parallel bookings can never oversell
 - [x] RED/GREEN: `GET /api/bookings/me` returns only the caller's bookings, including cancelled ones
-- [ ] RED/GREEN: `POST /api/bookings/:id/cancel` — owner only (403), before start, once only, seats restored
+- [x] RED/GREEN: `POST /api/bookings/:id/cancel` — owner only (403), before start, once only, seats restored
 - [ ] RED/GREEN: `POST /api/events/:id/add-seats` (admin only, raises both counters, rejected when cancelled)
 - [ ] RED/GREEN: cancelling an event cancels its confirmed bookings
 - [ ] REFACTOR: consolidate seat accounting in one place

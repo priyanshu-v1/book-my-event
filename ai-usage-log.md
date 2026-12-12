@@ -446,3 +446,28 @@ conversations live in `prompts/`.
   whole task rather than its first stage.
 - **Developer:** approved the plan and its decisions, committed each stage separately (`test:`,
   `feat:`, `refactor:`), and ran the suite and Prettier checks of its own as well.
+
+## 2026-12-12 — Phase 5: cancelling a booking (Red → Green → Refactor)
+
+- **Assistant:** planned the task from `specs/05` (Cancellation) against the four existing booking
+  suites and settled the decisions with the developer before writing anything — the refusals' order
+  (exists → owner → already cancelled → event started) with no case pinning a combination the spec
+  leaves open, no `EVENT_CANCELLED` refusal because the cascade owns that state, the response contract
+  unchanged with `cancelledAt` asserted on the stored row, no request-body case, and the new
+  `cancelBooking` helper's token required like the other booking calls'. It then wrote
+  `tests/modules/bookings/cancel.test.ts` — twelve cases over the cancellation itself, the contract,
+  the tickets returned, the three ownership answers, the second cancellation, the started event at
+  both its far and near boundaries, the malformed id, the unknown id paired with a successful cancel,
+  and the request with no token, every refusal proving the booking and the seats untouched — and added
+  `cancelBooking` to the booking helper.
+- **Assistant:** implemented the Green as the schema rename (`eventIdSchema` → `idParamSchema`, one
+  reader for both features' UUID path parameters), `findBookingById` plus the transactional
+  `cancelBookingAndReturnSeats` with its guarded `updateMany`, the `cancelBooking` rule with
+  `assertBookingCancellable`, the `cancel` handler and the route; then, at the Refactor, extracted
+  `hasStarted` so the event-start boundary is stated once for booking and for cancelling. It left seat
+  accounting split deliberately, since consolidating it is the phase-level task that must also cover
+  add-seats and the cascade.
+- **Developer:** approved the plan and its decisions — choosing the rename over a duplicate schema —
+  and ran and reviewed every stage's verification (Red: the twelve cases failing with 404; Green and
+  Refactor: 242 tests green, typecheck, lint and Prettier clean), committing each stage separately
+  (`test:`, `feat:`, `refactor:`) before the documentation update.
