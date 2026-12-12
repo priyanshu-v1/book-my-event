@@ -995,3 +995,22 @@ conversations live in `prompts/`.
   one commit (departing from the one-stage-per-commit boundary, recorded in `decision-log.md` as their
   decision for this batch), and committed the single `test:` stage before this documentation update.
 
+## 2026-12-13 — Phase 8: the booking modal, My Bookings and the cancellation (Green)
+
+- **Assistant:** planned the batch from the five committed Red suites and `specs/06`, put the two judgement
+  calls it could not settle alone to the developer before writing anything — hoist `hasStarted` into
+  `lib/eventTime.ts` now, and follow business rule 8 for a refused write — then implemented all three Green
+  lines against the suites unchanged: `BookingModal` over `checkTicketCount` and `previewTotal`,
+  `BookingsPage` with its entries, empty state and confirmation dialog, the new `api/bookings.ts`, the three
+  hooks that own the cache rules, `/bookings` mounted under `RequireAuth`, and the moved predicate.
+- **Assistant:** the first verification run caught the one thing the plan had got wrong — the page rendered
+  its title while the read was pending, which the suite's first case reads as "the read has settled" — so the
+  loading state now owns the page and the title arrives with the answer, recorded in `decision-log.md`. It
+  also normalised its own files to Prettier's actual output (the confirmation's `Notice` and a stray EOF
+  newline) and reported the repository-wide drift it found rather than reformatting it inside a feature
+  commit: a pre-existing `action={...}` line in `DashboardPage.tsx`, plus three files it never touched.
+- **Developer:** approved the plan and both judgement calls, asked for one `feat:` commit for the three Green
+  lines with a separate documentation commit after review, and granted one explicit permission for the
+  assistant to run the verification — 60 focused cases and then all 177 frontend tests green, typecheck,
+  lint and build clean — before committing the `feat:` stage.
+

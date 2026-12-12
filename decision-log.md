@@ -1827,15 +1827,54 @@ of one file's case list. The stage boundary itself did not move: every line's ca
 its own suite, and every line has its own evidence in the verification run. Recorded as the developer's
 decision for this batch rather than as a new convention.
 
-## 2026-12-13 — Open: does a refused booking refresh the event lists?
+## 2026-12-13 — A refused booking refreshes nothing
 
-**Decision:** not taken. No case in either booking suite pins what a refusal does to the event lists, and
-the Green must not settle it silently.
+**Decision:** the question this entry first recorded as open is settled by the spec owner: a booking write
+the API refuses invalidates neither `['events']` nor `['bookings']`, and only a success refreshes a list.
+`useBookTickets` and `useCancelBooking` therefore state their invalidations in `onSuccess` alone.
 
-**Reason:** `specs/06` business rule 8 says a failed write "leaves the lists as they were" and that "only
-a success refreshes them", while the same spec's edge case — an event that starts between the page
-loading and the booking — says the modal keeps the API's `EVENT_ALREADY_STARTED` message "and the list is
-refreshed so the card corrects itself". The two sentences disagree, so the spec owner settles them before
-the Green is written; the likely reading is business rule 8 standing, with the edge case describing what
-the visitor's next refresh shows rather than a refresh this write caused.
+**Reason:** `specs/06` business rule 8 states it outright — a failed write "leaves the lists as they were"
+and "only a success refreshes them" — while the same spec's `EVENT_ALREADY_STARTED` edge case describes what
+the visitor's next refresh shows rather than a refresh this write caused. Settling it was the spec owner's
+call rather than the Green's: no suite pins it, so a Green that decided it alone would have settled a rule
+by writing code, which is why it had been left open rather than guessed at.
+
+## 2026-12-13 — `hasStarted` gets one home; the query keys wait for the Refactor
+
+**Decision:** the comparison the card held privately moves to a new `frontend/src/lib/eventTime.ts` as
+`hasStarted(instant)` — the boundary unchanged, `startsAt <= now` (`specs/05`, business rule 5) — and both
+readers import it: a card's booking control and My Bookings' cancel action. The two query keys stay where
+they are: `['events']` and `['bookings']` remain literals in `useEventList`, `useMyBookings`, `useBookTickets`
+and `useCancelBooking` until the phase's Refactor, which owns stating the cache rules once.
+
+**Reason:** the Red recorded both as having gained a second reader and named the moment they would get one
+home as when the modal, the page and the write hooks arrive — "which is when the hoist is a change to code
+somebody is already making". The page needs the predicate, so it was hoisted in the Green that brought its
+second caller, while the keys are the Refactor's stated subject: moving them now would leave that task a
+rename, which is the reasoning Phase 4's Refactor recorded for leaving a consolidation to the task that owns
+it.
+
+## 2026-12-13 — My Bookings' title arrives with the answer
+
+**Decision:** while the read is on its way `BookingsPage` renders the loading state alone — the placeholder
+entries under one announcement — and the page's title renders with the error, empty and list states. The
+list's own state function therefore handles three settled states and the page owns the fourth.
+
+**Reason:** the committed suite reads the title as its "the read has settled" signal — it awaits the heading
+and then reads an entry synchronously — so a title standing over placeholders would let a case read a state
+it has nothing to say about; the shape also says only what is true, since a title names content that has not
+arrived. The dashboard keeps its own headings through its load because no case reads them that way, and the
+loading state is pinned by no suite, so this is one page's decision rather than a convention.
+
+## 2026-12-13 — The phase's three Green lines are one `feat:` commit, by the developer's instruction
+
+**Decision:** the three remaining Green lines of Phase 8 — the booking modal, the My Bookings page, and the
+cancel action with its confirmation — were implemented in one session and committed as a single `feat:`
+stage, following the same instruction that made the phase's four Red lines one `test:` commit.
+
+**Reason:** the three state one flow over one contract: the same booking types, the same fixture and mock
+modules, the same two write hooks and the same cache rules, so three commits would have been three slices of
+one set of files. The stage boundary itself did not move — the three are named as three lines in `tasks.md`
+and each has its own suite — and it is recorded as the developer's decision for this batch rather than as a
+new convention.
 
