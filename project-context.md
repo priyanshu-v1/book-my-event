@@ -48,7 +48,11 @@ being deployed.
 
 Backend is module-per-feature: `src/modules/<feature>/{routes,controller,service,repository,schema}.ts`
 with `auth`, `events` and `bookings` as the only features. `src/app.ts` builds the Express app and
-`src/server.ts` only listens, so Supertest tests need no port. Prisma is configured by
+`src/server.ts` only listens, so Supertest tests need no port. Two folders hold code that is not a
+feature: `src/errors/app-error.ts` is the error vocabulary — every code with the status it is
+reported with, and the `AppError` a service throws — and `src/http/` holds the response envelope
+(`successBody`, `failureBody`, `sendSuccess`) plus the two handlers `createApp()` mounts after every
+router. Prisma is configured by
 `prisma.config.ts`, which takes the connection URL from the validated environment; the schema,
 migrations and seed script live in `backend/prisma/`, `src/database/prisma.ts` holds the client
 singleton (`@prisma/adapter-pg`), and the generated client under `src/generated/` is the only
@@ -154,6 +158,6 @@ working on that app alone. Each app is installed separately (`npm --prefix backe
 Phase 0 (project setup) is in progress. In place: the PostgreSQL Compose service, the root task
 runner, the backend scaffold, the validated environment module, the Prisma wiring — CLI config,
 schema with the client generator, the singleton, and migrations run against the development and test
-databases — the CI workflow, and the Vitest + Supertest harness (serial test files, a guarded
-truncate before each test, and a smoke test). Next in Phase 0: the response envelope with its central
-error handler, and the frontend scaffold.
+databases — the CI workflow, the Vitest + Supertest harness (serial test files, a guarded
+truncate before each test, and a smoke test), and the response envelope with the error-code
+catalogue and the central error handler. Next in Phase 0: the frontend scaffold.

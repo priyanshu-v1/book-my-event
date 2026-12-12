@@ -102,3 +102,31 @@ database; CI already sets `NODE_ENV=test` at job level. Coverage needs an explic
 Vitest 4 dropped `coverage.all`, and thresholds are left to the test-report task instead of being
 guessed while most of the API does not exist yet. `src/server.ts` is only a listening entry point and
 the generated client is build output, so neither belongs in the percentage.
+
+## 2026-12-12 — The error vocabulary and the HTTP layer live in separate folders
+
+**Decision:** `backend/src/errors/app-error.ts` holds the error vocabulary — the `ErrorCode` values,
+`ERROR_CATALOGUE` (the status and default message each code carries) and the `AppError` a service
+throws — while `backend/src/http/` holds the Express-facing pieces: `envelope.ts` (`successBody`,
+`failureBody`, `sendSuccess`) and `error-handler.ts` (`notFoundHandler`, `errorHandler`), the two
+handlers `createApp()` mounts after the JSON body parser and after every router.
+
+**Reason:** a service states a rule violation with a code, and the transport is settled in one place,
+so no controller or repository invents a status code and the catalogue can be tested against
+`specs/00` on its own. The split keeps the error module free of imports (a service throws without
+touching Express) while the envelope imports only types from it, and a client can depend on the same
+code list later.
+
+## 2026-12-12 — No async wrapper, and a rejected body is bad input
+
+**Decision:** a handler may be `async` and let its promise reject; there is no `asyncHandler`
+helper. The central handler reports a thrown `AppError` with the status its code carries, treats any
+error carrying a 4xx `status` (the way `express.json()` marks a body it could not parse) as 400
+`VALIDATION_ERROR`, and reports anything else as 500 `INTERNAL_ERROR` — logged once, with a fixed
+message and no stack or database text.
+
+**Reason:** Express 5 forwards a rejected promise from a handler to the error handler on its own, so
+a wrapper would be indirection with no effect; a test pins that forwarding so a stray `try/catch` or
+a version downgrade cannot silently make handlers hang. Mapping a 4xx-marked error to
+`VALIDATION_ERROR` keeps spec rule 1 true for input that never reaches a schema, and the fixed 500
+message keeps internals out of responses (spec rule 4).

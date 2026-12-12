@@ -78,3 +78,20 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan before any file was written, ran every command in each stage,
   confirmed the Red failure was for the expected reason before Green, and asked for the CI review
   before moving on.
+
+## 2026-12-12 — Phase 0: response envelope, error catalogue, central error handler
+
+- **Assistant:** planned the Red tests around the contract rather than the implementation — the
+  catalogue checked against the statuses `specs/00` documents, both envelopes, an unknown route, a
+  thrown `AppError`, validation details, a malformed JSON body, and an unexpected error that must
+  leak nothing — then wrote the failing suites, the three modules and the `createApp()` wiring, and
+  in the Refactor pass shared the failure response between the two handlers and stopped exporting a
+  type nothing imported.
+- **Assistant:** checked Express 5's error handling against the official docs before deciding not to
+  add an `asyncHandler` wrapper (the installed Express skill only points at those docs), and pinned
+  the behaviour with a test so the decision cannot rot.
+- **Developer:** approved the plan and the module layout before any file was written, ran the Red
+  suite to confirm the failures were the expected ones, and ran every verification. Running lint
+  caught what the assistant had missed: Vitest types `expect.any(String)` as `any`, which the
+  type-aware rules reject inside a typed envelope, so the placeholder moved behind one typed matcher
+  in the test helper.
