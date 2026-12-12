@@ -300,3 +300,27 @@ suite's own clock. Seeding and one request take milliseconds, so five seconds on
 boundary check that cannot drift. The inclusive `>=` itself belongs to the service, which reads one
 `now` per request.
 
+## 2026-12-12 — The update suite states each field rule once per family
+
+**Decision:** the update suite states each field rule once — a price that is not positive,
+a date that names no instant, a category outside the four — and leaves the exhaustive matrix to
+`create.test.ts`. It keeps its own cases for what is genuinely its own: the full replacement of the
+editable fields, capacity and sold seats left alone, the body a client may not set, a past start
+date, a cancelled event, an id that is not a UUID or names no row, the guards, and the price a
+booking was sold at surviving an edit.
+
+**Reason:** `specs/03` gives `PUT` the same fields as create minus `totalSeats`, so both endpoints
+read one schema; a second copy of the matrix would prove that schema twice and double the work of
+changing it. The rules the update endpoint does not share with create are stated in full instead,
+which is why the suite is thin on validation and thorough on replacement.
+
+## 2026-12-12 — A suite's 404 case is paired with a call that succeeds
+
+**Decision:** the case that pins the refusal of an id naming no event makes a successful call to the
+same endpoint first, and asserts the 404 against the row that call left behind.
+
+**Reason:** `createApp()` answers 404 `NOT_FOUND` for a route nothing matched, so a case that
+expects 404 passes at Red — before the endpoint exists — and proves nothing; pairing it with a
+call that must answer 200 makes the case fail for the right reason at Red and, at Green, pins
+that the endpoint tells the event it knows apart from the id it does not.
+

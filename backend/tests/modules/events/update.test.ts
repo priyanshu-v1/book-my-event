@@ -181,7 +181,11 @@ describe('PUT /api/events/:id', () => {
   it('answers with the contract fields and nothing else', async () => {
     const seeded = await seedEvent();
 
-    const event = eventOf(await updateEvent(seeded.id));
+    const response = await updateEvent(seeded.id);
+
+    expect(response.status).toBe(200);
+
+    const event = eventOf(response);
 
     expect(Object.keys(event).sort()).toEqual(EVENT_FIELDS);
     expect(event.id).toBe(seeded.id);
@@ -320,15 +324,23 @@ describe('PUT /api/events/:id', () => {
     await expectUntouched(seeded.id, seeded);
   });
 
-  it('answers 404 for an id that names no event', async () => {
+  it('tells the event it knows apart from an id that names none', async () => {
     const seeded = await seedEvent();
 
-    const response = await updateEvent(UNKNOWN_ID);
+    const updated = await updateEvent(seeded.id);
 
-    expect(response.status).toBe(404);
-    expect(failureOf(response).error.code).toBe('NOT_FOUND');
-    expect(response.body).not.toHaveProperty('data');
-    await expectUntouched(seeded.id, seeded);
+    expect(updated.status).toBe(200);
+    expect(eventOf(updated).id).toBe(seeded.id);
+
+    // The successful call belongs to this case: an unmounted route answers 404 on its own, so a
+    // refusal alone would pass before the endpoint exists.
+    const afterUpdate = await storedEvent(seeded.id);
+    const unknown = await updateEvent(UNKNOWN_ID);
+
+    expect(unknown.status).toBe(404);
+    expect(failureOf(unknown).error.code).toBe('NOT_FOUND');
+    expect(unknown.body).not.toHaveProperty('data');
+    await expectUntouched(seeded.id, afterUpdate);
   });
 
   it('refuses a request with no token', async () => {

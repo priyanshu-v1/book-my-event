@@ -204,3 +204,23 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and the boundary approach, and permitted the assistant to run the
   stage's verification — typecheck and lint clean, and the twelve new cases failing with 404 because
   the event routes are not mounted yet.
+
+## 2026-12-12 — Phase 3: event update Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` (Update) and wrote the failing suite
+  `backend/tests/modules/events/update.test.ts`: the full replacement of the editable fields, the
+  response contract, capacity and sold seats left alone, `totalSeats` and the fields a client may not
+  set, one case per field-rule family, a past start date, a cancelled event, an id that is not a UUID
+  and one that names no row, both guards, and the price a booking was sold at — with an
+  `expectUntouched` helper that proves every refusal wrote nothing.
+- **Assistant:** raised the subjects the spec leaves to other suites — the code collision, owned by
+  `event-code.test.ts`, and how deep the field matrix should go — and, after the developer chose one
+  case per family, left the exhaustive matrix in `create.test.ts`.
+- **Assistant:** after the developer's run showed one case passing — a 404 expectation the unmounted
+  route's own not-found handler satisfies — and the contract case failing on a helper `TypeError`,
+  reordered that case's assertions and paired the unknown-id case with a successful update, so all
+  fifteen fail at Red on the assertion the case is about.
+- **Developer:** approved the plan and that choice, ran the suite to confirm the expected Red failure
+  (404, because the event routes are not mounted yet), decided that a malformed id is 400
+  `VALIDATION_ERROR` rather than 404, and asked for that rule to be written into `specs/03` and
+  `specs/05` instead of the decision log. The assistant ran no commands of its own.
