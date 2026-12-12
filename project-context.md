@@ -188,4 +188,11 @@ the shared event test vocabulary in `tests/helpers/events.ts`. Phase 4 added eve
 category, the body's instant rule, an amount spelling that keeps `0`), a reversed range reported
 against its closing bound alone, and one `eventFilterOf` query object shared by the listing and the
 search — the listing being the search with no filters — run by the single `findEvents(where)` read.
-Next: Phase 5, bookings.
+Phase 5 is adding bookings: `POST /api/events/:id/book` books a whole number of tickets for the
+caller over a strict schema, answers 201 with the booking contract (seven fields plus a nested event
+summary) and takes the seats with a guarded `updateMany` in the same transaction as the insert. A
+request that loses the race is therefore refused with `INSUFFICIENT_SEATS` rather than overselling,
+and the race is pinned by `tests/modules/bookings/concurrency.test.ts`, which starts several
+bookings together and asserts the seats sold can never exceed the seats the event had. Next: the
+rest of Phase 5 — `GET /api/bookings/me`, `POST /api/bookings/:id/cancel`,
+`POST /api/events/:id/add-seats` and the event-cancellation cascade.
