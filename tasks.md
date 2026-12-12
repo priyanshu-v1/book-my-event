@@ -2,9 +2,12 @@
 
 Legend: `[ ]` pending · `[~]` in progress · `[x]` done
 
-Development method: strict TDD. Every feature is one Red → Green → Refactor cycle with a separate
-commit for each step (`test:` → `feat:`/`fix:` → `refactor:`). Specs live in `specs/`; context and
-architecture decisions live in `project-context.md`.
+Development method: strict TDD for every task that carries testable behaviour — `RED` (the tests fail
+first), `GREEN` (the implementation) and `REFACTOR` (the cleanup), each step its own commit
+(`test:` → `feat:`/`fix:` → `refactor:`). A task small enough to carry all three stages in one chat is
+labelled `RED/GREEN`; a task with no behaviour to pin (documentation, configuration, design tokens) is a
+single commit, with its `docs:` update kept separate. Specs live in `specs/`; context and architecture
+decisions live in `project-context.md`.
 
 ---
 
@@ -98,25 +101,36 @@ architecture decisions live in `project-context.md`.
 
 ## Phase 7 — Dashboard & search UI
 
-- [ ] Event card component (imagery, date, venue, category, price, seats left)
-- [ ] Dashboard listing upcoming events with loading skeletons and empty state
-- [ ] Search and filter bar (name, venue, category, date range, price range)
-- [ ] RED/GREEN: card states, disabled "Book" when sold out or already started, filter behaviour
+- [ ] RED: the card's states — "Book" disabled when sold out or when the start date has passed, with the reason in text
+- [ ] RED: the dashboard's states — loading skeletons shaped like cards, and the empty state for the plain upcoming list
+- [ ] RED: filter behaviour — each filter reaching `specs/04`, a cleared filter returning to the plain list, and a refused filter shown against the field the API names
+- [ ] GREEN: event card component (imagery, date, venue, category, price, seats left)
+- [ ] GREEN: dashboard listing upcoming events with loading skeletons and empty state
+- [ ] GREEN: search and filter bar (name, venue, category, date range, price range)
+- [ ] REFACTOR: the card's states and the filter bar's field set stated once, shared by the dashboard and the search view
 
 ## Phase 8 — Booking flow & My Bookings
 
-- [ ] Book modal with ticket count control, total price preview and validation feedback
-- [ ] RED/GREEN: booking success updates seats shown in the UI; errors surface clear messages
-- [ ] My Bookings page listing the user's bookings with status
-- [ ] Cancel action with confirmation, only shown when cancellation is still possible
-- [ ] RED/GREEN: cancel restores seats and updates the list
+- [ ] RED: the ticket count control (a whole number, at least 1, bounded by the seats left) and the total preview in exact hundredths
+- [ ] RED: booking success updates seats shown in the UI; errors surface clear messages
+- [ ] RED: My Bookings lists the caller's bookings in the API's order with the status as text, and shows an empty state when there are none
+- [ ] RED: the cancel action is offered only while cancelling is still possible, and it asks for confirmation before it acts
+- [ ] RED: cancel restores seats and updates the list
+- [ ] GREEN: Book modal with ticket count control, total price preview and validation feedback
+- [ ] GREEN: My Bookings page listing the user's bookings with status
+- [ ] GREEN: Cancel action with confirmation, only shown when cancellation is still possible
+- [ ] REFACTOR: the cache rules of the booking and cancellation writes stated once (what each refreshes)
 
 ## Phase 9 — Admin UI
 
-- [ ] Admin-only navigation visibility and route guard
-- [ ] Create event form, edit event form, cancel event action with confirmation
-- [ ] Add seats action
-- [ ] RED/GREEN: forms validate before submit, duplicate code error is shown clearly
+- [ ] RED: forms validate before submit, duplicate code error is shown clearly
+- [ ] RED: the admin entries the navigation shows for an admin, with a normal user kept off the admin screens and the session intact
+- [ ] RED: cancelling an event asks for confirmation naming the event and warning about the bookings it will cancel, and every successful write refreshes the lists it affects
+- [ ] RED: adding seats asks for a whole number of at least 1 and outlines the capacity it will produce
+- [ ] GREEN: Admin-only navigation visibility and route guard
+- [ ] GREEN: Create event form, edit event form, cancel event action with confirmation
+- [ ] GREEN: Add seats action
+- [ ] REFACTOR: one form shape shared by create and edit, with the API's field errors attached to the fields they name
 
 ## Phase 10 — Documentation & submission
 
