@@ -63,7 +63,7 @@ architecture decisions live in `project-context.md`.
 - [x] RED: `GET /api/events` returns `ACTIVE` events starting now or later, ordered by start date
 - [x] RED: update rules (admin only, cancelled event rejected, malformed/unknown id — the code collision lives in the event-code suite)
 - [x] RED: `DELETE /api/events/:id` sets `CANCELLED` + `cancelledAt`; already cancelled → 409
-- [ ] GREEN: endpoints + EventService rules
+- [x] GREEN: endpoints + EventService rules
 - [ ] REFACTOR pass
 
 ## Phase 4 — Event search

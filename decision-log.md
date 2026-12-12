@@ -338,3 +338,30 @@ of cancellation rather than `createdAt` or a value an earlier request wrote. The
 confirmed bookings is `specs/05`'s subject and the booking suites test it, so a Green there cannot
 break a case here.
 
+## 2026-12-12 — A duplicate event code lost to a race is still a 409
+
+**Decision:** `insertEvent` and `saveEvent` translate a `PrismaClientKnownRequestError` with code
+`P2002` into `EVENT_CODE_TAKEN` and rethrow every other error untouched. The service keeps checking the
+code before it writes, so the rule still reads as a rule.
+
+**Reason:** the check and the write are two statements, so two requests can both pass the check for one
+code and the unique index then refuses the loser. `specs/03` rule 1 calls that case a 409, and an
+`INTERNAL_ERROR` for it would both hide the rule and be undiagnosable from outside. The translation sits
+in the repository because that layer is the one that knows `event_code` is unique. The race path has no
+test yet — a concurrency case (two parallel creates, exactly one 201 and one 409) belongs to a later Red
+task, since every non-racing request is settled by the pre-check the suites already pin.
+
+## 2026-12-12 — The event contract is serialised once, in the events service
+
+**Decision:** `PublicEvent` and `toPublicEvent` live in `modules/events/service.ts` and are exported, so
+`POST /api/events/:id/add-seats` (Phase 5) answers `data.event` with the same object. The controller
+handlers are named for the endpoint's verb — `create`, `list`, `update`, `cancel` — while the service
+functions keep the resource name (`createEvent`, `listUpcomingEvents`, `updateEvent`, `cancelEvent`) and
+the controller imports them by name.
+
+**Reason:** a booking response carries an event *summary* (`specs/05`), so the two contracts genuinely
+differ and the full event contract belongs where it is built, beside the rules that produce it, rather
+than in a shared module for a single reuse. Naming the handlers after the verb mirrors `auth`'s
+`register`/`login` and keeps the routes readable without an alias for every function whose name the
+handler would otherwise repeat.
+

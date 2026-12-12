@@ -241,3 +241,18 @@ conversations live in `prompts/`.
   context only, no request-body case, the stamp window, helpers staying local until the phase
   Refactor) and permitted the assistant to run this stage's verification: typecheck and lint clean,
   the ten new cases failing with 404, and the full backend suite red only in the five event suites.
+
+## 2026-12-12 — Phase 3: event endpoints and service rules (Green)
+
+- **Assistant:** planned the Green stage from the five failing suites and `specs/03`/`specs/01`, checked the
+  installed zod 4.6.7 declarations it depended on rather than assuming them (`z.iso.datetime({ offset })`,
+  `z.int()`, `z.uuid()`, `z.enum()` over a readonly tuple) plus the generated Prisma input that accepts a
+  decimal string, then added the events module: the strict create/update schemas sharing one editable-field
+  map, the repository, the service rules with one `assertEventCodeFree` serving both endpoints, the
+  verb-named controllers, the guarded router and the mount in `createApp()`.
+- **Assistant:** raised the three open points the plan left — a duplicate code lost to a race, where the
+  event contract serializer lives, and how the controller handlers are named beside the service functions
+  they call — and recorded the race path as still untested rather than implying it was covered.
+- **Developer:** chose the `P2002` translation so a lost race answers 409 `EVENT_CODE_TAKEN`, kept
+  `toPublicEvent` in the service for Phase 5's add-seats, chose verb-named handlers, and ran the stage's
+  verification before committing it.
