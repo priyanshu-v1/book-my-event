@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 
 import { AppError, ErrorCode } from '../../errors/app-error.js';
-import { verifyToken } from './token.js';
+import { verifyToken, type AuthUser } from './token.js';
 
 /**
  * Who is calling, and whether they may (`specs/02-authentication.md`).
@@ -61,4 +61,25 @@ export function requireAdmin(request: Request, _response: Response, next: NextFu
   }
 
   next();
+}
+
+/**
+ * The caller a guarded route is serving.
+ *
+ * `authenticate` has already put the caller on the request by the time a controller runs, so this
+ * hands it over as the type it is instead of making every handler ask whether it is there. The
+ * check stays, because the field is optional: a handler mounted without `authenticate` would
+ * otherwise read a caller nobody identified, and refusing that as unauthenticated keeps the
+ * mistake a 401 rather than a 500.
+ *
+ * @throws {AppError} UNAUTHENTICATED when no caller was identified.
+ */
+export function callerOf(request: Request): AuthUser {
+  const caller = request.user;
+
+  if (!caller) {
+    throw new AppError(ErrorCode.UNAUTHENTICATED);
+  }
+
+  return caller;
 }

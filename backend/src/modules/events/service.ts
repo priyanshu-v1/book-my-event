@@ -60,7 +60,9 @@ export function toPublicEvent(event: Event): PublicEvent {
  *
  * The event starts `ACTIVE` with every seat available — one never starts partially sold — and the
  * code reaches here already normalised by the schema, so a duplicate is found whatever casing or
- * padding the caller used, cancelled events included.
+ * padding the caller used, cancelled events included. Filling both counters in is the one write
+ * that does not go through the shared seat accounting (`modules/bookings/seats.ts`), because a new
+ * event has sold nothing yet and there is no movement to make.
  *
  * @throws {AppError} EVENT_CODE_TAKEN when another event already holds the code.
  */
@@ -183,11 +185,13 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
  * Cancels an event (`specs/03`, Cancel — logical delete).
  *
  * The row stays, the code stays reserved and the seats are left exactly as they were: the event is
- * simply no longer on sale, which is what keeps the booking history referencing it honest. The
- * cascade over confirmed bookings is `specs/05`'s subject.
+ * simply no longer on sale, which is what keeps the booking history referencing it honest. Its
+ * confirmed bookings are cancelled with it, in the same transaction, keeping the tickets and the
+ * price each was sold at (`specs/05`, Event cancellation cascade) — and returning nothing to the
+ * seats, because the event is no longer bookable at all.
  *
  * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is already
- * cancelled.
+ * cancelled — before the write or while it is being made.
  */
 export async function cancelEvent(id: string): Promise<PublicEvent> {
   await assertEventActive(id);
@@ -224,15 +228,19 @@ async function assertEventCodeFree(eventCode: string, exceptId?: string): Promis
 }
 
 /**
- * Refuses an event that is not there, or is no longer on sale (`specs/03`, Update and Cancel).
+ * Refuses an event that is not there, or is no longer on sale (`specs/03`, Update and Cancel, and
+ * `specs/05`, Adding seats).
  *
- * Both endpoints open with the same question — the event must exist and must still be `ACTIVE` — and
- * the order matters: an id naming no row is a 404 even when the caller also sent a taken code, and a
- * cancelled event is refused before the code it keeps is looked at.
+ * The three write endpoints that may only touch an event still on sale open with the same question —
+ * the event must exist and must still be `ACTIVE` — and the order matters: an id naming no row is a
+ * 404 even when the caller also sent a taken code, and a cancelled event is refused before the code
+ * it keeps is looked at. The event is handed back rather than only checked, so a caller with a
+ * question of its own about the row — the capacity a seat top-up would produce — does not read it a
+ * second time.
  *
  * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is cancelled.
  */
-async function assertEventActive(id: string): Promise<void> {
+export async function assertEventActive(id: string): Promise<Event> {
   const event = await findEventById(id);
 
   if (!event) {
@@ -242,4 +250,6 @@ async function assertEventActive(id: string): Promise<void> {
   if (event.status === 'CANCELLED') {
     throw new AppError(ErrorCode.EVENT_CANCELLED);
   }
+
+  return event;
 }

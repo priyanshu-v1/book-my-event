@@ -512,3 +512,475 @@ read is shared" that left `findUpcomingEvents` untouched for the phase's Refacto
 own `now` and its own call rather than delegating to `searchEvents`, so each endpoint's behaviour and its
 single clock read stay stated where they are.
 
+## 2026-12-12 — A booking answers with an event summary, not the event
+
+**Decision:** `data.booking` carries `id`, `tickets`, `totalPrice`, `bookedAt`, `status`, `userId` and
+a nested `event` of `id`, `eventCode`, `name`, `venue`, `startsAt` and `category`. A booking never
+carries `createdAt`, `updatedAt` or `cancelledAt`: a cancelled booking says so through `status`, and
+the seat counters and the event status stay on the event contract alone.
+
+**Reason:** `specs/05-bookings.md` names exactly those fields, and a booking is read by its owner in a
+list where the event's seat counters would be noise and would be stale the moment somebody else
+booked. Stating it once in `tests/helpers/bookings.ts`, with the sorted `BOOKING_FIELDS` and
+`BOOKING_EVENT_FIELDS` asserted against the response keys, means a column added to the schema cannot
+leak into a booking response unnoticed — the same guard the event contract already has.
+
+## 2026-12-12 — The booking test vocabulary is a helper from its first suite
+
+**Decision:** `backend/tests/helpers/bookings.ts` exists from the first booking suite, holding the
+contract, `VALID_BOOKING`, `bookingOf`, `postBooking`, `storedBooking` and `bookingCount`; the
+`createUser` factory gained an optional `role`, so a fixture for the admin case is honest. The
+`tickets` rules and every refusal except the missing token stay with the suites the later Red tasks
+write, and the price snapshot rule stays owned by `update.test.ts` rather than being restated.
+
+**Reason:** the event suites kept their helpers local until the phase Refactor *because* that Refactor
+was going to hoist them, but Phase 5's Refactor is scoped to seat accounting in the service, so local
+copies would have had no later home while eight booking suites share one contract and one call. The
+event helper already anticipates this ("the booking suites that follow all read the same object").
+
+## 2026-12-12 — A booking helper's token is required, not defaulted
+
+**Decision:** `postBooking(eventId, token, body)` takes the caller's token as a required argument,
+where the event helpers default to a signed throwaway token. A case passes
+`tokenFor('USER', user.id)`, an `ADMIN` token for a real admin row, or `null` for the request that
+carries none.
+
+**Reason:** `bookings.user_id` is a foreign key to a real row, so `helpers/auth.ts`'s `CALLER_ID` —
+which nothing is written against in the event suites — would turn a forgotten caller into a
+foreign-key violation reported as a 500. A required argument makes that mistake a compile error
+instead of a puzzling server fault.
+
+## 2026-12-12 — The ticket count's own rules get their own suite
+
+**Decision:** `backend/tests/modules/bookings/tickets.test.ts` owns the shape of `tickets` — a whole
+number of at least one, spelled as a JSON number — and states the 400 `VALIDATION_ERROR` for `0`,
+`-1`, `1.5`, `"2"`, `null` and a missing count, each refusal proved to have written no booking and
+moved no seat. The 409 `INSUFFICIENT_SEATS` refusals (more tickets than remain, a sold-out event)
+and the unknown, started and cancelled event refusals stay with the next Red task's suites, while
+the successful booking and the sold-out boundary remain `book.test.ts`'s.
+
+**Reason:** `specs/05` states the field's shape in rule 3 and the seat question as a separate
+business rule with a status and code of its own, so a suite per rule keeps the 400 contract in one
+place instead of splitting it across two suites that would each cover half. `null` joins the four
+values and the missing count the spec's edge case names because a null is no more a whole number of
+at least one than they are, and `create.test.ts` already refuses `null` for `ticketPrice` and
+`startsAt`.
+
+## 2026-12-12 — Input validation comes before the event lookup
+
+**Decision:** a booking request whose `tickets` is refused is a 400 even when the id names no
+event, because `specs/00` rule 1 validates the input before a controller reaches the service that
+looks the event up. The rule is stated in the ticket suite's docblock; no case pins it, because the
+unknown-event refusal is the next Red task's subject.
+
+**Reason:** the ordering is a cross-cutting rule `specs/00` already fixes rather than a new one,
+and it is what tells a bad count apart from a missing event — the same distinction the event suites
+draw between a malformed id and an id naming no row. Stating it where the field's rules are read
+keeps it visible without a suite reaching into another task's refusals.
+
+## 2026-12-12 — The booking refusals are two suites, split by the question they ask
+
+**Decision:** `backend/tests/modules/bookings/seats.test.ts` owns the seat-availability rule — more
+tickets than the event has left, and a sold-out event, both 409 `INSUFFICIENT_SEATS` — while
+`event-state.test.ts` owns the event the request names: an id that is not a UUID (400
+`VALIDATION_ERROR`), an id naming no row (404 `NOT_FOUND`), an event that has started (409
+`EVENT_ALREADY_STARTED`) and a cancelled event (409 `EVENT_CANCELLED`). The malformed id sits with
+the state suite, because both are the same question — what the path parameter names.
+
+**Reason:** `tickets.test.ts` had already named "the next Red task's suites" and drawn the line
+itself: the count's shape is the field's business, the seats are the event's. The two id cases follow
+`specs/00` rule 1 (input before lookup) and read as one subject, so a suite per question keeps each
+file describing one rule instead of half of two.
+
+## 2026-12-12 — A sold-out event is seeded, not sold out through the API
+
+**Decision:** `seats.test.ts` reaches the sold-out state with `createEvent({ totalSeats: 4,
+seatsAvailable: 0 })` rather than by booking the last seats away first.
+
+**Reason:** writing the state a case is about is the factory's job — the event suites seed
+`status: 'CANCELLED'` the same way — and reaching sold-out through a booking would have made a case
+about the seat question depend on the endpoint it is testing. The other direction is already
+covered: `book.test.ts` sells an event out by taking its last seats.
+
+## 2026-12-12 — The started boundary is approached from five seconds past
+
+**Decision:** the "already started" refusal is pinned twice — an event starting in 2020, and one that
+started `BOUNDARY_MARGIN_MS` (five seconds) ago.
+
+**Reason:** the margin the listing suite established. An event starting exactly now cannot be pinned
+from outside the request, because the server reads its own clock while answering, while five seconds
+in the past is far enough to be unambiguous and near enough to catch a rule that refused anything
+older than, say, a minute.
+
+## 2026-12-12 — A past and cancelled event pins no precedence
+
+**Decision:** the started and cancelled refusals are each pinned on their own: no case seeds an event
+that is both, and no order between the two checks is asserted.
+
+**Reason:** `specs/05` states both refusals but never which one wins when an event is both past and
+cancelled, so a case would decide a rule the spec leaves open and Green would be written to satisfy a
+test rather than a specification. Whichever order the service settles on can be pinned once the spec
+says so.
+
+## 2026-12-12 — The bookings router is mounted at `/api`
+
+**Decision:** `createApp()` mounts `bookingsRouter` at `/api`, after the events router, and the
+booking routes declare the whole path the spec gives them (`POST /events/:id/book` today;
+`/bookings/me`, `/bookings/:id/cancel` and `/events/:id/add-seats` in the tasks that follow). Booking
+behaviour stays in the bookings module: the events router does not import its controller.
+
+**Reason:** `specs/05` reaches a booking through the event it acts on, so the feature's endpoints have
+no common prefix of its own; one router owning all of them keeps the feature together and avoids one
+feature's routes importing another's controller. Express restores the path when a mounted router
+matches nothing, so a request no event route answered falls through to it — which is what lets the two
+routers share `/api/events`.
+
+## 2026-12-12 — `callerOf` hands the caller to a controller
+
+**Decision:** `modules/auth/middleware.ts` exports `callerOf(request): AuthUser`, which returns the
+caller `authenticate` identified and refuses an absent one as `UNAUTHENTICATED`. The bookings
+controller reads the booker's id through it, and the three Phase 5 endpoints that follow will too.
+`requireAdmin` keeps its own copy of that check.
+
+**Reason:** the request field is optional, so a handler mounted without `authenticate` would
+otherwise read a caller nobody identified — a 401 states that mistake where a 500 would hide it — and
+every endpoint that needs the caller's identity needs the same typed access. The copy left inside
+`requireAdmin` is deliberate: Phase 2's middleware is complete and its suites pass, so folding the two
+together belongs with a refactor rather than with this Green.
+
+## 2026-12-12 — A booking borrows the event schema's id reader
+
+**Decision:** the booking endpoint validates its path parameter with `eventIdSchema`, imported from
+`modules/events/schema.ts`, whose doc now reads "the path parameter of a single-event endpoint"
+instead of naming the two event write endpoints.
+
+**Reason:** "an id that names an event" is one rule, and the alternative — a second
+`z.object({ id: z.uuid() })` in the bookings schema — would be a second place for the data model's
+`UUID` decision to change. It stays in the events feature because `src/http` and `src/errors` are the
+only homes outside a feature and neither owns a request shape; the event test helper is shared with
+the booking suites for the same reason.
+
+## 2026-12-12 — A booking states the seat rule, the repository enforces it
+
+**Decision:** `bookTickets` asks the event it has already fetched whether it may be booked at all
+(`NOT_FOUND`, `EVENT_CANCELLED`, `EVENT_ALREADY_STARTED`) and refuses tickets above `seatsAvailable`
+with `INSUFFICIENT_SEATS`; `insertBooking` then takes the seats with a guarded `updateMany`
+(`seatsAvailable >= tickets`) inside one interactive `$transaction` together with the booking insert,
+where a count of zero becomes the same 409. The guard names the seats and deliberately not the
+event's status, and the price is computed in the service as `ticketPrice.mul(tickets).toFixed(2)`.
+
+**Reason:** the shape the unique event code already follows — the rule reads as a rule where the rule
+is stated, while the layer that knows the storage answers the case no pre-check can, two requests
+passing it at the same instant (`specs/05`, business rule 4). Leaving the status out keeps a zero
+count unambiguous, since a cancelled event was refused a line earlier, and at Read Committed the
+losing request re-checks the guard against the committed row, so it reports `INSUFFICIENT_SEATS`
+rather than selling a seat that is gone. The race path itself is pinned by the concurrency Red task
+that follows, not by this Green.
+
+## 2026-12-12 — The booking race is pinned by a burst, not by a forced interleaving
+
+**Decision:** `backend/tests/modules/bookings/concurrency.test.ts` states the race in three cases —
+two requests for the last seat, six requests of one ticket each on a three-seat event, and two
+requests of four tickets on a five-seat event — with every request in a case started together and
+awaited together, so they read the same event state before any of them writes. Nothing in the suite
+holds a row lock, sleeps, or otherwise reaches into the database to force an order, and the event-code
+collision two parallel creates could race on stays out of it: this task is the oversell rule alone.
+
+**Reason:** `specs/05` states the rule as "concurrent requests can never oversell", so the suite states
+it in the only form a caller can observe — the requests a caller would make, in the shape that makes
+them overlap. The outcome is deterministic for a correct implementation (a three-seat event can sell
+exactly three tickets, so exactly three requests are 201 and the rest are refused), which is what lets
+a case assert exact counts on both sides instead of a range. Forcing one interleaving with a held
+`FOR UPDATE` lock would have pinned the same guard through the database's internals, at the cost of a
+sleep in the suite and a result that depends on the lock's timing.
+
+## 2026-12-12 — A concurrency Red is evidenced by mutation
+
+**Decision:** the Red stage for the race was run by temporarily removing the `seatsAvailable` condition
+from the guarded decrement in `modules/bookings/repository.ts` (`where: { id: booking.eventId }`),
+running the suite, and restoring the line verbatim. The `test:` commit carries the suite alone; the
+mutation was never committed.
+
+**Reason:** the atomic guard was written by the Green, which needed it for booking to be correct at
+all, so the suite passes the moment it exists and a normal Red is impossible without touching
+production code. The mutation is what proves the suite is not vacuous, and it earned its keep: the
+burst and the seat-amount cases catch the removal — the losing request arrives as a 500 from the
+`events_seats_available_non_negative` CHECK instead of the spec's 409 — while
+two-requests-for-the-last-seat passes without the guard, because the service's own seat check settles
+it whenever the two requests happen to serialize. That is the distinction the suite's docblock draws
+between the spec's edge case and the rule the guard enforces.
+
+## 2026-12-12 — A refused race is asserted as the spec's 409, not as a surviving counter
+
+**Decision:** every case asserts that the number of booking rows is exactly the number of 201s, that
+each other response is `409 INSUFFICIENT_SEATS` with no `data`, and that the seats the event gave up
+equal the tickets its bookings were sold (`totalSeats - seatsAvailable`). The burst case states the
+exact counts on both sides; the seat-amount case states the one seat left where the loser would have
+taken four more.
+
+**Reason:** `CHECK (seats_available >= 0)` turns an oversell that slipped past the guard into a 500
+rather than a negative counter, so a case that asserted only "the seats are not negative" would have
+been satisfied by the wrong outcome. The codes and the arithmetic together state what `specs/05`
+business rule 4 requires and what business rule 2 adds, and the seat-amount case is what tells the
+guard apart from "one request at a time": both of its requests passed the service's own seat check, so
+only the guard can refuse the loser.
+
+## 2026-12-12 — The My-bookings rules are one suite, and a cancelled row is seeded
+
+**Decision:** `backend/tests/modules/bookings/my-bookings.test.ts` owns the two rules `specs/05` states
+for `GET /api/bookings/me` — only the caller's own bookings, most recently booked first — together
+with the empty list, the shared booking contract, a booking whose event has already started, the
+request that carries no token, and both roles. A cancelled booking is seeded through the factory with
+`status: 'CANCELLED'` rather than produced by cancelling it; the event-cancellation cascade is left to
+the task that cancels an event, the cancellation endpoint's refusals to the suite that writes them, and
+the guard's malformed or expired token to `authorization.test.ts`.
+
+**Reason:** both rules are one endpoint's answer, the reasoning that already put the whole of `specs/04`
+in one search suite, and the 401 is owned here for the same reason `book.test.ts` owns its own. A
+seeded cancelled row states the rule as `specs/05` states it — history is never hidden — without
+depending on the cascade, which is asserted where the event is cancelled: the same line `book.test.ts`
+and the event suites draw between a state a factory writes and a state an endpoint produces. The
+started-event case is listed because the endpoint states no event-visibility rule, unlike
+`GET /api/events`, so a booking that has become history is still its owner's to see.
+
+## 2026-12-12 — The booking factory takes the order and the status a case states
+
+**Decision:** `tests/helpers/factories.ts` gives `createBooking` a fourth optional options object
+(`totalPrice`, `status`, `bookedAt`), keeping `tickets` where it is, and `tests/helpers/bookings.ts`
+gains `bookingsOf(response)` and `getMyBookings(token)` — whose token is required, with `null` meaning
+none.
+
+**Reason:** the My-bookings suite states an order while `booked_at` defaults to the moment the row is
+written, so the order has to come from stamps the case chooses; `specs/05` states no tie-breaker and
+none is invented. `tickets` stays positional so the constraint, cancellation and event suites that
+already call `createBooking` are untouched, and a cancelled fixture is stamped the way the event
+factory stamps one, so no fixture describes a state the API could not reach. A required token on the
+read follows `postBooking`: the endpoint reads the caller from the token alone, so a defaulted one
+would answer an empty list for a caller that owns nothing and turn a forgotten caller into a green
+case.
+
+## 2026-12-12 — The My-bookings suite keeps the event suites' conventions
+
+**Decision:** `my-bookings.test.ts` keeps its own local `idsOf` and states its list cases as expected
+arrays — including the case that proves a cancelled booking is still listed, where the two rows are
+matched in the order their explicit `bookedAt` stamps put them in.
+
+**Reason:** `idsOf` is a per-suite convention — `events/list.test.ts` and `events/search.test.ts` each
+define their own over `eventsOf` — so hoisting it would mean editing two completed suites, the thing
+the earlier decisions avoided, while a `Map` or a `find` would introduce vocabulary no other suite
+uses. The positional comparison is deterministic because the stamps are chosen, and it cannot mislead
+when it fails: the ordering case names the order's own breakage. Both were weighed at the task's
+Refactor and left deliberately rather than overlooked; that pass instead corrected the two comments
+the Green had made stale and let `listMyBookings` read as the one expression the two event list
+functions use.
+
+## 2026-12-12 — The cancellation refusals are asked in one order, and no case pins a combination
+
+**Decision:** `POST /api/bookings/:id/cancel` answers an id naming no row with 404 before it asks
+whose booking it is, a caller who does not own the booking with 403 before it looks at the booking's
+state, and then the two states in the order the booking endpoint already states for the event's: the
+booking's own `BOOKING_ALREADY_CANCELLED` before the event's `EVENT_ALREADY_STARTED`. No case seeds a
+non-owner's already-cancelled booking, or a cancelled booking whose event has started.
+
+**Reason:** existence first is what keeps a 404 a missing resource rather than a permission question,
+and ownership before state keeps a 403 a 403 for every caller who does not own the row. `specs/05`
+fixes no precedence between the two states, so a case pinning one would decide a rule the spec leaves
+open — the line the earlier "A past and cancelled event pins no precedence" entry draws. `specs/05`
+also gives this endpoint no `EVENT_CANCELLED` refusal, so a confirmed booking on a cancelled event is
+left to the cascade that owns that state and no case describes one.
+
+## 2026-12-12 — A cancelled booking gives its seats back through a guarded write
+
+**Decision:** `cancelBookingAndReturnSeats` is one interactive `$transaction`: a guarded `updateMany`
+on `{ id, status: 'CONFIRMED' }` setting `CANCELLED` and `cancelledAt` (a count of zero is
+`BOOKING_ALREADY_CANCELLED`), then an `event.update` incrementing `seatsAvailable` by the row's
+`tickets`, then a re-read of the row with its event for the response. `totalSeats` is never touched.
+
+**Reason:** the shape the unique event code and the booking decrement already follow — the rule is
+stated in the service, where it reads as a rule, and the guard sits in the repository, because that
+layer is the one that knows the row's state. `specs/05` states no parallel-cancellation case, so no
+case pins the guard; it is there because two cancellations arriving together would otherwise return
+the same seats twice, which no seat counter can undo. The increment is knowingly the second place
+seats move: consolidating them is the phase Refactor task, which has add-seats and the cascade to
+cover as well.
+
+## 2026-12-12 — One reader for a UUID path parameter, named for what it is
+
+**Decision:** `modules/events/schema.ts` exports `idParamSchema`, renamed from `eventIdSchema`, and
+the event endpoints and both booking endpoints that name a row by id validate `request.params` with
+it.
+
+**Reason:** `/bookings/:id/cancel` names a booking, so an export called `eventIdSchema` would have
+made the name lie, while a second `z.object({ id: z.uuid() })` in the bookings schema would be a
+second place for the data model's UUID decision to change — the trade-off the earlier "A booking
+borrows the event schema's id reader" entry already weighed. Renaming states the rule once and leaves
+it in the home that entry chose.
+
+## 2026-12-12 — One clock and one predicate decide whether an event has started
+
+**Decision:** `cancelBooking` reads `now` once and hands it to `assertBookingCancellable`, which uses
+it for the event-start refusal; that same instant is stamped as `cancelledAt`. The comparison itself
+is one predicate, `hasStarted(startsAt, now)`, used by that guard and by `assertEventBookable`.
+
+**Reason:** `specs/05` business rule 5 is one sentence covering both halves — an event that has
+started cannot be booked, and a booking for an event that has started cannot be cancelled — so one
+comparison keeps the boundary from moving in one endpoint and being left behind in the other. Passing
+`now` in rather than reading a second clock is what makes the refusal and the stamp agree about which
+instant the request is.
+
+## 2026-12-12 — The cancellation suite asserts a row with its own helper
+
+**Decision:** `tests/modules/bookings/cancel.test.ts` defines its own `expectBookingUntouched` rather
+than `tests/helpers/bookings.ts` gaining one beside the events helper's `expectUntouched`.
+
+**Reason:** all six cases that read it are in that one suite, and a helper earns its place in the
+shared module when a second suite needs it — the rule the event helpers were hoisted by. The booking
+tasks still to come assert different things about a booking (add-seats moves the seats, the cascade
+moves the statuses), so nothing is shared yet.
+
+## 2026-12-12 — The seat top-up is a booking endpoint that answers the event contract
+
+**Decision:** `POST /api/events/:id/add-seats` lives in the bookings module — its route on the router
+already mounted at `/api`, guarded by `authenticate, requireAdmin` — and answers `data.event` through
+the events service's exported `toPublicEvent`. The handler is `addSeats`, the service function
+`addSeatsToEvent`, the repository write `raiseEventSeats` and the schema `addSeatsSchema`.
+
+**Reason:** `specs/05` owns seat accounting, and the decision that put the bookings router at `/api`
+already reserved this path for it, while the event contract was exported in Phase 3 for exactly this
+reuse. The handler keeps the endpoint's verb, as the other controllers do, so a service function
+named `addSeats` would have collided with it and forced an import alias the codebase deliberately
+avoids; `raiseEventSeats` uses the spec's own word ("Raise `totalSeats` and `seatsAvailable`").
+
+## 2026-12-12 — The event-active precondition is exported, and hands back the row
+
+**Decision:** `assertEventActive` is exported from `modules/events/service.ts` and returns the `Event`
+it read. `updateEvent` and `cancelEvent` ignore the return, while the bookings service reuses it and
+asks its capacity question of that same row.
+
+**Reason:** "the event must exist and must still be `ACTIVE`" is now one rule for three write
+endpoints, and returning the row spares the seat top-up a second read of an event it has just looked
+up. Nothing about `PUT` or `DELETE` changes — their suites pass untouched — so this widens the
+module's surface rather than changing behaviour.
+
+## 2026-12-12 — The seat top-up's capacity ceiling is a schema bound and a row check
+
+**Decision:** `MAX_TOTAL_SEATS` is exported from `modules/events/schema.ts` and caps `seats` in
+`addSeatsSchema`, and the service's `assertCapacityFits` then refuses a top-up whose resulting
+capacity the `int4` column could not hold with a 400 `VALIDATION_ERROR` whose `details` names `seats`.
+The suite states the bound as its own literal (`MAX_CAPACITY`), as `create.test.ts` does.
+
+**Reason:** a value the column rejects is bad input rather than the 500 it would otherwise become —
+the rule the event bodies already follow — but only the event knows the capacity a top-up starts
+from, so the sum is a question about the row and no schema can ask it. It is the one 400 a service
+raises rather than the schema, and the reason is stated where it is raised. No case pins a pair of
+concurrent top-ups that together exceed the column: `specs/05` states no such case.
+
+## 2026-12-12 — A seat top-up is guarded by the event's status, not only its id
+
+**Decision:** `raiseEventSeats` is one interactive `$transaction`: a guarded `updateMany` whose `where`
+names both the id and `status: 'ACTIVE'`, incrementing `totalSeats` and `seatsAvailable` by the same
+amount, a count of zero becoming `EVENT_CANCELLED`, then `findUniqueOrThrow` for the answer.
+
+**Reason:** the service's pre-check states the rule where it reads as a rule, and this covers the one
+case that check cannot — a cancellation arriving between it and the write, which would otherwise
+reopen seats on an event nobody can book. The shape is the one the booking decrement and the
+cancellation already follow, with the row read back inside the transaction so the response carries
+what was written rather than what was read before it. Increments compose, so no seat guard is needed
+and none is invented.
+
+## 2026-12-12 — A started event can still be topped up
+
+**Decision:** `tests/modules/bookings/add-seats.test.ts` pins that an event which has already started
+but is still `ACTIVE` accepts a top-up, and no case pins a precedence between a started event and
+anything else.
+
+**Reason:** `specs/05` (Adding seats) names cancellation as this endpoint's only refusal, while the
+started-event rule belongs to booking and cancelling — `specs/03` rule 2 makes a past event
+unbookable, not unmanageable — so capacity stays the admin's to change until the event is cancelled.
+Without the case, a Green that reused the booking precondition would have passed every other case in
+the suite.
+
+## 2026-12-12 — The add-seats suite owns the endpoint, and its refusals are stated once
+
+**Decision:** one `add-seats.test.ts` holds the whole rule — the counters, the contract, the reopened
+seats, the started event, every rejected body, the malformed and unknown id, the cancelled event and
+both guards — with a local `fieldsRefused(id, body)` helper for the assertions every rejected body
+shares. The request helper it uses, `addSeats(eventId, token, body)` in `tests/helpers/bookings.ts`,
+takes its token as a required argument like the other booking calls.
+
+**Reason:** one endpoint is one suite, the reasoning that already put the whole of `specs/04` in one
+search suite and both my-bookings rules in one file, while `fieldsRefused` is the shape
+`events/search.test.ts` already uses. A required token is what makes a case state the role it is
+about — an admin's top-up against a normal user's 403 — instead of inheriting one.
+
+## 2026-12-12 — The cascade is written where the event is cancelled, in one transaction
+
+**Decision:** `modules/events/repository.ts`'s `markEventCancelled(id, cancelledAt)` is now one
+interactive `$transaction`: a status-guarded `event.updateMany({ where: { id, status: 'ACTIVE' } })`
+whose zero count is `EVENT_CANCELLED`, then `booking.updateMany({ where: { eventId, status:
+'CONFIRMED' } })` stamping the same instant, then `event.findUniqueOrThrow` for the answer. The
+cascade stays in the events repository rather than moving to the bookings module.
+
+**Reason:** `specs/03` states the cascade as part of cancelling the event, so the repository behind
+that endpoint is the layer that owns the write, while the bookings repository would have made `events`
+import `bookings` when `bookings` already imports `events`. The guard is the shape `raiseEventSeats`
+established — a cancellation arriving between the service's check and the write cannot re-stamp an
+event that is already withdrawn — and the bookings' own guard is what leaves a booking its owner had
+already cancelled alone. `specs/05` states no parallel-cancel case, so no case pins the guard;
+recorded here rather than implied.
+
+## 2026-12-12 — One instant stamps the event and the bookings it cascades to
+
+**Decision:** the `cancelledAt` the service read once is written to the event and to every booking the
+cascade cancels, and `tests/modules/bookings/cascade.test.ts` asserts the booking's stamp lies inside
+the request's own window — widened by a named margin — rather than equal to the event's.
+
+**Reason:** `specs/05` cancels those bookings with the event, and one clock per request is what
+`cancelBooking` already does, so the two stamps cannot disagree about which moment the request was.
+Pinning equality would fix a design choice the spec leaves open, while the window still proves the
+instant is the moment of cancellation rather than `bookedAt` or an earlier request.
+
+## 2026-12-12 — The cascade is one booking suite, and its negatives are paired
+
+**Decision:** `tests/modules/bookings/cascade.test.ts` owns the cascade in ten cases, every case that
+asserts what survived paired with a booking that must move, and `events/cancel.test.ts` keeps its
+wording that the cascade is "tested in the booking suites".
+
+**Reason:** the three suites that already existed each disclaim the cascade and name the booking
+suites as its home. A case asserting only what survived passes before the cascade exists, so pairing
+is what makes it fail for the right reason — the rule the event suites' unknown-id case already
+follows. The event suite is a completed Phase 3 file whose sentence remains true, so it was left
+alone.
+
+## 2026-12-12 — The untouched-booking assertion is shared once a second suite reads it
+
+**Decision:** `expectBookingUntouched` moved from `bookings/cancel.test.ts` to
+`tests/helpers/bookings.ts`, and both suites import it.
+
+**Reason:** the cancellation suite's own entry recorded that the helper would move "when a second
+suite needs it", and the cascade suite now asserts the same contract — one witness list for a booking
+row that must not have moved, so a column added to the model is answered in one place instead of two.
+
+## 2026-12-12 — Seat accounting is one module, and the repository keeps its transactions
+
+**Decision:** `modules/bookings/seats.ts` holds every statement that changes a seat counter —
+`takeSeats(tx, eventId, tickets)` (a guarded decrement, a count of zero is `INSUFFICIENT_SEATS`),
+`returnSeats(tx, eventId, tickets)` (an increment, with `totalSeats` deliberately untouched) and
+`raiseSeats(tx, id, seats)` (a status-guarded increment of both counters, a count of zero is
+`EVENT_CANCELLED`) — each taking the transaction client its caller opened. `insertBooking`,
+`cancelBookingAndReturnSeats` and `raiseEventSeats` keep their own `prisma.$transaction`, their
+row-level guards and their re-reads, and call the shared statement inside them. Two writes are named
+in the module as deliberate exceptions: `createEvent` initialises both counters as it inserts the
+row, and the cascade in `markEventCancelled` moves no counter at all.
+
+**Reason:** `specs/05` business rule 1 asks for one place to own seat accounting, and the phase had
+gathered three copies of "how a seat counter moves" in one repository, each free to drift while the
+endpoints around it were still being built. The module lives in the feature that owns seat accounting
+(`specs/05`, and the endpoint that adds the seats) rather than in a new shared folder, which keeps
+`src/errors` and `src/http` the only homes outside a feature, and passing the transaction client in
+keeps every transaction boundary and every guard that is about a row rather than about a counter
+exactly where it was — a move, not a redesign. Naming the cascade and event creation as exceptions is
+exact rather than tidy: `specs/01` says cancelling an event changes no counter, so there is no
+statement to share, and `createEvent` is the one write that sets both counters without moving them.
+The guard's new home also moves the file the earlier "A concurrency Red is evidenced by mutation"
+entry points at: the mutation still removes the `seatsAvailable` condition, now in `seats.ts`.

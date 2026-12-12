@@ -4,7 +4,7 @@ import { sendSuccess } from '../../http/envelope.js';
 import { validate } from '../../http/validate.js';
 import {
   createEventSchema,
-  eventIdSchema,
+  idParamSchema,
   searchEventsSchema,
   updateEventSchema,
 } from './schema.js';
@@ -46,7 +46,7 @@ export async function search(request: Request, response: Response): Promise<void
 
 /** `PUT /api/events/:id` — replaces the editable fields and answers 200 with the event. */
 export async function update(request: Request, response: Response): Promise<void> {
-  const { id } = validate(eventIdSchema, request.params);
+  const { id } = validate(idParamSchema, request.params);
   const event = await updateEvent(id, validate(updateEventSchema, request.body));
 
   sendSuccess(response, 'event', event);
@@ -54,7 +54,7 @@ export async function update(request: Request, response: Response): Promise<void
 
 /** `DELETE /api/events/:id` — cancels the event and answers 200 with it. */
 export async function cancel(request: Request, response: Response): Promise<void> {
-  const { id } = validate(eventIdSchema, request.params);
+  const { id } = validate(idParamSchema, request.params);
 
   sendSuccess(response, 'event', await cancelEvent(id));
 }

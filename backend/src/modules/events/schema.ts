@@ -16,10 +16,11 @@ import { z } from 'zod';
 /**
  * The bounds the columns themselves fix (`specs/01-data-model.md`): money is `DECIMAL(10,2)` and
  * capacity is an `int4`, so a value outside these ranges could not be stored and is bad input rather
- * than a business limit.
+ * than a business limit. Capacity is exported because a seat top-up measures the count it is given
+ * against the same range (`specs/05`, Adding seats).
  */
 const MAX_TICKET_PRICE = 99_999_999.99;
-const MAX_TOTAL_SEATS = 2_147_483_647;
+export const MAX_TOTAL_SEATS = 2_147_483_647;
 
 /** An amount of at most two decimals, as a JSON number spells it; the form also keeps `1e-7` out. */
 const TWO_DECIMAL_AMOUNT = /^\d+(?:\.\d{1,2})?$/;
@@ -140,8 +141,13 @@ function hundredthsOf(amount: string): bigint {
   return BigInt(whole + fraction.padEnd(2, '0'));
 }
 
-/** The path parameter both single-event endpoints take; an id that is not a UUID is bad input. */
-export const eventIdSchema = z.object({ id: z.uuid() });
+/**
+ * The path parameter of an endpoint that names one row — the event an event endpoint acts on, and
+ * the booking a cancellation names (`specs/05`). Both ids are the UUID `specs/01-data-model.md`
+ * fixes, so one reader serves them; an id that is not one is bad input (`specs/00` rule 1) rather
+ * than a missing resource.
+ */
+export const idParamSchema = z.object({ id: z.uuid() });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;

@@ -76,16 +76,16 @@ architecture decisions live in `project-context.md`.
 
 ## Phase 5 — Bookings
 
-- [ ] RED: book success (correct `totalPrice`, `CONFIRMED`, `bookedAt`, seats decremented)
-- [ ] RED: invalid ticket counts (0, −1, 1.5, "2", missing) → 400 and seats unchanged
-- [ ] RED: tickets greater than available, sold-out event, unknown event, past event, cancelled event
-- [ ] GREEN: `POST /api/events/:id/book` with atomic guarded seat decrement
-- [ ] RED: concurrency — parallel bookings can never oversell
-- [ ] RED/GREEN: `GET /api/bookings/me` returns only the caller's bookings, including cancelled ones
-- [ ] RED/GREEN: `POST /api/bookings/:id/cancel` — owner only (403), before start, once only, seats restored
-- [ ] RED/GREEN: `POST /api/events/:id/add-seats` (admin only, raises both counters, rejected when cancelled)
-- [ ] RED/GREEN: cancelling an event cancels its confirmed bookings
-- [ ] REFACTOR: consolidate seat accounting in one place
+- [x] RED: book success (correct `totalPrice`, `CONFIRMED`, `bookedAt`, seats decremented)
+- [x] RED: invalid ticket counts (0, −1, 1.5, "2", missing) → 400 and seats unchanged
+- [x] RED: tickets greater than available, sold-out event, unknown event, past event, cancelled event
+- [x] GREEN: `POST /api/events/:id/book` with atomic guarded seat decrement
+- [x] RED: concurrency — parallel bookings can never oversell
+- [x] RED/GREEN: `GET /api/bookings/me` returns only the caller's bookings, including cancelled ones
+- [x] RED/GREEN: `POST /api/bookings/:id/cancel` — owner only (403), before start, once only, seats restored
+- [x] RED/GREEN: `POST /api/events/:id/add-seats` (admin only, raises both counters, rejected when cancelled)
+- [x] RED/GREEN: cancelling an event cancels its confirmed bookings
+- [x] REFACTOR: consolidate seat accounting in one place
 
 ## Phase 6 — Frontend foundation
 

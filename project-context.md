@@ -50,7 +50,8 @@ being deployed.
 
 Backend is module-per-feature: `src/modules/<feature>/{routes,controller,service,repository,schema}.ts`
 with `auth`, `events` and `bookings` as the only features, and a feature may add files of its own
-beside those five (auth has `password.ts`, `token.ts`, `middleware.ts` and `express.d.ts`).
+beside those five (auth has `password.ts`, `token.ts`, `middleware.ts` and `express.d.ts`; bookings
+has `seats.ts`, the one place a seat counter moves).
 `src/app.ts` builds the Express app and `src/server.ts` only listens, so Supertest tests need no
 port. Two folders hold code that is not a feature: `src/errors/app-error.ts` is the error vocabulary
 — every code with the status it is reported with, and the `AppError` a service throws — and
@@ -188,4 +189,22 @@ the shared event test vocabulary in `tests/helpers/events.ts`. Phase 4 added eve
 category, the body's instant rule, an amount spelling that keeps `0`), a reversed range reported
 against its closing bound alone, and one `eventFilterOf` query object shared by the listing and the
 search — the listing being the search with no filters — run by the single `findEvents(where)` read.
-Next: Phase 5, bookings.
+Phase 5 added bookings: `POST /api/events/:id/book` books a whole number of tickets for the
+caller over a strict schema, answers 201 with the booking contract (seven fields plus a nested event
+summary) and takes the seats with a guarded `updateMany` in the same transaction as the insert. A
+request that loses the race is therefore refused with `INSUFFICIENT_SEATS` rather than overselling,
+and the race is pinned by `tests/modules/bookings/concurrency.test.ts`, which starts several
+bookings together and asserts the seats sold can never exceed the seats the event had. The same
+phase's `GET /api/bookings/me` lists the caller's own bookings, newest first and cancelled ones
+included, and `POST /api/bookings/:id/cancel` marks one the caller made `CANCELLED` — only while it
+is `CONFIRMED` and its event has not started — stamping `cancelledAt` and returning its tickets
+through a guarded write in the same transaction. `POST /api/events/:id/add-seats` raises an event's
+capacity and its seats available by the same amount for an admin — the one path capacity moves —
+refusing a cancelled event through a status-guarded write and a capacity beyond the `int4` column as
+a 400 naming `seats`. Cancelling an event cancels the bookings it had sold, in the same transaction:
+the event's status moves through a status-guarded write and each booking still `CONFIRMED` becomes
+`CANCELLED` at the same instant, with no seat returned. The phase's refactor then gave seat
+accounting one home: `modules/bookings/seats.ts` holds `takeSeats`, `returnSeats` and `raiseSeats`,
+the three statements booking, cancellation and add-seats call inside the transactions they already
+owned, while event creation initialises both counters and the event-cancellation cascade moves
+neither. Phase 6 (frontend foundation) is next.

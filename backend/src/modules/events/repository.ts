@@ -5,9 +5,9 @@ import { Prisma, type Category } from '../../generated/prisma/client.js';
 /**
  * Data access for the events feature (`specs/00` keeps data access in repositories).
  *
- * Looking an event up by id or code, writing one, listing the ones a query describes and stamping
- * a cancellation is all this feature asks of the database; every decision about those rows belongs
- * to the service.
+ * Looking an event up by id or code, writing one, listing the ones a query describes, and
+ * cancelling one with the bookings it had sold is all this feature asks of the database; every
+ * decision about those rows belongs to the service.
  */
 
 /** The columns a creation writes; the id, the status and the timestamps are the database's own. */
@@ -66,11 +66,39 @@ export async function saveEvent(id: string, fields: EditableEvent) {
   }
 }
 
-/** Marks the event `id` cancelled at `cancelledAt`, keeping its row and its code. */
+/**
+ * Cancels the event `id` at `cancelledAt` and cancels the bookings it had already sold.
+ *
+ * The event's status moves through a guarded statement rather than a read and a write: only a row
+ * still `ACTIVE` is cancelled, so a cancellation arriving between the service's check and this
+ * write cannot re-stamp an event that is already withdrawn (`specs/03`, Cancel rule 4). A guard
+ * that matched nothing is the `EVENT_CANCELLED` the spec names. The event's confirmed bookings
+ * become `CANCELLED` at the same instant, in the same transaction (`specs/05`, Event cancellation
+ * cascade), keeping the tickets and the price each was sold at; their own guard is what leaves a
+ * booking its owner had already cancelled alone. No seat is returned, because the event is no
+ * longer bookable at all (`specs/01-data-model.md`, Seat accounting model) — which is why this
+ * write calls no seat-accounting statement: cancelling an event is the one operation that sits
+ * outside the shared accounting in `modules/bookings/seats.ts`.
+ *
+ * @throws {AppError} EVENT_CANCELLED when the event is no longer `ACTIVE`.
+ */
 export function markEventCancelled(id: string, cancelledAt: Date) {
-  return prisma.event.update({
-    where: { id },
-    data: { status: 'CANCELLED', cancelledAt },
+  return prisma.$transaction(async (tx) => {
+    const cancelled = await tx.event.updateMany({
+      where: { id, status: 'ACTIVE' },
+      data: { status: 'CANCELLED', cancelledAt },
+    });
+
+    if (cancelled.count === 0) {
+      throw new AppError(ErrorCode.EVENT_CANCELLED);
+    }
+
+    await tx.booking.updateMany({
+      where: { eventId: id, status: 'CONFIRMED' },
+      data: { status: 'CANCELLED', cancelledAt },
+    });
+
+    return tx.event.findUniqueOrThrow({ where: { id } });
   });
 }
 

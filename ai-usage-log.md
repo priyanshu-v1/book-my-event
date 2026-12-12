@@ -323,3 +323,225 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and chose the recommended option, then permitted the assistant to
   run the stage's verification — typecheck, lint and Prettier clean, and all 203 backend tests green
   with the list and search suites included — before committing the `refactor:` stage.
+
+## 2026-12-12 — Phase 5: booking success Red tests
+
+- **Assistant:** planned the Red stage from `specs/05`/`specs/00` against the events module and the
+  four event suites, settling six decisions with the developer before writing anything — the booking
+  contract (seven fields plus a nested event summary, no `cancelledAt`), the booking test vocabulary
+  as a helper from the first suite rather than at the phase Refactor, the `tickets` rules and every
+  refusal left to the next Red tasks, the price snapshot left to `update.test.ts`, both authentication
+  cases kept here, and the `feature/bookings` branch. It then wrote `tests/helpers/bookings.ts` and
+  the seven-case suite `tests/modules/bookings/book.test.ts`, and gave `createUser` an optional role.
+- **Assistant:** raised the one trap the event helpers would have carried over — a defaulted token
+  names no row, which for a booking is a foreign-key violation reported as a 500 — and made the
+  booking helper's token a required argument instead; it also chose `19.99 × 3` for the
+  decimal-arithmetic case because a float round trip makes that amount visibly wrong, and kept every
+  case's status assertion ahead of reading `data` so a Red cannot fail on a helper `TypeError`.
+- **Developer:** approved the plan and decisions A–F, chose the optional `role` parameter, created and
+  switched to the `feature/bookings` branch, and permitted the assistant to run the stage's
+  verification — typecheck and lint clean, the seven new cases failing with 404 because the route is
+  not mounted, and the existing 203 tests green — before committing the `test:` stage.
+
+## 2026-12-12 — Phase 5: invalid ticket counts Red tests
+
+- **Assistant:** planned the Red stage from `specs/05` (Booking rule 3, business rule 2 and the
+  edge case naming 0, a negative number, 1.5, `"2"` and a missing count) and wrote
+  `backend/tests/modules/bookings/tickets.test.ts`: the five shapes plus `null`, each a 400
+  `VALIDATION_ERROR` naming `tickets`, and each refusal proved to have written no booking and left
+  `seatsAvailable` untouched. No source, helper or factory needed changing — `postBooking`,
+  `bookingCount` and `expectUntouched` already carried everything the cases read.
+- **Assistant:** raised the four points the plan left open — the suite's name and split, whether
+  the 409 `INSUFFICIENT_SEATS` refusals belong to this task, whether `null` joins the loop, and
+  whether the validation-before-lookup ordering gets a case — and recorded the answers in
+  `decision-log.md`.
+- **Developer:** approved the plan and all four decisions (suite named for the field, 400 shapes
+  only, `null` included, ordering documented but not pinned) and ran the stage's verification —
+  typecheck and lint clean, the two new cases failing with 404 because the route is not mounted,
+  and the existing 210 tests green — before committing the `test:` stage.
+
+## 2026-12-12 — Phase 5: booking seat and event-state Red tests
+
+- **Assistant:** planned the Red stage from `specs/05` (Booking rules 2 and 3, business rules 2 and 5,
+  the edge cases) against the two existing booking suites and settled five decisions with the
+  developer before writing anything — two suites split by the question they ask, the malformed id 400
+  in the state suite, the sold-out state seeded through the factory, the started boundary approached
+  from five seconds past, and no precedence invented between a past and a cancelled event. It then
+  wrote `tests/modules/bookings/seats.test.ts` (two cases) and `event-state.test.ts` (five cases,
+  including the paired-success 404 the event suites established), reusing `postBooking`, `bookingOf`,
+  `bookingCount`, `expectUntouched`, `storedEvent` and `UNKNOWN_ID` unchanged.
+- **Assistant:** chose the part-sold fixture (`totalSeats: 10, seatsAvailable: 3`) so the two counts
+  tell `seatsAvailable` apart from `totalSeats`, kept every comment inside the 100-column convention
+  by hand, and recorded the five decisions in `decision-log.md`.
+- **Developer:** approved the plan and decisions A–E, and permitted the assistant to run this stage's
+  verification — typecheck, lint and Prettier clean, the seven new cases failing with 404 because the
+  route is not mounted, and the full suite at 203 passing with all 16 failures confined to the four
+  booking suites — before committing the `test:` stage.
+
+## 2026-12-12 — Phase 5: booking endpoint (Green)
+
+- **Assistant:** planned the Green stage from the four failing booking suites and `specs/05`/`specs/00`
+  and settled six decisions with the developer before writing anything — the bookings router mounted
+  at `/api` and owning `/events/:id/book`, `callerOf` in the auth middleware, the events schema's
+  `eventIdSchema` reused for the path parameter, a readable seat pre-check beside an atomic guarded
+  decrement, the names `bookTickets`/`book`/`bookTicketsSchema`/`toPublicBooking`/`insertBooking`, and
+  one interactive `prisma.$transaction`. It then added the bookings module (schema, repository,
+  service, controller, routes), the mount in `createApp()`, the `callerOf` helper, and widened the
+  `eventIdSchema` doc comment the reuse had made stale.
+- **Assistant:** checked the installed Prisma 7 declarations before relying on them rather than
+  assuming them — the runtime's bundled decimal.js (`mul(n: Decimal.Value): Decimal`, `toFixed`),
+  `Prisma.BookingGetPayload`, and the interactive `$transaction` overload — and kept the guarded
+  `updateMany` free of the event's status so its zero count stays unambiguous.
+- **Developer:** approved the plan and decisions A–F, granted one explicit permission for the
+  assistant to run the stage's verification (typecheck, lint and Prettier clean, and 219 tests green
+  with the 16 booking cases included and no existing test touched), and committed the `feat:` stage
+  before the documentation update.
+
+## 2026-12-12 — Phase 5: concurrency Red tests
+
+- **Assistant:** planned the Red stage from `specs/05` (business rule 4 and the parallel-requests edge
+  case) against the four existing booking suites, and wrote
+  `tests/modules/bookings/concurrency.test.ts`: three cases that start several bookings together and
+  await them together — two requests for the last seat, a burst of six requests of one ticket on a
+  three-seat event, and two requests of four tickets on a five-seat event. Each case pins the seats
+  the bookings were sold against the seats the event gave up, asserts every refusal is the 409
+  `INSUFFICIENT_SEATS` the spec names rather than the 500 the `seats_available` CHECK raises, and
+  checks the winning booking belongs to the caller that sent the winning request. No helper or factory
+  needed changing, and no event-code race was written — the stage stayed on the oversell rule.
+- **Assistant:** raised the one problem the stage had — the atomic guard had been written by the Green
+  (which needed it for booking to be correct), so the suite could not fail on its own — and, on the
+  developer's instruction, evidenced the Red by temporarily removing the `seatsAvailable` condition
+  from the guarded decrement, confirming the burst and the seat-amount cases fail with 500 instead of
+  409, and restoring the guard verbatim (an empty `git diff` proves it). It also chose the burst shape
+  over a lock-forcing interleaving, keeping the suite at the requests a caller would actually make.
+- **Developer:** approved the plan and the mutation approach, and gave one explicit permission for the
+  assistant to run this stage's verification — typecheck, lint and Prettier clean, the three new cases
+  green and stable across repeated runs, and the full backend suite at 222 passing — then committed
+  the `test:` stage.
+
+## 2026-12-12 — Phase 5: my-bookings (Red → Green → Refactor)
+
+- **Assistant:** planned the task from `specs/05` (My bookings), settled the seven decisions it raised
+  with the developer before writing anything, and wrote
+  `backend/tests/modules/bookings/my-bookings.test.ts`: only the caller's own bookings, the
+  newest-first order, a cancelled booking staying in the list, the empty list inside `data`, the shared
+  booking contract, a booking whose event has already started, the request with no token, and both
+  roles. It added `bookingsOf` and `getMyBookings(token)` to the booking helper and gave the booking
+  factory a fourth optional options object, leaving the four existing call sites untouched, and kept
+  every case's status assertion ahead of reading `data`.
+- **Assistant:** implemented the Green as one read, one serializer and no new contract —
+  `findBookingsByUser` reading the caller's rows with `bookedAt` descending and the event included,
+  `listMyBookings` reusing `toPublicBooking`, a `listMine` handler reading the caller through
+  `callerOf`, and the guarded route on the router already mounted at `/api` — then, at the Refactor,
+  corrected the two comments the Green had made stale and let the service read as the one expression
+  the event list functions use. It weighed the suite's local `idsOf` and its positional assertions and
+  left both deliberately, with reasons recorded in `decision-log.md`.
+- **Assistant:** under the developer's per-stage permission ran typecheck, lint, a Prettier check and
+  the backend suite at both stages (230 tests green), and found the repository-wide Prettier drift that
+  per-file checks had hidden: the generated Prisma client is not in `.prettierignore`, and nine
+  committed files lack a final newline. Both were reported rather than changed.
+- **Assistant:** on request added the rule that a task labeled `RED/GREEN` in `tasks.md` carries its
+  Red, Green, Refactor and documentation in one chat, after the developer decided this task's Green
+  would follow its Red here instead of in a fresh chat, and then rewrote this log entry to describe the
+  whole task rather than its first stage.
+- **Developer:** approved the plan and its decisions, committed each stage separately (`test:`,
+  `feat:`, `refactor:`), and ran the suite and Prettier checks of its own as well.
+
+## 2026-12-12 — Phase 5: cancelling a booking (Red → Green → Refactor)
+
+- **Assistant:** planned the task from `specs/05` (Cancellation) against the four existing booking
+  suites and settled the decisions with the developer before writing anything — the refusals' order
+  (exists → owner → already cancelled → event started) with no case pinning a combination the spec
+  leaves open, no `EVENT_CANCELLED` refusal because the cascade owns that state, the response contract
+  unchanged with `cancelledAt` asserted on the stored row, no request-body case, and the new
+  `cancelBooking` helper's token required like the other booking calls'. It then wrote
+  `tests/modules/bookings/cancel.test.ts` — twelve cases over the cancellation itself, the contract,
+  the tickets returned, the three ownership answers, the second cancellation, the started event at
+  both its far and near boundaries, the malformed id, the unknown id paired with a successful cancel,
+  and the request with no token, every refusal proving the booking and the seats untouched — and added
+  `cancelBooking` to the booking helper.
+- **Assistant:** implemented the Green as the schema rename (`eventIdSchema` → `idParamSchema`, one
+  reader for both features' UUID path parameters), `findBookingById` plus the transactional
+  `cancelBookingAndReturnSeats` with its guarded `updateMany`, the `cancelBooking` rule with
+  `assertBookingCancellable`, the `cancel` handler and the route; then, at the Refactor, extracted
+  `hasStarted` so the event-start boundary is stated once for booking and for cancelling. It left seat
+  accounting split deliberately, since consolidating it is the phase-level task that must also cover
+  add-seats and the cascade.
+- **Developer:** approved the plan and its decisions — choosing the rename over a duplicate schema —
+  and ran and reviewed every stage's verification (Red: the twelve cases failing with 404; Green and
+  Refactor: 242 tests green, typecheck, lint and Prettier clean), committing each stage separately
+  (`test:`, `feat:`, `refactor:`) before the documentation update.
+
+## 2026-12-12 — Phase 5: adding seats (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/05` (Adding seats), `specs/03` and `specs/01`
+  against the bookings and events modules and settled six decisions with the developer before writing
+  anything — the endpoint's home and contract, the exported precondition, the capacity ceiling, the
+  guarded write, the started-event case, and the suite's shape with a required token. It then wrote
+  `VALID_ADD_SEATS` and `addSeats(eventId, token, body)` in `tests/helpers/bookings.ts` and the
+  fifteen-case suite `tests/modules/bookings/add-seats.test.ts`, which the developer ran at Red: all
+  fifteen failing with 404 because the route was not mounted, while typecheck, lint and Prettier were
+  clean.
+- **Assistant:** implemented the Green as the exported `MAX_TOTAL_SEATS`, `assertEventActive` returning
+  the row it read, `addSeatsSchema`, the status-guarded `raiseEventSeats`, `addSeatsToEvent` with
+  `assertCapacityFits`, the `addSeats` handler and the guarded route; at the Refactor it gave the two
+  seat guards one shape and the suite a local `fieldsRefused` helper, as `search.test.ts` has. It read
+  `validate` and the error handler before relying on a service-raised 400 that names a field, and
+  raised the naming the handler/service split forced (handler `addSeats`, service `addSeatsToEvent`,
+  repository `raiseEventSeats`) instead of hiding it behind an import alias. The runs caught two faults
+  of its own refactor — an unused `supertest` import and a signature Prettier wanted wrapped — both
+  fixed before the stage was handed over, and consolidating seat accounting was left to the
+  phase-level task, which also has the cascade to cover.
+- **Developer:** approved the plan with one change — a status-guarded write rather than a plain update,
+  so a cancellation arriving mid-request cannot reopen seats — and ran and reviewed every stage's
+  verification (Red: the fifteen cases failing with 404; Green and Refactor: 257 tests green,
+  typecheck, lint and Prettier clean), committing each stage separately (`test:`, `feat:`,
+  `refactor:`) before the documentation update.
+
+## 2026-12-12 — Phase 5: the event-cancellation cascade (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/05` (Event cancellation cascade), `specs/03`
+  and `specs/01` against the events and bookings modules, and settled five decisions with the
+  developer before writing anything — the suite's home, the cascade staying in the events repository,
+  the status-guarded write, one instant for both stamps, and the request-window assertion. It then
+  wrote `backend/tests/modules/bookings/cascade.test.ts` (ten cases: the cascade over each confirmed
+  booking, the tickets, price and booking moment kept, no seats returned, other events' bookings and
+  already-cancelled ones left alone, each owner's list, the stamp window, the refused second
+  cancellation, a refused cancellation paired with an admin's success, and an event that has already
+  started), pairing every case that asserts what survived with a booking that must move so none of
+  them passes before the cascade exists. It also raised one case beyond the plan — an event that has
+  already started, whose booking its owner can no longer cancel, so the cascade is its only path to
+  `CANCELLED`.
+- **Assistant:** implemented the Green as one transaction in `markEventCancelled` — a status-guarded
+  `updateMany` whose zero count is `EVENT_CANCELLED`, then the guarded write over the event's
+  confirmed bookings at the same instant, then the row read back — and corrected the two docblocks the
+  change had made incomplete; at the Refactor it hoisted `expectBookingUntouched` into
+  `tests/helpers/bookings.ts`, the move the cancellation suite's own decision-log entry had deferred
+  until a second suite needed it, and left the Phase 3 event suite untouched. The runs caught one
+  fault of its own: a new docblock line at 101 characters, rewrapped before the stage was handed over.
+- **Developer:** approved the plan and decisions A–E, choosing the status-guarded write and keeping the
+  paired refused-cancellation case, and ran and reviewed every stage's verification (Red: the ten
+  cases failing because the cascade did not exist; Green and Refactor: the full backend suite green
+  with typecheck, lint and a Prettier check clean), committing each stage separately (`test:`,
+  `feat:`, `refactor:`) before the documentation update.
+
+## 2026-12-12 — Phase 5: consolidating seat accounting (Refactor)
+
+- **Assistant:** planned the phase's Refactor from `specs/05` business rule 1 by locating every place
+  a seat counter moved and settled five decisions with the developer before writing anything — the new
+  `modules/bookings/seats.ts` as the single home, the names `takeSeats`/`returnSeats`/`raiseSeats`,
+  capacity validation staying with the service and the events schema, `createEvent`'s initial counters
+  left in place as the documented exception, and the repository-layout line in `project-context.md`
+  gaining the new file. It then created the module (three functions taking `Prisma.TransactionClient`,
+  each carrying the guard its own statement needs), rewired `insertBooking`,
+  `cancelBookingAndReturnSeats` and `raiseEventSeats` to call it inside the transactions they keep,
+  and recorded in the cascade's and `createEvent`'s docblocks that they deliberately move no seat
+  through it.
+- **Assistant:** verified the transaction-client type in the generated client rather than assuming it
+  (`Prisma.TransactionClient` in `prismaNamespace.ts`), kept the returned-seats statement an `update`
+  so its behaviour is byte-for-byte unchanged, and re-wrapped the two docblock lines of its own that
+  came out at 101 characters.
+- **Developer:** approved the plan and decisions A–E, and granted one explicit permission for the
+  assistant to run this stage's verification — typecheck and lint clean, `prettier --check` over
+  `backend/src/modules` clean, and 267 backend tests green with no test touched — then reviewed and
+  committed the `refactor:` stage before this documentation update.

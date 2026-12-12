@@ -230,7 +230,7 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - Never create, switch, merge, or delete branches yourself. All Git operations remain under the user's control.
 - Do not suggest a new branch for every individual task within the same phase.
 
-## TDD Chat Boundaries
+## 17. TDD Chat Boundaries
 
 - A TDD feature may be completed within one chat or across multiple chats, depending on its size and complexity.
 - For small, self-contained features, Red, Green, and Refactor may be handled in a single chat, with explicit review and approval between stages.
@@ -240,4 +240,11 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - A new chat must load the mandatory project context and identify the exact feature and TDD stage to continue. It must respect all previous decisions, test contracts, and completed work.
 - All stages of a feature must remain on the same phase feature branch. Starting a new chat or TDD stage does not mean creating a new branch.
 - Do not split small tasks into separate chats unnecessarily. Choose boundaries based on actual complexity, not a fixed number of chats.
+- **A task labeled `RED/GREEN` in `tasks.md` is one chat.** Such a task is small enough to carry end to end in a single chat: Red, then Green, then Refactor, then the documentation update — stopping for review and its own commit at every stage (`test:`, `feat:`/`fix:`, `refactor:`, `docs:`) before the next one begins. The chat boundary moves; the commit boundary and the review stop at each stage do not. If such a task turns out to be substantially larger than its line in `tasks.md` suggests, fall back to separate chats for its stages, as the bullets above describe.
 - **Separate implementation and documentation commits:** When a stage requires both code/test changes and documentation updates, complete the stage's implementation or test work first. Stop and provide its suggested commit message, allowing the user to review and commit those changes. Only after the user confirms the commit, proceed with the related documentation updates (`tasks.md`, `decision-log.md`, `ai-usage-log.md`, etc.) and provide a separate documentation commit message. Never combine stage changes and documentation changes into one commit. This applies whether the stage is completed in one chat or across multiple chats.
+
+## 18. Line Length and Formatting**
+- Do not proactively refactor code solely to bring lines under an arbitrary character limit (e.g. 100 characters).
+- Follow the project's existing Prettier and ESLint configuration.
+- Only adjust line length when required by configured rules or when splitting the line genuinely improves readability.
+- Avoid standalone line-length checks unless a configured rule requires them.
