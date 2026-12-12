@@ -6,7 +6,7 @@ import { AppError, ErrorCode } from '../../src/errors/app-error.js';
 import { sendSuccess } from '../../src/http/envelope.js';
 import { errorHandler, notFoundHandler } from '../../src/http/error-handler.js';
 import { app } from '../helpers/app.js';
-import { failureOf } from '../helpers/response.js';
+import { anyString, failureOf } from '../helpers/response.js';
 
 /** A service call that rejects, so a handler can fail the way a real one does. */
 function rejectingService(): Promise<never> {
@@ -66,7 +66,7 @@ describe('createApp', () => {
     expect(response.status).toBe(404);
     expect(failureOf(response)).toEqual({
       success: false,
-      error: { code: 'NOT_FOUND', message: expect.any(String) },
+      error: { code: 'NOT_FOUND', message: anyString },
     });
   });
 
@@ -119,7 +119,7 @@ describe('errorHandler', () => {
     expect(response.status).toBe(409);
     expect(failureOf(response)).toEqual({
       success: false,
-      error: { code: 'INSUFFICIENT_SEATS', message: expect.any(String) },
+      error: { code: 'INSUFFICIENT_SEATS', message: anyString },
     });
   });
 
@@ -129,7 +129,7 @@ describe('errorHandler', () => {
     expect(response.status).toBe(400);
     expect(failureOf(response).error).toEqual({
       code: 'VALIDATION_ERROR',
-      message: expect.any(String),
+      message: anyString,
       details: [{ field: 'tickets', message: 'Expected a whole number of at least 1' }],
     });
   });
@@ -147,7 +147,7 @@ describe('errorHandler', () => {
     expect(response.status).toBe(500);
     expect(failureOf(response)).toEqual({
       success: false,
-      error: { code: 'INTERNAL_ERROR', message: expect.any(String) },
+      error: { code: 'INTERNAL_ERROR', message: anyString },
     });
   });
 

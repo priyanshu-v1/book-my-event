@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { app } from './helpers/app.js';
 import { useTestDatabase } from './helpers/database.js';
-import { failureOf } from './helpers/response.js';
+import { anyString, failureOf } from './helpers/response.js';
 
 useTestDatabase();
 
@@ -20,7 +20,7 @@ describe('api', () => {
     expect(response.status).toBe(404);
     expect(failureOf(response)).toEqual({
       success: false,
-      error: { code: 'NOT_FOUND', message: expect.any(String) },
+      error: { code: 'NOT_FOUND', message: anyString },
     });
   });
 });
