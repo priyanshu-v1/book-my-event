@@ -60,7 +60,8 @@ const EDITABLE_FIELDS = Object.keys(VALID_UPDATE);
 /**
  * A well-formed identifier no event holds.
  *
- * The column is a UUID, so a malformed id is a different case: this one names no row.
+ * The column is a UUID, so this is the "names no row" case; an id of the wrong shape never reaches
+ * the database at all and is refused as bad input.
  */
 const UNKNOWN_ID = '0195f7c2-1d3a-7a4b-8f2e-9c0d1e2f3a4b';
 
@@ -303,6 +304,18 @@ describe('PUT /api/events/:id', () => {
 
     expect(response.status).toBe(409);
     expect(failureOf(response).error.code).toBe('EVENT_CANCELLED');
+    expect(response.body).not.toHaveProperty('data');
+    await expectUntouched(seeded.id, seeded);
+  });
+
+  it('refuses an id that is not an identifier', async () => {
+    const seeded = await seedEvent();
+
+    const response = await updateEvent('not-a-uuid');
+
+    expect(response.status).toBe(400);
+    expect(failureOf(response).error.code).toBe('VALIDATION_ERROR');
+    expect(invalidFieldsOf(response)).toContain('id');
     expect(response.body).not.toHaveProperty('data');
     await expectUntouched(seeded.id, seeded);
   });
