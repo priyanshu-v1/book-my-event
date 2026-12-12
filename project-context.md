@@ -49,12 +49,15 @@ absent so npm never hoists dependencies to the root or keeps the lockfile away f
 being deployed.
 
 Backend is module-per-feature: `src/modules/<feature>/{routes,controller,service,repository,schema}.ts`
-with `auth`, `events` and `bookings` as the only features. `src/app.ts` builds the Express app and
-`src/server.ts` only listens, so Supertest tests need no port. Two folders hold code that is not a
-feature: `src/errors/app-error.ts` is the error vocabulary — every code with the status it is
-reported with, and the `AppError` a service throws — and `src/http/` holds the response envelope
-(`successBody`, `failureBody`, `sendSuccess`) plus the two handlers `createApp()` mounts after every
-router. Prisma is configured by
+with `auth`, `events` and `bookings` as the only features, and a feature may add files of its own
+beside those five (auth has `password.ts`, `token.ts`, `middleware.ts` and `express.d.ts`).
+`src/app.ts` builds the Express app and `src/server.ts` only listens, so Supertest tests need no
+port. Two folders hold code that is not a feature: `src/errors/app-error.ts` is the error vocabulary
+— every code with the status it is reported with, and the `AppError` a service throws — and
+`src/http/` holds the transport pieces no feature owns: the response envelope (`successBody`,
+`failureBody`, `sendSuccess`, `sendSuccessData`), `validate` (request input checked before a
+controller sees it) and the two handlers `createApp()` mounts after every router. Prisma is
+configured by
 `prisma.config.ts`, which takes the connection URL from the validated environment; the schema,
 migrations and seed script live in `backend/prisma/`, `src/database/prisma.ts` holds the client
 singleton (`@prisma/adapter-pg`), and the generated client under `src/generated/` is the only
@@ -122,7 +125,9 @@ and this list.
    for tokens, one access token kept in `localStorage` and sent as a bearer token. No refresh tokens.
 7. Frontend: TanStack Query + a thin typed API client, `react-router-dom` with auth/admin route
    guards, Tailwind v4, gradient/illustrated event cards instead of external image URLs, no E2E suite.
-8. Work happens on `main` with small commits — no feature branches.
+8. Work happens on one feature branch per phase (`feature/<phase>`, e.g. `feature/authentication`),
+   merged into `main` by the developer once the phase is complete; commits stay small and
+   conventional.
 9. Money is stored `DECIMAL(10,2)`, computed with `Prisma.Decimal` server-side, and serialised as a
    JSON number with two decimals; the client never does money arithmetic. Single currency (₹ in the
    UI) with no currency column.
@@ -170,5 +175,9 @@ with the error-code catalogue and the central error handler, and the frontend sc
 React, Tailwind v4, and Vitest with React Testing Library and MSW — with a CI job per app. Phase 1
 added the `users`, `events` and `bookings` tables — snake_case, with decimal money, restricted foreign
 keys and the five CHECK constraints the schema language cannot express — the idempotent admin seed that
-takes its credentials from the environment, and the shared test factories. Next: Phase 2,
-authentication.
+takes its credentials from the environment, and the shared test factories. Phase 2 added
+authentication: registration and login over strict zod schemas, bcrypt hashing, a stateless JWT
+carrying the user id and role, the `authenticate` and `requireAdmin` guards (401 for anything wrong
+with a token, 403 for a valid non-admin), `JWT_SECRET` and `JWT_EXPIRES_IN` in the validated
+environment, and the shared `validate` helper and `sendSuccessData` envelope the later features build
+on. Next: Phase 3, events.

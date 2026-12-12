@@ -49,11 +49,12 @@ architecture decisions live in `project-context.md`.
 
 ## Phase 2 — Authentication
 
-- [ ] RED: register (success, duplicate email, invalid input), login (success, unknown email, wrong password)
-- [ ] RED: token guard (missing, malformed, expired token) and `requireAdmin` (403 for a normal user)
-- [ ] GREEN: `POST /api/auth/register`, `POST /api/auth/login`, authenticate + requireAdmin middleware
-- [ ] GREEN: role default `USER`, password hashing, password never returned
-- [ ] REFACTOR: shared `validate` middleware + envelope serialization
+- [x] RED: register (success, duplicate email, invalid input), login (success, unknown email, wrong password)
+- [x] RED: token guard (missing, malformed, expired token) and `requireAdmin` (403 for a normal user)
+- [x] GREEN: `POST /api/auth/register`, `POST /api/auth/login`, authenticate + requireAdmin middleware
+- [x] GREEN: role default `USER`, password hashing, password never returned
+- [x] GREEN: `JWT_SECRET` / `JWT_EXPIRES_IN` in the validated environment, plus CI's throwaway signing values
+- [x] REFACTOR: shared `validate` helper (`src/http/validate.ts`) + `sendSuccessData` envelope serialization
 
 ## Phase 3 — Events
 

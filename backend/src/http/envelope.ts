@@ -5,14 +5,14 @@ import type { AppError, ErrorCode, ErrorDetailsEntry } from '../errors/app-error
 /**
  * The one response shape every endpoint uses (`specs/00`).
  *
- * Success wraps the payload in `data` under a name — a collection is always named, never a bare
- * array — and failure reports a stable code with a message that is safe to show. `meta` stays
- * reserved for pagination, which the assessment does not require.
+ * Success puts the payload in `data` — under a name, so a collection is never a bare array, or as
+ * the several values an endpoint answers with — and failure reports a stable code with a message
+ * that is safe to show. `meta` stays reserved for pagination, which the assessment does not require.
  */
 
-export interface SuccessBody<Payload> {
+export interface SuccessBody<Data> {
   readonly success: true;
-  readonly data: Record<string, Payload>;
+  readonly data: Data;
 }
 
 export interface FailureBody {
@@ -25,7 +25,10 @@ export interface FailureBody {
 }
 
 /** The success envelope for `payload`, named inside `data`. */
-export function successBody<Payload>(name: string, payload: Payload): SuccessBody<Payload> {
+export function successBody<Payload>(
+  name: string,
+  payload: Payload,
+): SuccessBody<Record<string, Payload>> {
   return { success: true, data: { [name]: payload } };
 }
 
@@ -52,4 +55,21 @@ export function sendSuccess<Payload>(
   status = 200,
 ): void {
   response.status(status).json(successBody(name, payload));
+}
+
+/**
+ * Sends a success response whose `data` carries more than one named value.
+ *
+ * `sendSuccess` names a single payload, which is what most endpoints answer with; a login answers
+ * with the token and the user it belongs to, so both values are put into `data` through here and
+ * the envelope keeps one definition.
+ */
+export function sendSuccessData<Data extends object>(
+  response: Response,
+  data: Data,
+  status = 200,
+): void {
+  const body: SuccessBody<Data> = { success: true, data };
+
+  response.status(status).json(body);
 }

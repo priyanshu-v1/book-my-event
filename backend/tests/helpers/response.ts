@@ -17,5 +17,15 @@ export function failureOf(response: request.Response): FailureBody {
   return response.body as FailureBody;
 }
 
+/**
+ * The `data` object of a success envelope, typed by the caller's own response shape.
+ *
+ * A suite states the fields it is about — `dataOf<{ user: PublicUser }>(response).user` — so no
+ * assertion has to read the untyped body Supertest hands back.
+ */
+export function dataOf<Shape>(response: request.Response): Shape {
+  return (response.body as { data: Shape }).data;
+}
+
 /** `expect.any(String)`, typed as the string it stands for. */
 export const anyString = expect.any(String) as string;

@@ -215,3 +215,40 @@ second copy of bcrypt in the seed would be a second cost to keep in step. The he
 folder rather than a new `src/lib/`, which keeps `project-context.md`'s statement that only
 `src/errors/` and `src/http/` live outside a feature true.
 
+## 2026-12-12 — JWT settings are validated like the rest of the environment
+
+**Decision:** `backend/src/config/env.ts` gained `JWT_SECRET` (required, at least 32 characters) and
+`JWT_EXPIRES_IN` (a unit-suffixed duration — `30m`, `24h`, `7d` — defaulting to `24h`), exposed as
+`Env.jwtSecret` and `Env.jwtExpiresInSeconds`; `.github/workflows/ci.yml` carries its own throwaway
+pair for the backend job.
+
+**Reason:** `@types/jsonwebtoken` types `expiresIn` as `ms.StringValue`, so a validated plain string
+would need a cast at the one place that signs; parsing the duration into seconds once keeps that
+arithmetic in `env.ts`. The floor stops a secret that is merely present from being accepted, and a
+bare number is refused because jsonwebtoken would read it as seconds while a reader would read it as
+anything. Both variables are required of every process because the Prisma CLI loads `getEnv()` too,
+which is why CI needed values of its own — a real secret never belongs in the workflow.
+
+## 2026-12-12 — Shared validation is a function, not middleware
+
+**Decision:** `backend/src/http/validate.ts` exports `validate(schema, input)`, returning
+`z.infer<Schema>`; each endpoint hands it the input it is about (`request.body` today, query and path
+parameters in the phases that need them).
+
+**Reason:** Express types `request.body` as `any`, so a `validate(schema)` middleware would have to
+pass the parsed value back to the controller through a cast — which `no-unsafe-argument` rejects when
+the service is called — or through a symbol-keyed side channel with a second exported accessor. A
+function returns the typed value directly, needs no variant per input source, and still keeps the 400
+with its `details` built in one place.
+
+## 2026-12-12 — The request augmentation is a declaration file
+
+**Decision:** the `Express.Request.user` field `authenticate` sets lives in
+`backend/src/modules/auth/express.d.ts`, not in `middleware.ts`, while `AuthUser` stays in `token.ts`.
+
+**Reason:** `@typescript-eslint/no-namespace` reports the `namespace Express` inside a
+`declare global` block, so the canonical Express augmentation cannot sit in a module without a
+suppression comment. A definition file is exempt from that rule, needs no import anywhere — being part
+of the program is what makes the augmentation apply — and keeps the auth module's code free of
+declarations that produce no JavaScript.
+
