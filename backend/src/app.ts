@@ -15,8 +15,8 @@ import { eventsRouter } from './modules/events/routes.js';
  *
  * Each router sits at the prefix its endpoints share. The bookings router is the exception and is
  * mounted at `/api`, because its endpoints are reached through the event they act on
- * (`/events/:id/book`) rather than under a prefix of their own — and a path no event route matched
- * falls through to it, which is what lets the two routers share `/api/events`.
+ * (`/events/:id/book`) as well as under the caller's own prefix (`/bookings/me`); a path no event
+ * route matched falls through to it, which is what lets the two routers share `/api/events`.
  */
 export function createApp(): Express {
   const app = express();

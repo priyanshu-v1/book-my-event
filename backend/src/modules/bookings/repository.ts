@@ -5,9 +5,10 @@ import type { Prisma } from '../../generated/prisma/client.js';
 /**
  * Data access for the bookings feature (`specs/00` keeps data access in repositories).
  *
- * Writing a booking and moving the event's seats is all this feature asks of the database, and the
- * two happen together here because `specs/05` rule 5 stores the booking and decreases
- * `seatsAvailable` in one transaction. Every decision about those rows belongs to the service.
+ * Reading a user's own bookings, and writing a booking together with the seats it takes, is all this
+ * feature asks of the database; the write is one operation here because `specs/05` rule 5 stores the
+ * booking and decreases `seatsAvailable` in one transaction. Every decision about those rows belongs
+ * to the service.
  */
 
 /** The columns a booking writes; the id, the status and the timestamps are the database's own. */
@@ -20,6 +21,21 @@ export interface NewBooking {
 
 /** A booking with the event it belongs to, which is what a response summarises (`specs/05`). */
 export type BookingWithEvent = Prisma.BookingGetPayload<{ include: { event: true } }>;
+
+/**
+ * The bookings `userId` owns, most recently booked first (`specs/05`, My bookings).
+ *
+ * Each one carries its event, because a booking is recognised by the event it is for. Whose bookings
+ * may be listed is the id the service took from the verified token, so no caller can be handed
+ * somebody else's; `bookedAt` descending is the one order this read answers in.
+ */
+export function findBookingsByUser(userId: string): Promise<BookingWithEvent[]> {
+  return prisma.booking.findMany({
+    where: { userId },
+    orderBy: { bookedAt: 'desc' },
+    include: { event: true },
+  });
+}
 
 /**
  * Writes `booking` and takes its seats, or refuses when the event can no longer seat it.

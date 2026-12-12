@@ -5,7 +5,7 @@ import { validate } from '../../http/validate.js';
 import { callerOf } from '../auth/middleware.js';
 import { eventIdSchema } from '../events/schema.js';
 import { bookTicketsSchema } from './schema.js';
-import { bookTickets } from './service.js';
+import { bookTickets, listMyBookings } from './service.js';
 
 /**
  * The booking endpoints (`specs/05-bookings.md`).
@@ -24,4 +24,17 @@ export async function book(request: Request, response: Response): Promise<void> 
   const booking = await bookTickets(id, caller.id, validate(bookTicketsSchema, request.body));
 
   sendSuccess(response, 'booking', booking, 201);
+}
+
+/**
+ * `GET /api/bookings/me` — the caller's own bookings, most recently booked first.
+ *
+ * Nothing is read from the request but the caller, and the caller comes from the token the guard
+ * verified, which is what makes the list the caller's own rather than whatever an id in the path or
+ * the query asked for. `specs/05` gives this endpoint no other parameter.
+ */
+export async function listMine(request: Request, response: Response): Promise<void> {
+  const caller = callerOf(request);
+
+  sendSuccess(response, 'bookings', await listMyBookings(caller.id));
 }

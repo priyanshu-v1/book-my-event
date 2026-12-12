@@ -1,11 +1,11 @@
 import { AppError, ErrorCode } from '../../errors/app-error.js';
 import type { Event } from '../../generated/prisma/client.js';
 import { findEventById } from '../events/repository.js';
-import { insertBooking, type BookingWithEvent } from './repository.js';
+import { findBookingsByUser, insertBooking, type BookingWithEvent } from './repository.js';
 import type { BookTicketsInput } from './schema.js';
 
 /**
- * The rules of booking tickets (`specs/05-bookings.md`, Booking).
+ * The rules of booking tickets and of reading them back (`specs/05-bookings.md`).
  *
  * The stored row never leaves this module: what a response carries is assembled here, so no
  * endpoint can hand out a column the contract does not name, and money leaves as a two-decimal
@@ -99,6 +99,20 @@ export async function bookTickets(
       totalPrice: event.ticketPrice.mul(input.tickets).toFixed(2),
     }),
   );
+}
+
+/**
+ * The bookings `userId` owns, most recently booked first (`specs/05`, My bookings).
+ *
+ * The caller's own id is the whole filter, and it comes from the token the guard verified, so the
+ * answer can never hold a booking somebody else made. A cancelled booking is listed like any other,
+ * with its status, because `specs/05` keeps it so history is never hidden. Every row is serialised by
+ * `toPublicBooking`, so this list and the booking a single response carries are one contract.
+ */
+export async function listMyBookings(userId: string): Promise<readonly PublicBooking[]> {
+  const bookings = await findBookingsByUser(userId);
+
+  return bookings.map(toPublicBooking);
 }
 
 /**
