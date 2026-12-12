@@ -17,6 +17,11 @@ export function failureOf(response: request.Response): FailureBody {
   return response.body as FailureBody;
 }
 
+/** The fields a validation failure names, which is how a client learns what to fix. */
+export function invalidFieldsOf(response: request.Response): readonly string[] {
+  return (failureOf(response).error.details ?? []).map((entry) => entry.field);
+}
+
 /**
  * The `data` object of a success envelope, typed by the caller's own response shape.
  *

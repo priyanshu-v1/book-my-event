@@ -252,3 +252,145 @@ suppression comment. A definition file is exempt from that rule, needs no import
 of the program is what makes the augmentation apply — and keeps the auth module's code free of
 declarations that produce no JavaScript.
 
+## 2026-12-12 — A value the columns cannot store is bad input, not a business limit
+
+**Decision:** event creation checks `ticketPrice` against `DECIMAL(10,2)` (at most 99999999.99, at most
+two decimals) and `totalSeats` against the `int4` range the column uses (at most 2147483647), so a value
+storage cannot hold is a 400 `VALIDATION_ERROR` rather than a 500. No ceiling beyond the one the schema
+already fixes is introduced.
+
+**Reason:** `specs/01-data-model.md` fixes the column types, so their ranges are a fact of the data model
+rather than a new rule; accepting a value the column rejects would surface as an unexpected 500 for
+input the client could have been told about. `specs/03` asks only for "a whole number of at least 1" and
+a price "greater than zero", and neither is widened here.
+
+## 2026-12-12 — The unique event code rule is one suite across both endpoints
+
+**Decision:** `backend/tests/modules/events/event-code.test.ts` owns the unique event code rule for
+`POST /api/events` and `PUT /api/events/:id` together, while the update suite the next Red task writes
+owns the rest of `PUT` (admin only, cancelled event rejected, the fields the body replaces).
+
+**Reason:** `specs/03-events.md` states the rule once, spanning both endpoints and outliving the events
+it guards, so a suite per rule keeps the whole contract — normalisation, cancelled codes staying
+reserved, an event keeping its own code — in one place instead of splitting it across two endpoint
+suites that would each cover half. `create.test.ts` already declares the unique code a subject of its
+own, and the update suite still has plenty of its own behaviour to describe.
+
+## 2026-12-12 — The event request types are strict
+
+**Decision:** `POST /api/events` (and the update that follows) accepts `ticketPrice` only as a JSON
+number, `totalSeats` only as an integer, `category` only as one of the four exact enum values, and
+`startsAt` only as a full ISO-8601 date-time (`Z` or an offset), stored as the UTC instant it names.
+`eventCode` is trimmed and upper-cased and then measured, 3–30 characters, with no character whitelist.
+
+**Reason:** the SPA is the only client and sends back what the API answers with, so a permissive reader
+would only hide a mistake — `specs/00` rule 6 already refuses a field that does not fit instead of
+coercing it. An offset date-time is accepted because `specs/01` asks for "a UTC instant", not for one
+spelling of it, while a date-only string names no instant at all and is refused.
+
+## 2026-12-12 — The listing boundary is approached from five seconds away
+
+**Decision:** the listing suite proves the "now or later" rule with an event starting five seconds in
+the past and one starting five seconds ahead — the margin held in one named constant
+(`BOUNDARY_MARGIN_MS`) — instead of an event whose `startsAt` equals the instant of the request.
+
+**Reason:** the server reads its own clock while answering, so an event starting exactly now cannot be
+pinned from outside the request; a millisecond-exact case would be either flaky or a test of the
+suite's own clock. Seeding and one request take milliseconds, so five seconds on either side is a real
+boundary check that cannot drift. The inclusive `>=` itself belongs to the service, which reads one
+`now` per request.
+
+## 2026-12-12 — The update suite states each field rule once per family
+
+**Decision:** the update suite states each field rule once — a price that is not positive,
+a date that names no instant, a category outside the four — and leaves the exhaustive matrix to
+`create.test.ts`. It keeps its own cases for what is genuinely its own: the full replacement of the
+editable fields, capacity and sold seats left alone, the body a client may not set, a past start
+date, a cancelled event, an id that is not a UUID or names no row, the guards, and the price a
+booking was sold at surviving an edit.
+
+**Reason:** `specs/03` gives `PUT` the same fields as create minus `totalSeats`, so both endpoints
+read one schema; a second copy of the matrix would prove that schema twice and double the work of
+changing it. The rules the update endpoint does not share with create are stated in full instead,
+which is why the suite is thin on validation and thorough on replacement.
+
+## 2026-12-12 — A suite's 404 case is paired with a call that succeeds
+
+**Decision:** the case that pins the refusal of an id naming no event makes a successful call to the
+same endpoint first, and asserts the 404 against the row that call left behind.
+
+**Reason:** `createApp()` answers 404 `NOT_FOUND` for a route nothing matched, so a case that
+expects 404 passes at Red — before the endpoint exists — and proves nothing; pairing it with a
+call that must answer 200 makes the case fail for the right reason at Red and, at Green, pins
+that the endpoint tells the event it knows apart from the id it does not.
+
+## 2026-12-12 — The cancellation stamp is pinned by the request's own window
+
+**Decision:** `backend/tests/modules/events/cancel.test.ts` reads the clock either side of the
+`DELETE` and asserts the `cancelledAt` it gets back lies inside that window, widened by a named
+`STAMP_MARGIN_MS`, rather than comparing the stamp with the stored row alone. The suite stops at the
+event row: no case in it asserts a booking's status.
+
+**Reason:** the stamp is written by PostgreSQL while the window is read by the test process, so a
+few seconds of slack absorb any clock difference instead of making the case flaky — the reasoning
+behind the listing boundary's five seconds — while the window still proves the instant is the moment
+of cancellation rather than `createdAt` or a value an earlier request wrote. The cascade over
+confirmed bookings is `specs/05`'s subject and the booking suites test it, so a Green there cannot
+break a case here.
+
+## 2026-12-12 — A duplicate event code lost to a race is still a 409
+
+**Decision:** `insertEvent` and `saveEvent` translate a `PrismaClientKnownRequestError` with code
+`P2002` into `EVENT_CODE_TAKEN` and rethrow every other error untouched. The service keeps checking the
+code before it writes, so the rule still reads as a rule.
+
+**Reason:** the check and the write are two statements, so two requests can both pass the check for one
+code and the unique index then refuses the loser. `specs/03` rule 1 calls that case a 409, and an
+`INTERNAL_ERROR` for it would both hide the rule and be undiagnosable from outside. The translation sits
+in the repository because that layer is the one that knows `event_code` is unique. The race path has no
+test yet — a concurrency case (two parallel creates, exactly one 201 and one 409) belongs to a later Red
+task, since every non-racing request is settled by the pre-check the suites already pin.
+
+## 2026-12-12 — The event contract is serialised once, in the events service
+
+**Decision:** `PublicEvent` and `toPublicEvent` live in `modules/events/service.ts` and are exported, so
+`POST /api/events/:id/add-seats` (Phase 5) answers `data.event` with the same object. The controller
+handlers are named for the endpoint's verb — `create`, `list`, `update`, `cancel` — while the service
+functions keep the resource name (`createEvent`, `listUpcomingEvents`, `updateEvent`, `cancelEvent`) and
+the controller imports them by name.
+
+**Reason:** a booking response carries an event *summary* (`specs/05`), so the two contracts genuinely
+differ and the full event contract belongs where it is built, beside the rules that produce it, rather
+than in a shared module for a single reuse. Naming the handlers after the verb mirrors `auth`'s
+`register`/`login` and keeps the routes readable without an alias for every function whose name the
+handler would otherwise repeat.
+
+## 2026-12-12 — The event test vocabulary lives in one helper
+
+**Decision:** `backend/tests/helpers/events.ts` holds everything the five event suites share: the
+contract (`PublicEvent`, `eventOf`, `eventsOf`, `EVENT_FIELDS`), the valid bodies (`VALID_EVENT`,
+`VALID_UPDATE`), `UNKNOWN_ID`, the row readers (`storedEvent`, `storedEventByCode`, `eventCount`),
+`expectUntouched`, and the four request helpers — named for the HTTP verb (`postEvent`, `putEvent`,
+`deleteEvent`, `getEvents`) so they cannot be mistaken for the factories that write rows, which is why
+the factory import drops its `createEvent as seedEvent` alias. A private `withToken(call, token)`
+states the caller convention once: a token by default, `null` for the request that carries none.
+`invalidFieldsOf` joins `helpers/response.ts`, the module that reads the envelope, while
+`auth/register.test.ts` keeps its own copy because that completed suite was deliberately left alone.
+
+**Reason:** the suites kept their helpers local until the phase Refactor, and by then `EVENT_FIELDS`
+was written three times, each valid body twice and `expectUntouched` verbatim twice, so a contract
+change meant editing several files in step. `createEvent` meaning an HTTP POST in the event suites
+while `seedEvent` meant a row insert is a distinction a reader should not have to hold; naming the
+calls after the verb removes it. The one remaining copy is known, not overlooked.
+
+## 2026-12-12 — `updateEvent` and `cancelEvent` share one precondition
+
+**Decision:** `modules/events/service.ts` states "the event must exist and must still be `ACTIVE`"
+once, in a private `assertEventActive(id)` that both write endpoints call first. The order is
+unchanged: an id naming no row is a 404 before the code the caller sent is looked at, and a cancelled
+event is refused before the code it keeps is.
+
+**Reason:** the two functions repeated the same six lines, and the order those lines enforce is a rule
+`specs/03` states and the suites pin, so two copies were two places to change it wrongly. The guard
+sits beside `assertEventCodeFree` and states its rule in the same shape.
+

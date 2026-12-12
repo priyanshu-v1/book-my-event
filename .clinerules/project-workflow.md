@@ -229,3 +229,15 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - Once the entire phase is completed, tested, and approved by the user, the user will merge the feature branch into `main`.
 - Never create, switch, merge, or delete branches yourself. All Git operations remain under the user's control.
 - Do not suggest a new branch for every individual task within the same phase.
+
+## TDD Chat Boundaries
+
+- A TDD feature may be completed within one chat or across multiple chats, depending on its size and complexity.
+- For small, self-contained features, Red, Green, and Refactor may be handled in a single chat, with explicit review and approval between stages.
+- For larger features involving substantial test suites, multiple business rules, or complex implementation, use separate chats for Red, Green, and Refactor.
+- When using separate chats, each chat must focus exclusively on its assigned TDD stage. Do not begin the next stage in the same chat.
+- At the end of each stage, stop, summarize the changes and verification results, provide the suggested commit message, and wait for the user to review and commit before proceeding.
+- A new chat must load the mandatory project context and identify the exact feature and TDD stage to continue. It must respect all previous decisions, test contracts, and completed work.
+- All stages of a feature must remain on the same phase feature branch. Starting a new chat or TDD stage does not mean creating a new branch.
+- Do not split small tasks into separate chats unnecessarily. Choose boundaries based on actual complexity, not a fixed number of chats.
+- **Separate implementation and documentation commits:** When a stage requires both code/test changes and documentation updates, complete the stage's implementation or test work first. Stop and provide its suggested commit message, allowing the user to review and commit those changes. Only after the user confirms the commit, proceed with the related documentation updates (`tasks.md`, `decision-log.md`, `ai-usage-log.md`, etc.) and provide a separate documentation commit message. Never combine stage changes and documentation changes into one commit. This applies whether the stage is completed in one chat or across multiple chats.

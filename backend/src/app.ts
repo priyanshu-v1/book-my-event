@@ -2,6 +2,7 @@ import express, { type Express } from 'express';
 
 import { errorHandler, notFoundHandler } from './http/error-handler.js';
 import { authRouter } from './modules/auth/routes.js';
+import { eventsRouter } from './modules/events/routes.js';
 
 /**
  * Builds the Express application.
@@ -17,6 +18,7 @@ export function createApp(): Express {
   app.use(express.json());
 
   app.use('/api/auth', authRouter);
+  app.use('/api/events', eventsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

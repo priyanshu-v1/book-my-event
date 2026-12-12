@@ -180,4 +180,7 @@ authentication: registration and login over strict zod schemas, bcrypt hashing, 
 carrying the user id and role, the `authenticate` and `requireAdmin` guards (401 for anything wrong
 with a token, 403 for a valid non-admin), `JWT_SECRET` and `JWT_EXPIRES_IN` in the validated
 environment, and the shared `validate` helper and `sendSuccessData` envelope the later features build
-on. Next: Phase 3, events.
+on. Phase 3 added events: create, list, update and logical delete over strict zod schemas, the unique
+event code rule spanning both write endpoints (a lost race answers the same 409), the upcoming-active
+listing ordered by start date, one `assertEventActive` precondition behind the two write endpoints, and
+the shared event test vocabulary in `tests/helpers/events.ts`. Next: Phase 4, event search.

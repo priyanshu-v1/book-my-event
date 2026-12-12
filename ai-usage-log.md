@@ -155,3 +155,120 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and the four decisions it raised (32-character secret floor,
   middleware file placement, refactor scope, `feature/authentication`), ran every verification at every
   stage, and reviewed each stage's run before approving the next.
+
+## 2026-12-12 — Phase 3: event creation Red tests
+
+- **Assistant:** planned the Red stage from `specs/03`/`specs/01` against the code already in place and
+  wrote the failing suite for `POST /api/events`: the admin-only guard, the seven required fields,
+  fields the endpoint must not accept, the price, capacity and start-date rules, the four categories,
+  the three-to-thirty-character code and the accepted past start date, plus the event contract and the
+  stored row. It added `tokenFor(role)` to the auth helper and an `eventOf`/`PublicEvent` accessor so
+  the four event suites read one contract, and checked the installed zod 4.6.7 for the date-time options
+  the offset case needs instead of assuming them.
+- **Assistant:** raised the one question the spec leaves open — a capacity or price the column cannot
+  store — and on the developer's instruction pinned it as bad input rather than an invented business
+  ceiling, recording the reasoning in `decision-log.md` along with the request types the suite fixes.
+- **Developer:** approved the plan and decisions A–H, corrected decision C (no arbitrary seat limit;
+  handle storage overflow safely), chose the event contract, money as a JSON number, exact enum casing
+  and the ISO instant rule, and ran the Red suite, confirming it failed for the expected reason — the
+  route is not mounted yet. The assistant ran no commands of its own.
+
+## 2026-12-12 — Phase 3: unique event code Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` business rule 1 and wrote the failing suite
+  `backend/tests/modules/events/event-code.test.ts`, which owns the rule across both endpoints: a free
+  code still creating, an exact duplicate refused without a row being written, duplicates differing
+  only in case or surrounding whitespace, a cancelled event's code staying reserved, an update
+  colliding with another event's code and leaving that event untouched, an update keeping its own code
+  — including the same code re-sent in another case — and a collision on update in another case. It
+  gave the `createEvent` factory an optional `status` so a cancelled event can be seeded, and raised
+  where the update-side cases belong as the one open question.
+- **Developer:** chose one `event-code.test.ts` holding the rule for create and update, leaving the
+  rest of `PUT` to the later update task, and permitted the assistant to run this stage's verification
+  — typecheck and lint clean, and the nine new cases failing with 404 because the event routes are not
+  mounted yet.
+
+## 2026-12-12 — Phase 3: event listing Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` (List) against the code already in place and
+  wrote the failing suite `backend/tests/modules/events/list.test.ts`: the upcoming active events, the
+  already-started and near-boundary exclusions, a cancelled event absent whether it is upcoming or
+  started, start-date ordering seeded deliberately out of order, a sold-out event still listed, the
+  empty list named inside `data`, the shared event contract, 401 without a token and the same answer
+  for both roles. It added `eventsOf` to the event helper and an optional `startsAt` to the event
+  factory.
+- **Assistant:** raised how strictly to pin the "now or later" boundary, since the server reads its
+  own clock mid-request, and on the developer's instruction approached it from five seconds either
+  side; after the first run it also moved the contract case's status assertion ahead of reading
+  `data`, so that case fails on the 404 rather than on a helper `TypeError`.
+- **Developer:** approved the plan and the boundary approach, and permitted the assistant to run the
+  stage's verification — typecheck and lint clean, and the twelve new cases failing with 404 because
+  the event routes are not mounted yet.
+
+## 2026-12-12 — Phase 3: event update Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` (Update) and wrote the failing suite
+  `backend/tests/modules/events/update.test.ts`: the full replacement of the editable fields, the
+  response contract, capacity and sold seats left alone, `totalSeats` and the fields a client may not
+  set, one case per field-rule family, a past start date, a cancelled event, an id that is not a UUID
+  and one that names no row, both guards, and the price a booking was sold at — with an
+  `expectUntouched` helper that proves every refusal wrote nothing.
+- **Assistant:** raised the subjects the spec leaves to other suites — the code collision, owned by
+  `event-code.test.ts`, and how deep the field matrix should go — and, after the developer chose one
+  case per family, left the exhaustive matrix in `create.test.ts`.
+- **Assistant:** after the developer's run showed one case passing — a 404 expectation the unmounted
+  route's own not-found handler satisfies — and the contract case failing on a helper `TypeError`,
+  reordered that case's assertions and paired the unknown-id case with a successful update, so all
+  fifteen fail at Red on the assertion the case is about.
+- **Developer:** approved the plan and that choice, ran the suite to confirm the expected Red failure
+  (404, because the event routes are not mounted yet), decided that a malformed id is 400
+  `VALIDATION_ERROR` rather than 404, and asked for that rule to be written into `specs/03` and
+  `specs/05` instead of the decision log. The assistant ran no commands of its own.
+
+## 2026-12-12 — Phase 3: event cancellation Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` (Cancel — logical delete) and wrote the failing
+  suite `backend/tests/modules/events/cancel.test.ts`: the `CANCELLED` status and the `cancelledAt`
+  stamp pinned inside the request's own window, the unchanged contract, the row and the event code
+  surviving the request, cancelling an event that has already started, the seats left alone with
+  tickets already sold, the refusal of a second cancellation, a malformed and an unknown id, and both
+  guards — every refusal paired with proof that nothing was written.
+- **Assistant:** kept the suite at the event row, raising the subjects `specs/03` leaves to other
+  suites — the event code rule and the booking cascade — and moved the non-null `cancelledAt`
+  assertion ahead of reading the stamp, so a Green that forgot to stamp it fails on a clean
+  assertion instead of on an invalid date.
+- **Developer:** approved the plan and decisions A–E (suite named for the subject, the booking kept as
+  context only, no request-body case, the stamp window, helpers staying local until the phase
+  Refactor) and permitted the assistant to run this stage's verification: typecheck and lint clean,
+  the ten new cases failing with 404, and the full backend suite red only in the five event suites.
+
+## 2026-12-12 — Phase 3: event endpoints and service rules (Green)
+
+- **Assistant:** planned the Green stage from the five failing suites and `specs/03`/`specs/01`, checked the
+  installed zod 4.6.7 declarations it depended on rather than assuming them (`z.iso.datetime({ offset })`,
+  `z.int()`, `z.uuid()`, `z.enum()` over a readonly tuple) plus the generated Prisma input that accepts a
+  decimal string, then added the events module: the strict create/update schemas sharing one editable-field
+  map, the repository, the service rules with one `assertEventCodeFree` serving both endpoints, the
+  verb-named controllers, the guarded router and the mount in `createApp()`.
+- **Assistant:** raised the three open points the plan left — a duplicate code lost to a race, where the
+  event contract serializer lives, and how the controller handlers are named beside the service functions
+  they call — and recorded the race path as still untested rather than implying it was covered.
+- **Developer:** chose the `P2002` translation so a lost race answers 409 `EVENT_CODE_TAKEN`, kept
+  `toPublicEvent` in the service for Phase 5's add-seats, chose verb-named handlers, and ran the stage's
+  verification before committing it.
+
+## 2026-12-12 — Phase 3: events refactor pass
+
+- **Assistant:** reviewed the five event suites and the events module for duplication, then hoisted the
+  shared test vocabulary into `tests/helpers/events.ts` — the contract keys, the two valid bodies,
+  `UNKNOWN_ID`, the row readers, `expectUntouched`, and request helpers named for the verb
+  (`postEvent`, `putEvent`, `deleteEvent`, `getEvents`) behind one `withToken` — moved
+  `invalidFieldsOf` into `tests/helpers/response.ts`, dropped the `createEvent as seedEvent` alias, and
+  extracted `assertEventActive` in the events service so both write endpoints state one precondition.
+  It matched Prettier's 100-column width by hand, wrapping the one line the rename had pushed over.
+- **Assistant:** recorded the two decisions and the one copy deliberately left behind (auth's
+  `invalidFieldsOf`) in `decision-log.md`, and corrected `project-context.md`'s "Current state", which
+  still named Phase 3 as next.
+- **Developer:** chose the refactor's scope — hoist the shared data and assertions *and* the request
+  helpers, extract the service guard, and leave the completed Phase 2 suite untouched — then committed
+  the `refactor:` stage.
