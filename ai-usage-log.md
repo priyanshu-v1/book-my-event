@@ -172,3 +172,18 @@ conversations live in `prompts/`.
   handle storage overflow safely), chose the event contract, money as a JSON number, exact enum casing
   and the ISO instant rule, and ran the Red suite, confirming it failed for the expected reason — the
   route is not mounted yet. The assistant ran no commands of its own.
+
+## 2026-12-12 — Phase 3: unique event code Red tests
+
+- **Assistant:** planned the Red stage from `specs/03` business rule 1 and wrote the failing suite
+  `backend/tests/modules/events/event-code.test.ts`, which owns the rule across both endpoints: a free
+  code still creating, an exact duplicate refused without a row being written, duplicates differing
+  only in case or surrounding whitespace, a cancelled event's code staying reserved, an update
+  colliding with another event's code and leaving that event untouched, an update keeping its own code
+  — including the same code re-sent in another case — and a collision on update in another case. It
+  gave the `createEvent` factory an optional `status` so a cancelled event can be seeded, and raised
+  where the update-side cases belong as the one open question.
+- **Developer:** chose one `event-code.test.ts` holding the rule for create and update, leaving the
+  rest of `PUT` to the later update task, and permitted the assistant to run this stage's verification
+  — typecheck and lint clean, and the nine new cases failing with 404 because the event routes are not
+  mounted yet.

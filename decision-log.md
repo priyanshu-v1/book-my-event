@@ -264,6 +264,18 @@ rather than a new rule; accepting a value the column rejects would surface as an
 input the client could have been told about. `specs/03` asks only for "a whole number of at least 1" and
 a price "greater than zero", and neither is widened here.
 
+## 2026-12-12 — The unique event code rule is one suite across both endpoints
+
+**Decision:** `backend/tests/modules/events/event-code.test.ts` owns the unique event code rule for
+`POST /api/events` and `PUT /api/events/:id` together, while the update suite the next Red task writes
+owns the rest of `PUT` (admin only, cancelled event rejected, the fields the body replaces).
+
+**Reason:** `specs/03-events.md` states the rule once, spanning both endpoints and outliving the events
+it guards, so a suite per rule keeps the whole contract — normalisation, cancelled codes staying
+reserved, an event keeping its own code — in one place instead of splitting it across two endpoint
+suites that would each cover half. `create.test.ts` already declares the unique code a subject of its
+own, and the update suite still has plenty of its own behaviour to describe.
+
 ## 2026-12-12 — The event request types are strict
 
 **Decision:** `POST /api/events` (and the update that follows) accepts `ticketPrice` only as a JSON
