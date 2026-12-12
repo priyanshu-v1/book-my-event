@@ -3,7 +3,6 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { register } from '../api/auth';
-import { ApiError } from '../api/client';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Notice } from '../components/Notice';
@@ -11,13 +10,13 @@ import { TextInput } from '../components/TextInput';
 import { useAuth } from '../context/authContext';
 import { cn } from '../lib/cn';
 import { checkEmail, checkName, checkPassword, MINIMUM_PASSWORD_LENGTH } from '../lib/formChecks';
+import { refusalOf } from '../lib/formRefusal';
+import type { FieldErrors } from '../lib/formRefusal';
+import { useFormValues } from '../lib/formValues';
 import { FOCUS_RING } from '../lib/focusRing';
 
 /** Where a finished registration lands: the dashboard, signed in. */
 const DASHBOARD = '/';
-
-/** What the form says when the trouble is not something the API described. */
-const UNEXPECTED_FAILURE = 'Something went wrong. Please try again.';
 
 /** What the visitor has typed so far. */
 interface Account {
@@ -26,40 +25,8 @@ interface Account {
   password: string;
 }
 
-/** The message a field is showing, keyed by the field it belongs to. */
-type FieldErrors = Partial<Record<keyof Account, string>>;
-
-/** What a refusal turned out to be: the fields it named, and what it says about the form itself. */
-interface Refusal {
-  fields: FieldErrors;
-  message: string | null;
-}
-
-/**
- * Reads one failure the way this form shows it (`specs/06`, "Feedback and states").
- *
- * A `details` entry belongs beside the field it names, so the visitor reads the API's message
- * next to the value it is about; a refusal that names no field — a duplicate email, say — is the
- * form's own message. Anything that is not the API's answer is reported as a plain failure, because
- * a fault in the client must not be dressed up as a refusal, and is logged so it is not lost either.
- */
-function refusalOf(error: unknown): Refusal {
-  if (!(error instanceof ApiError)) {
-    console.error(error);
-
-    return { fields: {}, message: UNEXPECTED_FAILURE };
-  }
-
-  const fields: FieldErrors = {};
-
-  for (const detail of error.details ?? []) {
-    if (detail.field === 'name' || detail.field === 'email' || detail.field === 'password') {
-      fields[detail.field] = detail.message;
-    }
-  }
-
-  return { fields, message: Object.keys(fields).length > 0 ? null : error.message };
-}
+/** The fields this form has a place to show a message on, and the only ones a refusal may name. */
+const REFUSABLE_FIELDS: readonly (keyof Account)[] = ['name', 'email', 'password'];
 
 /**
  * The registration screen (`specs/06`, "Screens and routes", "Session" and "Feedback and states").
@@ -74,22 +41,10 @@ function refusalOf(error: unknown): Refusal {
 export function RegisterPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
-  const [account, setAccount] = useState<Account>({ name: '', email: '', password: '' });
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const { values: account, change } = useFormValues<Account>({ name: '', email: '', password: '' });
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<keyof Account>>({});
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  function typeName(name: string) {
-    setAccount((typed) => ({ ...typed, name }));
-  }
-
-  function typeEmail(email: string) {
-    setAccount((typed) => ({ ...typed, email }));
-  }
-
-  function typePassword(password: string) {
-    setAccount((typed) => ({ ...typed, password }));
-  }
 
   async function registerThenSignIn() {
     setBusy(true);
@@ -99,7 +54,7 @@ export function RegisterPage() {
       await signIn({ email: account.email, password: account.password });
       void navigate(DASHBOARD, { replace: true });
     } catch (error) {
-      const refused = refusalOf(error);
+      const refused = refusalOf(error, REFUSABLE_FIELDS);
 
       setFieldErrors(refused.fields);
       setRefusal(refused.message);
@@ -111,7 +66,7 @@ export function RegisterPage() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const refused: FieldErrors = {
+    const refused: FieldErrors<keyof Account> = {
       name: checkName(account.name),
       email: checkEmail(account.email),
       password: checkPassword(account.password, MINIMUM_PASSWORD_LENGTH),
@@ -142,7 +97,7 @@ export function RegisterPage() {
             name="name"
             autoComplete="name"
             value={account.name}
-            onChange={(event) => typeName(event.target.value)}
+            onChange={(event) => change('name', event.target.value)}
             message={fieldErrors.name}
             tone={fieldErrors.name ? 'error' : 'hint'}
           />
@@ -152,7 +107,7 @@ export function RegisterPage() {
             name="email"
             autoComplete="email"
             value={account.email}
-            onChange={(event) => typeEmail(event.target.value)}
+            onChange={(event) => change('email', event.target.value)}
             message={fieldErrors.email}
             tone={fieldErrors.email ? 'error' : 'hint'}
           />
@@ -162,7 +117,7 @@ export function RegisterPage() {
             name="password"
             autoComplete="new-password"
             value={account.password}
-            onChange={(event) => typePassword(event.target.value)}
+            onChange={(event) => change('password', event.target.value)}
             message={fieldErrors.password}
             tone={fieldErrors.password ? 'error' : 'hint'}
           />
