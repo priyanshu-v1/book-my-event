@@ -545,3 +545,188 @@ conversations live in `prompts/`.
   assistant to run this stage's verification — typecheck and lint clean, `prettier --check` over
   `backend/src/modules` clean, and 267 backend tests green with no test touched — then reviewed and
   committed the `refactor:` stage before this documentation update.
+
+## 2026-12-12 — Phase 6: the frontend application specification
+
+- **Assistant:** planned the phase's first task from `specs/00`–`05`, `project-context.md` and the
+  existing scaffold, settled the decisions it raised before writing anything (the screen inventory, the
+  booking modal as the only booking surface, the money preview, the theme, the admin-route refusal, the
+  data-layer homes and the storage key), then wrote `specs/06-frontend-app.md`: the route map, the
+  session, the typed client and its typed failure, the query keys with the invalidation each write
+  causes, the feedback states, the design foundation and the eight rules that keep the client out of
+  the business. It raised the conflict between `tasks.md`'s "total price preview" and
+  `project-context.md`'s "the client never does money arithmetic" rather than choosing silently, and
+  found that `prettier` ignores every `.md` file before proposing a formatting check that would have
+  proved nothing.
+- **Developer:** approved the plan and decisions A–H, chose the design direction (a light-first warm
+  editorial page with one dark hero band, a coral primary, and category treatments instead of images),
+  chose exact hundredths over a float for the preview and INR display, chose the redirect with a notice
+  for a non-admin on an admin route, and named the storage key `book-my-event:access-token`. Committed
+  the specification on its own.
+
+## 2026-12-12 — Phase 6: the specification reviewed against the backend
+
+- **Assistant:** reviewed the spec against the running implementation rather than against its prose —
+  `routes.ts`, `controller.ts`, `service.ts`, `token.ts` and `middleware.ts` in the auth module — and
+  found two faults of its own: registration cannot start a session, because that endpoint answers
+  `data.user` and no token, and the session section stored a token alone while also claiming a stored
+  user renders the screens, which no endpoint can resolve. It proposed the corrections instead of
+  editing: login as the only sign-in flow with registration signing in over the same login endpoint,
+  the token and the login's user in two local-storage keys, the user strictly a rendering copy, the
+  first protected request as the validity test, and no "who am I" endpoint invented. It also cut the
+  production-level extras it had written itself — a toast beside the inline notice, a second header
+  component, a type mirror of every spec, and one invalidation that bought nothing — and recorded the
+  rejected browser-side token decode where the decision is read.
+- **Developer:** approved all four correction groups, chose the automatic sign-in after registration
+  with the credentials still in form state, and required the stored user to stay UI-only with the
+  backend authoritative. Committed the revised specification, the only file the change touched.
+
+## 2026-12-12 — Phase 6: the design foundation (Green)
+
+- **Assistant:** planned the Green stage from the seven failing suites and `specs/06`, and settled the
+  three decisions it raised with the developer before writing anything — `cn.ts` and the category
+  treatment map in `src/lib/`, the field wrapper shared from the start rather than duplicated for the
+  Refactor to hoist, and four notice tones with only a refusal assertive — then wrote the `@theme` block
+  in `src/index.css` (role-named colours, a four-step type scale on the platform's own UI stack, one
+  spacing rhythm, three radii, two elevations, and the page surface in a base layer), `src/lib/cn.ts`,
+  `src/lib/categoryTreatments.ts` and the eight components — `Field`, `Button`, `TextInput`, `Select`,
+  `Card`, `Badge`, `Modal`, `Notice` and `CategoryMotif`.
+- **Assistant:** checked Tailwind v4's theme-variable namespaces against the official documentation
+  instead of assuming them, which is what settled the naming rule the tokens follow: `--text-*` and
+  `--color-*` both feed the `text-*` utility, so a name shared between the two would emit one class
+  carrying two roles. It left `App.tsx` and every backend file untouched, since the layout task owns the
+  shell, and reported two limits rather than hiding them: `cn` appends a caller's `className` instead of
+  reconciling it (no `tailwind-merge` in the bundle), and Tailwind omits theme variables no class uses,
+  so `--text-display` reaches the stylesheet when the layout names it.
+- **Developer:** approved the plan and its three decisions, granted one explicit permission for the
+  assistant to run the stage's verification, and committed the `feat:` stage before this documentation
+  update. The Red baseline was confirmed first — 7 of the 9 suite files failing to resolve their
+  component imports, the expected reason — then 9 files and 33 tests green, typecheck and lint clean, and
+  the production build carrying the tokens and every role utility the components name.
+
+## 2026-12-12 — Phase 6: the design foundation refactor pass
+
+- **Assistant:** read the seven foundation suites and the nine components and named the duplication the
+  Green had knowingly left — the field control's look and id wiring copied between `TextInput` and
+  `Select`, and the focus ring restated by the button, the text input and the select. Before designing the
+  fix it read the installed `eslint-plugin-react-refresh` rule instead of assuming it, and found that a
+  `.tsx` component module cannot export a helper or a hook without failing `only-export-components`, which
+  is what moved both to `src/lib/`. It then added `focusRing.ts` (`FOCUS_RING`) and `fieldControl.ts`
+  (`fieldControlClasses`, `useFieldControl`), rewired the three components, left `Field.tsx` and every test
+  untouched, and kept the badge's and notice's tone maps independent on the developer's instruction.
+- **Assistant:** confirmed the outcome in the tree rather than by memory — the ring string and the control
+  string each occurring once, in the new modules — and disclosed the two class-list orderings the
+  composition moved, with the reason neither is a rendered change.
+- **Developer:** set the scope (the ring and the field control, no shared status map), required behaviour
+  and rendered output to be preserved, and ran the four verification commands himself — the suite,
+  typecheck, lint and the production build all green — before committing the `refactor:` stage.
+
+## 2026-12-12 — Phase 6: the API client, the session and the route guards (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/06`'s session, data-layer, caching and feedback
+  sections with `specs/00` and `specs/02`, and settled the decisions with the developer before writing
+  anything — the request module as the reader of the session's stored token, the `401` that ends a
+  session only when it refused a token, the client's own two failure codes, the admin guard reading the
+  stored role copy, the suite's fixed API address, and where the task's boundary lies. It then wrote the
+  six failing suites — the session's two storage entries, the request module's address, token, envelope
+  and failures, the two auth endpoints, the session's restore/sign-in/sign-out/cache-reset/refused-request
+  rules, and the two guards — together with the harness they needed: the shared address, fixtures and
+  auth handlers, the `refusal` builder, and the providers a screen is rendered under.
+- **Assistant:** implemented the Green as the contract types (`types/api.ts`, `types/auth.ts`), the
+  storage module, the request client (`ApiError`, `request`, `onUnauthenticated`, the public-endpoint
+  opt-out), the auth resource module, the context and its provider, and `RequireAuth`/`RequireAdmin`.
+  The developer's single run caught one fault of its own: a context callback declared with method syntax,
+  which `unbound-method` rejects when a suite destructures it, fixed by declaring both as properties.
+- **Assistant:** at the Refactor it read the whole implementation again and changed only what earned it —
+  one `refusal` builder for the failure envelope both suites had spelled out, one `failureOf` helper for
+  the client suite's six identical "read the rejection as an `ApiError`" blocks, and the three comments
+  this task had made stale (`vite-env.d.ts`, `types/event.ts`, `mocks/server.test.ts`). It reported the
+  two guards, the client's single envelope path and the provider's two cache clears as deliberately left
+  alone, with the reason each is not duplication.
+- **Developer:** approved the plan and its decisions — the login and register screens became a pending
+  task of their own rather than part of this one, the stored user stays a rendering concern and never an
+  authorisation boundary, only a token-carrying `401` may end a session, and no retry or refresh
+  machinery is introduced. Ran the Red suite to confirm the expected failure (six suites failing to
+  resolve the modules they import), granted one explicit permission for the four verification commands,
+  and committed each stage separately (`test:`, `feat:`, `refactor:`) before this documentation update.
+
+## 2026-12-12 — Phase 6: the layout, navigation and the loading/error/empty states (Red → Green → Refactor)
+
+- **Assistant:** planned the RED/GREEN task from `specs/06`'s "Shared components", "Layout and
+  navigation", "Feedback and states" and "Screens and routes" against the code already in place, and
+  settled the ten decisions it raised with the developer before writing anything — the route table
+  wired with no placeholder pages, `App.tsx` owning the router and `main.tsx` the providers, one layout
+  wrapping every route, a guest header with the product name alone, a primitive `Skeleton` with the
+  announcement in a shared loading state, presentational `EmptyState`/`ErrorState`, a guard's reason
+  handled by the layout, the not-found page's single link to `/`, and the component names and homes. It
+  then wrote the eight failing suites (26 cases) and reported the Red: seven suites failing to resolve
+  the modules they name, and the App suite failing on the shell it still rendered.
+- **Assistant:** implemented the six components, the not-found page, the route table and the providers,
+  and the runs caught two faults of its own — a `navigate` promise the lint rule requires to be marked
+  with `void`, and a button whose text child Prettier wants on its own lines — both fixed inside the
+  stage. At the Refactor it hoisted the content column and the state surface into `lib/`, and found that
+  Tailwind's scanner had been reading a docblock word as a candidate: "container" was emitting the
+  whole `.container` utility, 287 bytes of dead CSS, removed by rewording one comment — after which the
+  emitted stylesheet matched the previous build byte-for-byte.
+- **Developer:** approved the plan and decisions A–J, granted permission to run the verification at each
+  stage, reviewed and committed each stage separately (`test:`, `feat:`, `refactor:`), and asked that
+  the next task — the login and register screens — be divided one stage per chat.
+
+## 2026-12-12 — Phase 6: the login and register screens (Green)
+
+- **Assistant:** planned the Green stage from the four committed Red suites and `specs/06`'s "Screens
+  and routes", "Session" and "Feedback and states" sections, and settled six decisions with the
+  developer before writing anything — how the login screen learns the interrupted route, the
+  per-screen refusal reading this stage's Refactor will hoist, the values sent as typed because the API
+  normalises the email, `noValidate` so the client's checks report first, a form-level refusal as a
+  `Notice`, and what an unexpected fault should look like. It then wrote `lib/formChecks.ts` (the three
+  shape checks and the length `specs/02` asks for), `components/RequireGuest.tsx`, the two screens with
+  their controlled forms, busy submit and refusals, and mounted both under one `RequireGuest` route
+  inside the layout.
+- **Assistant:** fixed the bug the plan's one open decision was about — `AppLayout` had been clearing
+  *every* history state, so `RequireAuth`'s `from` was destroyed before the login screen could read it
+  — by emptying the entry only when it actually carried a reason, and changed nothing else there. It
+  kept each submit handler synchronous at the JSX boundary (`void`ed async work) so
+  `no-misused-promises` and `no-floating-promises` stay satisfied, hand-wrapped every comment and JSX
+  line to Prettier's 100 columns, and kept the input handlers short for the same reason. It also
+  reported that the repo-wide Prettier check still fails on 23 files that are not this stage's (the
+  generated Prisma client, `index.css` among the committed files missing a final newline, the installed
+  skills' YAML) and left them alone as outside the task.
+- **Developer:** approved the plan with one change — narrow the layout's clearing rather than capture
+  the destination in the page — and set the unexpected-fault rule (a logged, generic message, never an
+  unhandled rejection) and the scope (the five planned files plus that one `AppLayout` change, no test
+  edits). Granted one explicit permission for the five verification commands — 118 frontend tests green
+  across 26 files, typecheck, lint and build clean, and Prettier clean on the six touched files — then
+  reviewed the implementation and committed the `feat:` stage before this documentation update.
+
+## 2026-12-12 — Phase 6: the two authentication screens' refactor pass
+
+- **Assistant:** read both screens and named the duplication the Green had deliberately left — the two
+  types, `UNEXPECTED_FAILURE`, the refusal reader and one updater per field, each stated once per
+  screen — then hoisted them into `src/lib/formRefusal.ts` and `src/lib/formValues.ts`, and disclosed
+  the two `refusalOf` branches no suite reaches. The chrome markup, the link treatment, the submit flow
+  and the per-screen `DASHBOARD` were left as they are, with the reason each is not this stage's work.
+- **Assistant:** fixed the fault its own first attempt carried: the hook's `Record<string, string>`
+  constraint refused both screens, because an interface never receives an implicit index signature. The
+  constraint now names the form's own fields, and the reason sits in the docblock so it is not
+  "simplified" back.
+- **Developer:** chose the minimal scope — the refusal reader and the field updater, no shared chrome
+  component and no link constant — and granted one explicit permission for the four verification
+  commands: 118 tests green across 26 files with no test touched, typecheck, lint and the production
+  build clean. Asked for `project-context.md`'s "Current state" to be corrected as well, since the
+  screens it still named as the phase's last task are built. Committed the `refactor:` stage before
+  this documentation update.
+
+## 2026-12-12 — Phase 6: the frontend spec's route guard count
+
+- **Assistant:** found the phase's last open line in `tasks.md`, read `specs/06`'s data-layer table and
+  the three guards in the tree (`RequireAuth`, `RequireAdmin`, `RequireGuest`), and confirmed the count
+  was the only stale claim — the route table's own notes already describe both redirects — while
+  flagging that the spec names no component identifier anywhere. It offered three wordings, made the
+  one-line edit only after the developer chose one, and verified it by re-reading the table around it
+  and searching the repository for the old count.
+- **Developer:** chose the count-free wording ("the route guards") over naming the guards or correcting
+  the number, so a fourth guard cannot falsify the spec, and left the Scope line's "the protected and
+  admin route guards" as it is. Committed the spec change before this documentation update, and asked
+  for the phase's last task to be marked complete.
+

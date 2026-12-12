@@ -1,14 +1,32 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+
+import { AppLayout } from './components/AppLayout';
+import { RequireGuest } from './components/RequireGuest';
+import { LoginPage } from './pages/LoginPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { RegisterPage } from './pages/RegisterPage';
+
 /**
- * The application shell.
+ * The route table (`specs/06`, "Screens and routes").
  *
- * Phase 6 replaces this with the real layout, auth context and routes. Until then it renders the
- * product name that `src/App.test.tsx` asserts, which proves React, Tailwind, jsdom and the mock
- * server are wired together without inventing behaviour ahead of its specification.
+ * One shared layout wraps every route, so a screen renders inside the header and brings only its own
+ * title and content, and the two authentication screens sit under `RequireGuest`, so a visitor who is
+ * already signed in is sent to the dashboard rather than shown a second login. The screens the later
+ * phases build arrive with the tasks that own them, and anything the table does not answer is the
+ * not-found screen, which every visitor may see.
  */
 export default function App() {
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <h1 className="p-8 text-3xl font-semibold">Book My Event</h1>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route element={<RequireGuest />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }

@@ -984,3 +984,347 @@ exact rather than tidy: `specs/01` says cancelling an event changes no counter, 
 statement to share, and `createEvent` is the one write that sets both counters without moving them.
 The guard's new home also moves the file the earlier "A concurrency Red is evidenced by mutation"
 entry points at: the mutation still removes the `seatsAvailable` condition, now in `seats.ts`.
+
+## 2026-12-12 — The frontend session asks nothing new of the API
+
+**Decision:** the session model in `specs/06-frontend-app.md` extends no backend contract: no endpoint
+resolves a token to a user, no renewal or refresh flow is introduced, and the user object a login
+returns is kept in the browser purely as a rendering copy — a navigation entry, a greeting, a name in
+the header — which no guard, request or visibility rule consults. `specs/02-authentication.md` is
+unchanged.
+
+**Reason:** `authenticate` verifies the token and reads no account row, so the API has nothing with
+which to answer "who is this token?", and adding an endpoint for a convenience the login answer already
+supplies would widen the contract for the client's benefit alone. The alternative to a new endpoint —
+decoding the token in the browser to re-derive its id and role — was rejected because it parses a
+format the API owns and still cannot produce a name. What follows from the choice is stated in the spec
+rather than here: the first protected request is what tests a restored token, and a `401` clears the
+stored pair.
+
+## 2026-12-12 — The design tokens state a role, and the two `text-*` namespaces never collide
+
+**Decision:** `frontend/src/index.css` declares the whole foundation in one `@theme` block. A colour is
+named for the role it carries — `--color-page`, `--color-surface`, `--color-field`, the `ink` family
+(`ink`, `ink-soft`, `ink-muted`, `on-ink`, `on-primary`), `line`, `line-strong`, `primary` with its
+hover, pressed and soft states, the four category accents with their tints, and the four status tones
+with theirs — never for its hue. The type scale and the text colours deliberately share no name: the
+steps are `--text-display`, `--text-heading`, `--text-body` and `--text-small`, the colours are the
+`ink` family. The page surface and the default text colour are set once in a `@layer base` block, and
+Tailwind's own palette stays available for now.
+
+**Reason:** `--text-*` and `--color-*` both feed the same `text-*` utility, so a `--text-body` beside a
+`--color-body` would emit one class carrying two roles — a size and a colour — and a component naming
+either would silently get both. Role names are what let the palette move here alone, which is what
+`specs/06`'s colour-role table asks for, and the base layer keeps the warm neutral page a foundation
+decision rather than something every screen sets. Clearing Tailwind's palette (`--color-*: initial`)
+would enforce the roles, but `App.tsx` still names `slate-*` until the layout task replaces it, so that
+decision belongs where it can be seen and judged. Two facts worth knowing when reading a build: only
+the tokens a class actually uses reach the stylesheet, because Tailwind omits unused theme variables
+(the display step appears when the layout names it), and a `--shadow-*` value is inlined into its
+utility rather than referenced through the variable.
+
+## 2026-12-12 — The foundation's helpers live in `src/lib/`
+
+**Decision:** `frontend/src/lib/cn.ts` joins the class names a component composes — a filter and a join
+that appends a caller's `className` rather than reconciling it — and
+`frontend/src/lib/categoryTreatments.ts` holds `CATEGORY_TREATMENTS`, the one map a category is
+described in: `Record<EventCategory, CategoryTreatment>` carrying the accent, the soft tint, the
+two-stop gradient and the motif name, each as a complete utility class.
+
+**Reason:** `src/lib/` is the spec's home for helpers that hold no rule, and both hold none, which keeps
+`src/components/` to components and their suites. The map is keyed by the contract's own type, so a
+category the API answers without a treatment is a compile error rather than a blank card — the guarantee
+the artwork suite's docblock names. The classes are whole strings because Tailwind reads the source for
+complete class names and cannot build one from a name at runtime, and no `tailwind-merge` is installed,
+so `cn` deliberately only joins. The map states all four parts of a treatment although only the accent
+and the motif are read today: the card and the badge that follow read the tint and the gradient, and the
+treatment is then described once rather than in two passes.
+
+## 2026-12-12 — The field wrapper is one component from the first Green
+
+**Decision:** `frontend/src/components/Field.tsx` is the spec's "field wrapper that ties a message to its
+input", shared by `TextInput` and `Select`, while each control keeps its own `id`, `aria-describedby` and
+`aria-invalid`. `FieldTone` is `'hint' | 'error'` and defaults to `hint`.
+
+**Reason:** `specs/06` lists the wrapper among the shared set, and both controls' suites state the same
+wiring — a label, an optional message, an invalid state — so writing it twice would only be work for the
+phase Refactor to undo. The attributes stay on the control because they describe the control rather than
+the wrapper: `aria-describedby` has to point from the element that is described.
+
+## 2026-12-12 — The notice carries four tones, and only a refusal interrupts
+
+**Decision:** `Notice` takes `info | success | warning | danger`; the first three render `role="status"`
+and `danger` renders `role="alert"`. A dismiss control exists only when the caller passes `onDismiss`.
+
+**Reason:** the two suites pin `info` and `danger`, while `specs/06`'s status role group and its feedback
+table — a brief confirmation, a warning — need the other two before the screens that use them exist, and
+a tone added later would be a second pass over the same map. The split itself is the accessibility rule
+the spec states: a refusal is announced assertively, anything else politely.
+
+## 2026-12-12 — The category artwork inherits the treatment's accent
+
+**Decision:** `CategoryMotif` renders one `<svg aria-hidden="true" focusable="false">` whose shapes take
+`fill="currentColor"` (or a stroke) at three opacity tiers, with the treatment's accent class on the
+`<svg>` itself. No `<linearGradient>` is drawn and no per-instance id is generated; the gradient stays in
+the map for the card to apply.
+
+**Reason:** one accent class per category keeps a treatment to a single class string and lets the tint be
+the same tone at a lower opacity, which is what keeps the four drawings visibly related. A gradient
+inside the artwork would need a unique id per instance, and `useId` returns one containing colons, which
+is exactly what a `url(#…)` reference is unhappy with — while the gradient belongs to the card's surface
+rather than to the drawing.
+
+## 2026-12-12 — The modal owns its focus contract
+
+**Decision:** `Modal` renders nothing while closed; when it opens it records `document.activeElement`,
+focuses its own `role="dialog"` container (`tabIndex={-1}`, named by `aria-labelledby`, `aria-modal`),
+and restores focus to the recorded element in the effect's cleanup. Escape is handled by a document-level
+`keydown` listener that exists only while it is open, and the dialog renders its own `Close` control.
+
+**Reason:** all four promises are `specs/06`'s accessibility rules and all four are pinned by the suite,
+so they belong to the one overlay every screen uses rather than to each caller. The document listener is
+what makes Escape work wherever focus has moved inside the dialog, and recording the opener is what makes
+the hand-back honest instead of a guess at an id.
+
+## 2026-12-12 — The focus ring is one class string, and the button owns its offset
+
+**Decision:** `frontend/src/lib/focusRing.ts` exports `FOCUS_RING`
+(`focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none`), read by `Button`,
+`TextInput` and `Select`, while the two `focus-visible:ring-offset-*` classes stay in `Button.tsx`, beside
+a comment saying why.
+
+**Reason:** the three focusable controls restated the same ring, and a focus treatment is one rule of
+`specs/06`'s accessibility section, so it belongs where a control reads it rather than spells it. The
+offset is not part of the ring — it exists because the button has no border of its own to hug — so it
+stays the button's own class list, and the module holds one string and one idea. What the button composes
+is the same set of utilities as before, with `outline-none` two positions earlier: no behavioural or
+visual change, because classes that set different properties are not resolved by their order in the
+attribute, and no suite asserts a class name. The module lives in `src/lib/` rather than in
+`components/Field.tsx` because `react-refresh/only-export-components` — the rule `react-refresh`'s Vite
+preset enables with `allowConstantExport` — reports any non-capitalised export from a `.tsx` file that
+exports a component, while a `.ts` file beneath `src/lib/` is never scanned for it.
+
+## 2026-12-12 — The field control's look and wiring live in `lib/fieldControl.ts`
+
+**Decision:** `frontend/src/lib/fieldControl.ts` exports `fieldControlClasses(invalid)` — the control's
+base look, the shared focus ring, the disabled state and the refusal border — and
+`useFieldControl(id, message, tone)`, which returns `{ controlId, messageId, invalid }`. `TextInput` and
+`Select` read both and keep only what is their own, the input's placeholder tone and the select's options;
+`FieldTone` stays declared in `components/Field.tsx` and is imported as a type, and `Field.tsx` itself is
+unchanged.
+
+**Reason:** the two controls copied the same eleven lines — the class string, the
+`useId` derivation, the `-message` id and the `tone === 'error'` rule — so the field family had
+two places to change while the wrapper, the third piece of it, knew nothing about them. The
+wrapper keeps the label and the message because it renders them, and the control's half sits
+beside it in `src/lib/` — the home the earlier decision gave helpers that hold no rule, and the
+only one that can hold an exported function or hook next to a component. The wiring is a hook
+because `useId` is what makes a generated id, and `FieldTone` is imported rather than declared
+again so the tone has one definition; being a type, that import adds nothing to the bundle. The
+result is the same classes on the same elements — the select's list is unchanged, and the input's
+placeholder tone arrives one position later, which the browser does not read.
+
+## 2026-12-12 — The request module reads the token where it is kept, and reports a session's end
+
+**Decision:** `frontend/src/lib/sessionStorage.ts` owns the two entries a session lives in — the
+token under `book-my-event:access-token` and the user under `book-my-event:user`, with a read, a
+write, a clear and a shape check on whatever comes back. `frontend/src/api/client.ts` reads the token
+from there before every request, `src/context/` is the only writer, and a refusal that ended a
+session is reported to a listener (`onUnauthenticated`) rather than acted on: `AuthProvider` answers
+by clearing both entries and the query cache.
+
+**Reason:** `specs/06` states the session as two browser entries and a page load as restoring them,
+which is what puts the token where the client reads it instead of in a second copy the provider hands
+over — a token accessor registered during render would have raced a child's first effect and left
+that request without a token. The check exists because the entries are the browser's own: a value
+that is not a session reads as signed out, rather than rendering a name that is not there.
+
+## 2026-12-12 — Only a `401` that refused a token ends a session
+
+**Decision:** `request` attaches the session's token to a protected endpoint and not to a public one
+— `login` and `register` pass `attachToken: false` — and it reports a session's end when, and only
+when, the answer is `401` **and** the request carried a token. A `403` never takes that path.
+
+**Reason:** `specs/02` answers a refused login with `401 INVALID_CREDENTIALS` as well, so "a `401`"
+on its own would let a wrong password end a session that is still good; the token is what makes the
+answer a statement about a session, and `specs/06`'s "a `401` arriving at any moment" is about a
+protected call. A `403` is a permissions answer, which `specs/06` says outright keeps the session.
+
+## 2026-12-12 — The failures no endpoint can report carry two codes of the client's own
+
+**Decision:** `ApiError` carries the envelope's `code`, `message` and optional `details`, plus the
+`status` it was reported with (`null` when no answer came back). `NETWORK_ERROR` — a request that
+never reached the API — and `UNEXPECTED_RESPONSE` — an answer that is not the envelope — are the
+client's own codes, listed in `src/types/api.ts` beside the catalogue of `specs/00`, and nothing else
+invents one.
+
+**Reason:** `specs/06`'s feedback table promises that a request which never reached the API says so
+"in the same shape", so a screen shows one message with one retry without asking which kind of
+failure it is holding. The two codes read as the client's, so a screen branching on the API's codes
+cannot mistake one for an answer of the API's.
+
+## 2026-12-12 — The admin guard reads the stored role copy, which is not the boundary
+
+**Decision:** `RequireAdmin` sends a visitor whose stored role is not `ADMIN` to `/` with a notice
+that the screen is for administrators, and `RequireAuth` sends a visitor with no session to `/login`,
+carrying the route they were going to. The role is read from the copy the login answer left in the
+browser, and from nothing else.
+
+**Reason:** two sentences of `specs/06` pull against each other — "the route guards are what keep an
+unauthorised visitor away from a screen" and "no guard, request or visibility rule asks it what the
+caller may do" — and the only reading that keeps both is that a guard decides what to
+*render* while the API decides what the caller may *do*: every protected request is answered by the
+token alone, and the copy cannot drift because nothing changes a role after registration. The other
+possible source, a "who am I" endpoint, is one `specs/06` refuses to invent. Recorded because the two
+sentences are read again by whoever writes the route table.
+
+## 2026-12-12 — The suite's API address and handlers belong to the harness
+
+**Decision:** `frontend/src/test/mocks/handlers.ts` holds the address the suite runs against
+(`TEST_API_BASE_URL`), the contract fixtures, the shared handlers and the `refusal(body, status)`
+builder for a failure envelope; `src/test/setup.ts` stubs `VITE_API_BASE_URL` to that address before
+every test and empties `localStorage` after it; `src/test/renderWithProviders.tsx` renders a screen
+under the query client and the session. `client.ts` reads `VITE_API_BASE_URL` when a request is made
+rather than when the module is loaded, which is what lets a case point the app at a second address.
+
+**Reason:** without the stub a suite would depend on the developer's `frontend/.env`, which is not a
+deterministic input, and the session lives in the browser's storage, so a test that signs nobody in
+has to start from an empty store. `specs/06` asks for handlers built on the contract types so they
+cannot drift from the specs — which is what the `refusal` builder's `ApiFailure` clause is for, and
+what made the second copy of the envelope in the suites worth removing.
+
+## 2026-12-12 — The login and register screens are added to Phase 6
+
+**Decision:** the two screens `specs/06`'s route table lists but no task built get a `RED/GREEN` task
+of their own in `tasks.md`, after the layout and navigation task, and are not part of the API client
+task.
+
+**Reason:** a session starts only by signing in, and the dashboard's reads are protected, so the two
+screens are what makes the rest of the application reachable at all — without them the gap would have
+surfaced inside the dashboard task as work it had never agreed to. Found while planning the API
+client task, and recorded rather than filled in silently.
+
+## 2026-12-12 — The layout wraps every route, and the table starts with the not-found route
+
+**Decision:** `App.tsx` owns the router — one `AppLayout` route wrapping every route, with the screens
+and the guards that protect them added as children by the tasks that build them — and the only route
+it mounts today is `path="*"` → `NotFoundPage`, which every visitor may see. `main.tsx` gains the
+`QueryClientProvider` and `AuthProvider` the app was missing; the router stays out of `main.tsx` so a
+suite can render `<App />` under `renderWithProviders` and state the address it visits.
+
+**Reason:** the dashboard, my-bookings and admin screens are Phases 7–9 and the two auth screens are
+the next task, so mounting them now would mean placeholder pages a later task deletes. A screen that
+does not exist cannot be guarded either, and `RequireAuth` and `RequireAdmin` are already pinned by
+their own suites, so the guards rejoin the table with the screens they protect rather than as
+pathless routes that match nothing.
+
+## 2026-12-12 — A guard's reason is read once out of the history entry
+
+**Decision:** `AppLayout` reads the notice a guard carried in the redirect's location state once, at
+mount, and replaces the entry without it (`navigate(pathname, { replace: true, state: null })`). It
+keeps being shown while the visitor stays on the screen it explains and stops as soon as they move to
+another one, because the layout remembers the path it was read at.
+
+**Reason:** `RequireAdmin` already sends a non-admin to `/` with `state.notice`, and the layout is the
+only place that survives that redirect, so showing it there is what makes the guard's explanation
+reach the visitor at all. Consuming it is what stops a refresh re-showing a message about a screen the
+visitor has already been sent to, and holding it in state rather than reading the location each render
+is what keeps it on screen once the entry no longer carries it.
+
+## 2026-12-12 — The loading state is a decoration and an announcement
+
+**Decision:** `Skeleton` is one `aria-hidden` block a screen shapes with a height and a width, and
+`LoadingState` holds a screen's placeholders under `role="status"` with a visually hidden label.
+
+**Reason:** the placeholders are repeated for however many cards a grid is showing, so an announcement
+on each of them would be as many live regions as there are shapes; the sentence belongs to the one
+element that holds them. `Skeleton` is decoration because it takes a shape and says nothing — a screen
+that has something to say uses `EmptyState`, `ErrorState` or a card of its own.
+
+## 2026-12-12 — The content column and the resting state surface are one home each
+
+**Decision:** `lib/pageColumn.ts` exports `PAGE_COLUMN` (`mx-auto w-full max-w-5xl px-4`), read by the
+header's row and by the page's `<main>`, and `lib/stateSurface.ts` exports `STATE_SURFACE` (the raised
+card the empty and the error state sit on). `w-full` is part of the column rather than of either
+region.
+
+**Reason:** the two regions restated the app's content width and the two states restated the same
+surface — the duplication this phase's refactors remove, the reasoning the focus ring already follows.
+`w-full` is stated with the column because of what happens without it: against a flex parent
+`mx-auto` suppresses `align-items: stretch`, so `<main>` would narrow to its content instead of
+filling the column. A heading's look (`text-heading font-semibold text-ink`) was deliberately left: it
+is shared with `Modal`, which belongs to the design foundation's typography rather than to this task.
+
+## 2026-12-12 — Tailwind reads comments, so a docblock can emit a utility
+
+**Decision:** no docblock in the SPA names a class-shaped word that is not a class in use. The word
+"container" in the new column's docblock was reworded after it made the production stylesheet grow by
+287 bytes.
+
+**Reason:** Tailwind v4's scanner reads source text, comments included (test files are excluded), so a
+word in prose is a candidate like any other — `container` emitted the whole `.container` utility with
+its five breakpoint rules, and nothing in the app uses it. The fix was one word in one comment, and
+the emitted stylesheet returned byte-for-byte to what it was, which is also the check that proves the
+refactor changed no rendered style. Prose words worth keeping were left where they cost a rule of
+twenty bytes (`block` in `Skeleton`'s docblock, `table` in the route table's).
+
+## 2026-12-12 — The login and register task is taken one stage per chat
+
+**Decision:** the task that builds the two authentication screens runs as three chats — Red, Green and
+Refactor — each with its own review and commit, rather than as one chat carrying all three, and
+`tasks.md` records it as the three stage lines the design foundation used.
+
+**Reason:** the task carries two screens, their form checks, the session's sign-in, the interrupted
+route and the guest-only redirect, so one chat would have to hold the whole of it while writing the
+suites and then the implementation — the size case rule 17's fallback exists for. The commit
+boundaries are unchanged: `test:`, `feat:` and `refactor:`, one stage each.
+
+## 2026-12-12 — The layout empties only an entry that carried a reason
+
+**Decision:** `AppLayout` takes the notice out of the history entry only when that entry carried one
+(`noticeFrom(location.state) !== null`), where it had replaced the entry whenever any state was present.
+This narrows the `state: null` recorded in "A guard's reason is read once out of the history entry".
+
+**Reason:** `RequireAuth` sends a guest to login with `state.from` and the login screen returns them to
+it (`specs/06`, "Screens and routes"), so a layout that cleared every entry was destroying the
+destination before the visitor could use it. No suite could see it: the interrupted-route case renders
+its own router without the layout, and the layout's own suite only ever states a notice. The notice is
+still consumed, which is what stops a refresh re-showing a message about a screen the visitor has
+already been sent to.
+
+## 2026-12-12 — The two authentication screens read a refusal the same way
+
+**Decision:** each screen turns a failure into the fields the API named plus, when it named none, the
+API's own message shown as a `Notice tone="danger"`; a `details` entry marks the field it names and
+suppresses the form-level message. A failure that is not an `ApiError` is logged and reported as a plain
+failure rather than dressed up as a refusal.
+
+**Reason:** `specs/06` asks for the API's `details` beside the fields they name — so the visitor keeps
+what they typed — and for the API's message where the action was attempted, and one mistake reported
+twice would be the reversal of the closing-bound rule `specs/04` follows. A fault in the client is not
+the API's answer, so showing it as one would tell the visitor to correct input the API never saw. The
+refusal reading and the per-field updaters are deliberately stated once per screen for now: hoisting
+them is this task's own Refactor, the boundary the event helpers and the seat accounting were left at.
+
+## 2026-12-12 — The two authentication screens share one refusal reader and one field updater
+
+**Decision:** `lib/formRefusal.ts` holds `UNEXPECTED_FAILURE`, `FieldErrors<Field>`, `Refusal<Field>`
+and `refusalOf(error, fields)`; `lib/formValues.ts` holds `useFormValues(initial)`, which answers the
+values a form is holding and the one `change(field, value)` that replaces a field. Each screen
+declares `REFUSABLE_FIELDS` typed from its own shape — `readonly (keyof Credentials)[]` and
+`readonly (keyof Account)[]` — and the hook constrains its values with `Record<keyof Values, string>`
+rather than `Record<string, string>`. The chrome markup, the footer link treatment, the submit flow,
+`DASHBOARD` and `destinationOf` stay where they are.
+
+**Reason:** the Green stated the two types, the constant, the refusal reader and one updater per field
+once per screen — the duplication this phase's refactors exist to remove, as the focus ring, the field
+control and the content column were hoisted the same way. Typing the field list from the form is what
+keeps the shared reader as strict as the two copies were: they compared literal names, so a reader
+taking a plain `string[]` would silently drop a `details` entry for a field the form does not show.
+`Record<keyof Values, string>` is not `Record<string, string>` because an interface receives no
+implicit index signature, which the typecheck caught when the screens' `Credentials` and `Account`
+were refused. The leftovers are deliberate: the submit machine is Phase 9's "one form shape shared by
+create and edit", a shared route constant would reach `RequireGuest`, `RequireAdmin`, `AppHeader` and
+`App.tsx`, and the link treatment is three copies of one class string rather than a behaviour. Two
+branches of `refusalOf` — a failure that is not an `ApiError`, and a `details` entry naming a field
+the form does not have — are reached by no suite, and a Refactor writes no test.
