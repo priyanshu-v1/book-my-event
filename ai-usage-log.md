@@ -774,3 +774,28 @@ conversations live in `prompts/`.
 - **Developer:** chose the scope (loading, empty and the content listing, no error case), approved the
   plan before any file was written, committed the `test:` stage, and asked for this documentation
   update.
+
+## 2026-12-12 — Phase 7: the filter behaviour's Red tests
+
+- **Assistant:** planned the Red stage from `specs/06` §"Dashboard and search" 1–3 and its feedback table
+  with `specs/04` and the dashboard suite already in place, and settled the decisions the stage raised
+  with the developer before writing anything — the suite's home, the local-day reading of the date
+  range, the seven field labels with the API's enum values for the category options, both reversed
+  ranges, and the three things deliberately left unpinned. It then extended
+  `frontend/src/pages/DashboardPage.test.tsx` with ten cases: each of the seven parameters read off the
+  address the page asked, parsed into endpoint and parameters; the bar emptied of every filter returning
+  to `GET /api/events` with no query; and both reversed ranges shown against the bound the API named,
+  with no general failure beside it. It added the helpers those cases read through — a recorder over
+  both list endpoints, the parsed-address readers, the local-day arithmetic, the reversed-range handler
+  and the field helpers — and rewrote the suite's docblock, which had deferred the parameters and the
+  refusal to this task.
+- **Assistant:** checked the installed user-event's `selectOptions` before relying on the empty value
+  that clears a category, and handed the two native date controls over in one change with
+  `fireEvent.change`, since a keystroke sequence is not how a picker sets a day — the reason recorded in
+  the helper's docblock and in `decision-log.md`.
+- **Developer:** approved the plan and its decisions, asking that the cases verify the parameters
+  themselves rather than that a request happened, that the clearing case empty every filter, and that the
+  refusal cases mark the field the API identified; granted one explicit permission for the four
+  verification commands — the suite failing to resolve `./DashboardPage` (the expected Red, no tests
+  run), 118 tests green across the other 26 files, typecheck reporting only the two missing modules,
+  lint and Prettier clean — and committed the `test:` stage before this documentation update.

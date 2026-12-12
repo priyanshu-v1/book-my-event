@@ -1445,3 +1445,61 @@ has to keep an order a re-sorting client would reverse.
 returns them and that the client never re-sorts, and an answer in the API's usual order could not tell a
 faithful page from one that sorted by start date — both would show the same thing. The fixture's order
 is deliberately unrealistic and is commented as such, so a later reader does not "correct" it.
+
+## 2026-12-12 — The filter behaviour is pinned in the dashboard's own suite
+
+**Decision:** the filter cases live in `frontend/src/pages/DashboardPage.test.tsx` rather than in a suite
+of a filter bar's own, and each one asserts the search the page asked for by reading the recorded address
+as its endpoint and its parsed parameters (`{ path, params }`, matched exactly) instead of only that a
+request happened. The clearing case fills in all seven filters, asserts the seven parameters, then empties
+every control and asserts the next request is exactly `GET /api/events`, with no query at all.
+
+**Reason:** all three subjects the task names belong to the page, which is what decides which endpoint is
+asked — so "each filter reaching `specs/04`" is only readable from the address, and a field wired to the
+wrong parameter, or a second parameter sent beside it, would still make a request, which is what the
+parsed comparison rules out. Clearing every filter is read as a fresh plain-list request because
+`specs/06` §"Dashboard and search" 2 says the page returns to the plain list, and the query client's
+default staleness refetches the remounted query, so the case does not depend on a caching choice. What
+the list shows behind a refused filter and a fragment of whitespace on its own stay unpinned: the spec
+states neither, and pinning them would settle behaviour the Green is free to choose.
+
+## 2026-12-12 — A picked day is read as whole days in the viewer's own zone
+
+**Decision:** the two date filters send instants built from the local calendar day the visitor picked:
+`dateFrom` is that day's local midnight and `dateTo` is the last millisecond of that day
+(`23:59:59.999`), each converted to a UTC ISO instant. The suite derives both expectations through the
+platform's own date arithmetic, so a case states the rule rather than a zone.
+
+**Reason:** `specs/04` bounds `startsAt` by instant, inclusive at both ends, while a date control hands
+over a day and not an instant, so the day has to be read as a range. A closing bound at local midnight
+would leave the day the visitor named outside its own range — the opposite of what picking it means —
+and reading the day in the viewer's zone is the choice the card's date display already makes
+(`specs/06`, business rule 4). Building the expectation from local components keeps the case honest on
+any machine: it pins the rule, not an offset.
+
+## 2026-12-12 — A native date control is handed over whole in the suite
+
+**Decision:** `pickDay` sets a date field with `fireEvent.change` — one change carrying the whole
+`YYYY-MM-DD` value, and an empty value to clear the bound — while every other control is driven with
+`userEvent`, as the rest of the suite does.
+
+**Reason:** `userEvent.type` types key by key, which is not how a native date control receives its value:
+the picker hands it over in one go, and the partial values a keystroke sequence would pass through are
+not valid days. One change is what the control actually gets, so the case states the day it picked rather
+than a typing sequence the control never sees.
+
+## 2026-12-12 — The reversed-range cases are answered only once the range is whole
+
+**Decision:** the refusal cases' handler answers a search carrying both bounds of the pair with the 400
+`specs/04` rule 3 names, and answers a search carrying one bound normally. Each case asserts two things:
+that the reversed pair reached the address, and that the bound the API named is the field carrying the
+message (its accessible description and `aria-invalid`), with no general failure (`role="alert"`) beside
+it.
+
+**Reason:** the rule is about the pair, so a mock refusing every search would let the case pass before the
+visitor had completed the range, and the refusal would read as the answer to the first bound they picked.
+Asserting the request as well as the message is what tells a client that sends the range and shows the
+API's answer apart from one that refuses it locally, since `specs/06` §"Dashboard and search" 3 puts the
+refusal in the API's hands. The absent general failure is the feedback table's own distinction: a refusal
+naming one field is the "Invalid input" row rather than the "Error" row, the rule the authentication
+screens already follow.
