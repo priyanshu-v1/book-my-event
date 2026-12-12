@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { CATEGORY_LABELS, CATEGORY_TREATMENTS } from '../lib/categoryTreatments';
 import { cn } from '../lib/cn';
 import { formatEventStart } from '../lib/dates';
+import { hasStarted } from '../lib/eventTime';
 import { formatMoney } from '../lib/money';
 import type { Event } from '../types/event';
 import { Badge } from './Badge';
@@ -94,17 +95,6 @@ function unbookableReason(event: Event): string | null {
   }
 
   return hasStarted(event.startsAt) ? STARTED_REASON : null;
-}
-
-/**
- * True once an event's start instant has been reached, read exactly as the API reads it: at or after
- * the instant an event has begun (`specs/05`, business rule 5).
- *
- * Local to the card for now: it is the first surface that reads an instant against the clock, and the
- * second reader is the moment to give the comparison one home.
- */
-function hasStarted(startsAt: string): boolean {
-  return new Date(startsAt).getTime() <= Date.now();
 }
 
 /** How many seats are left, in words, so that the single seat left reads as one. */

@@ -18,6 +18,15 @@ export const MINIMUM_PASSWORD_LENGTH = 8;
  */
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * A whole number as it is typed into a field, sign included.
+ *
+ * The sign is part of the shape rather than an afterthought: `-1` is a whole number the visitor may
+ * well type, and it is refused for being below one rather than for being spelled oddly, which is the
+ * message that tells them what to change.
+ */
+const WHOLE_NUMBER = /^[+-]?\d+$/;
+
 /** What a form says about a name nobody typed. */
 export function checkName(name: string): string | undefined {
   return name.trim() === '' ? 'Enter your name.' : undefined;
@@ -48,6 +57,37 @@ export function checkPassword(password: string, minimumLength?: number): string 
 
   if (minimumLength !== undefined && password.length < minimumLength) {
     return `Use at least ${minimumLength} characters.`;
+  }
+
+  return undefined;
+}
+
+/**
+ * What a form says about the number of tickets it was given (`specs/06`, "Booking" 1 and 2).
+ *
+ * A count is a whole number of at least one, and the control it belongs to is bounded by the seats
+ * the event has left — which is why the bound is passed in rather than held here: the seats are a
+ * fact about the event the form was given, and the message names them. A count within the bound is
+ * answered with nothing to say, and the API stays what refuses a seat somebody else took
+ * (`INSUFFICIENT_SEATS`).
+ */
+export function checkTicketCount(typed: string, seatsAvailable: number): string | undefined {
+  const count = typed.trim();
+
+  if (count === '') {
+    return 'Enter how many tickets you want.';
+  }
+
+  if (!WHOLE_NUMBER.test(count)) {
+    return 'Enter a whole number of tickets.';
+  }
+
+  if (Number(count) < 1) {
+    return 'Book at least one ticket.';
+  }
+
+  if (Number(count) > seatsAvailable) {
+    return `Only ${seatsAvailable} ${seatsAvailable === 1 ? 'seat is' : 'seats are'} available.`;
   }
 
   return undefined;
