@@ -1,24 +1,30 @@
 import { AppError, ErrorCode } from '../../errors/app-error.js';
 import type { Event } from '../../generated/prisma/client.js';
 import { findEventById } from '../events/repository.js';
+import { MAX_TOTAL_SEATS } from '../events/schema.js';
+import { assertEventActive, toPublicEvent, type PublicEvent } from '../events/service.js';
 import {
   cancelBookingAndReturnSeats,
   findBookingById,
   findBookingsByUser,
   insertBooking,
+  raiseEventSeats,
   type BookingWithEvent,
 } from './repository.js';
-import type { BookTicketsInput } from './schema.js';
+import type { AddSeatsInput, BookTicketsInput } from './schema.js';
 
 /**
- * The rules of booking tickets, reading them back and cancelling them (`specs/05-bookings.md`).
+ * The rules of booking tickets, reading them back, cancelling them and adding seats to an event
+ * (`specs/05-bookings.md`).
  *
- * The stored row never leaves this module: what a response carries is assembled here, so no
- * endpoint can hand out a column the contract does not name, and money leaves as a two-decimal
- * JSON number (`specs/01-data-model.md`) rather than as the decimal the column stores. The event a
- * ticket is booked against is read through the events feature's repository, so "the event stored
- * under an id" has one definition; the list reads its events with the bookings, in that one query,
- * because what each row carries is a summary of the event it belongs to rather than the event.
+ * The stored booking row never leaves this module: what a response carries is assembled here, so no
+ * endpoint can hand out a column the contract does not name, and money leaves as a two-decimal JSON
+ * number (`specs/01-data-model.md`) rather than as the decimal the column stores. The event a ticket
+ * is booked against is read through the events feature's repository, so "the event stored under an
+ * id" has one definition; the list reads its events with the bookings, in that one query, because
+ * what each row carries is a summary of the event it belongs to rather than the event. A seat top-up
+ * answers with the event itself, so it hands over the contract the events service serialises rather
+ * than one of its own.
  */
 
 /** The event summary a booking carries (`specs/05-bookings.md`). */
@@ -144,6 +150,29 @@ export async function cancelBooking(bookingId: string, userId: string): Promise<
 }
 
 /**
+ * Adds `input.seats` seats to the event `id` (`specs/05`, Adding seats).
+ *
+ * The event is asked whether it may be topped up at all before anything is written, so the rule
+ * reads as a rule and a refusal leaves every row exactly as it was. What that check cannot cover —
+ * a cancellation arriving between it and the write — is the guarded statement `raiseEventSeats`
+ * runs, which refuses the top-up with the same 409 rather than reopening seats on an event nobody
+ * can book. Capacity rises with the seats available (`specs/01-data-model.md`, Seat accounting
+ * model), which is what makes the seats a booking took bookable again, and this is the only path
+ * capacity moves: `PUT /api/events/:id` deliberately cannot touch it (`specs/03`).
+ *
+ * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is cancelled —
+ * before the write or while it is being made — VALIDATION_ERROR when the capacity the top-up would
+ * produce is beyond what the column holds.
+ */
+export async function addSeatsToEvent(id: string, input: AddSeatsInput): Promise<PublicEvent> {
+  const event = await assertEventActive(id);
+
+  assertCapacityFits(event.totalSeats, input.seats);
+
+  return toPublicEvent(await raiseEventSeats(id, input.seats));
+}
+
+/**
  * Refuses an event that is not there, is no longer on sale, or has already begun (`specs/05`,
  * Booking rule 2).
  *
@@ -185,6 +214,29 @@ async function assertEventBookable(id: string): Promise<Event> {
 function assertSeatsAvailable(event: Event, tickets: number): void {
   if (tickets > event.seatsAvailable) {
     throw new AppError(ErrorCode.INSUFFICIENT_SEATS);
+  }
+}
+
+/**
+ * Refuses a top-up that would raise the capacity beyond what the column holds (`specs/05`, Adding
+ * seats, and `specs/01-data-model.md`).
+ *
+ * The count itself is measured against the same range by the schema, but only the event knows the
+ * capacity the top-up starts from, so the sum is a question about the row. A capacity the column
+ * rejects is bad input rather than the 500 it would otherwise become, and `details` names `seats`
+ * because that is the value the client has to change — the reasoning that already makes an
+ * unstorable price or capacity a 400 on create.
+ *
+ * @throws {AppError} VALIDATION_ERROR naming `seats`.
+ */
+function assertCapacityFits(totalSeats: number, seats: number): void {
+  if (totalSeats + seats > MAX_TOTAL_SEATS) {
+    throw new AppError(ErrorCode.VALIDATION_ERROR, 'The seats cannot be added', [
+      {
+        field: 'seats',
+        message: `The capacity cannot go above ${MAX_TOTAL_SEATS}`,
+      },
+    ]);
   }
 }
 

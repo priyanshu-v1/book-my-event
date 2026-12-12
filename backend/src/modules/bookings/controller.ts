@@ -4,8 +4,8 @@ import { sendSuccess } from '../../http/envelope.js';
 import { validate } from '../../http/validate.js';
 import { callerOf } from '../auth/middleware.js';
 import { idParamSchema } from '../events/schema.js';
-import { bookTicketsSchema } from './schema.js';
-import { bookTickets, cancelBooking, listMyBookings } from './service.js';
+import { addSeatsSchema, bookTicketsSchema } from './schema.js';
+import { addSeatsToEvent, bookTickets, cancelBooking, listMyBookings } from './service.js';
 
 /**
  * The booking endpoints (`specs/05-bookings.md`).
@@ -51,4 +51,18 @@ export async function cancel(request: Request, response: Response): Promise<void
   const caller = callerOf(request);
 
   sendSuccess(response, 'booking', await cancelBooking(id, caller.id));
+}
+
+/**
+ * `POST /api/events/:id/add-seats` — raises the event's capacity and its seats available.
+ *
+ * An admin action, so the route carries `requireAdmin` and the handler reads nothing from the caller.
+ * The id and the count are validated like any other input (`specs/00` rule 1), and the answer is the
+ * event contract the event endpoints answer with, because what a top-up changes is the event.
+ */
+export async function addSeats(request: Request, response: Response): Promise<void> {
+  const { id } = validate(idParamSchema, request.params);
+  const event = await addSeatsToEvent(id, validate(addSeatsSchema, request.body));
+
+  sendSuccess(response, 'event', event);
 }

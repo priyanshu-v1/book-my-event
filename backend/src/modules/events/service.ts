@@ -224,15 +224,19 @@ async function assertEventCodeFree(eventCode: string, exceptId?: string): Promis
 }
 
 /**
- * Refuses an event that is not there, or is no longer on sale (`specs/03`, Update and Cancel).
+ * Refuses an event that is not there, or is no longer on sale (`specs/03`, Update and Cancel, and
+ * `specs/05`, Adding seats).
  *
- * Both endpoints open with the same question — the event must exist and must still be `ACTIVE` — and
- * the order matters: an id naming no row is a 404 even when the caller also sent a taken code, and a
- * cancelled event is refused before the code it keeps is looked at.
+ * The three write endpoints that may only touch an event still on sale open with the same question —
+ * the event must exist and must still be `ACTIVE` — and the order matters: an id naming no row is a
+ * 404 even when the caller also sent a taken code, and a cancelled event is refused before the code
+ * it keeps is looked at. The event is handed back rather than only checked, so a caller with a
+ * question of its own about the row — the capacity a seat top-up would produce — does not read it a
+ * second time.
  *
  * @throws {AppError} NOT_FOUND when no event holds the id, EVENT_CANCELLED when it is cancelled.
  */
-async function assertEventActive(id: string): Promise<void> {
+export async function assertEventActive(id: string): Promise<Event> {
   const event = await findEventById(id);
 
   if (!event) {
@@ -242,4 +246,6 @@ async function assertEventActive(id: string): Promise<void> {
   if (event.status === 'CANCELLED') {
     throw new AppError(ErrorCode.EVENT_CANCELLED);
   }
+
+  return event;
 }
