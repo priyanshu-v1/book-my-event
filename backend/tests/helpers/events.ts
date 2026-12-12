@@ -8,13 +8,14 @@ import { tokenFor } from './auth.js';
 import { dataOf } from './response.js';
 
 /**
- * The event feature's test vocabulary (`specs/03-events.md`), stated once for the five event suites.
+ * The event feature's test vocabulary (`specs/03-events.md`, `specs/04-event-search.md`), stated once
+ * for the event suites.
  *
  * Four things live here because every event suite needs them and none of them belongs to a single
  * endpoint: the contract an event response carries, the request bodies a case starts from, the calls
- * the four endpoints answer, and the rows those calls leave behind. A suite states the case it is
- * about — `postEvent({ ...VALID_EVENT, ticketPrice: 0 })` — and reads the outcome through these, so
- * no suite re-describes the contract or the caller convention.
+ * the endpoints answer, and the rows those calls leave behind. A suite states the case it is about —
+ * `postEvent({ ...VALID_EVENT, ticketPrice: 0 })` — and reads the outcome through these, so no suite
+ * re-describes the contract or the caller convention.
  */
 
 /**
@@ -132,6 +133,19 @@ export function deleteEvent(id: string, token: string | null = tokenFor('ADMIN')
 /** Calls `GET /api/events` as a normal user, unless a case hands over another token or none. */
 export function getEvents(token: string | null = tokenFor('USER')) {
   return withToken(request(app).get('/api/events'), token);
+}
+
+/**
+ * Calls `GET /api/events/search` as a normal user, unless a case hands over another token or none.
+ *
+ * The query is the filters a case is about — `{ name: 'rock' }` — or the raw query string, which is
+ * the only way to spell a shape an object cannot, such as one parameter sent twice.
+ */
+export function searchEvents(
+  query: Record<string, string> | string = {},
+  token: string | null = tokenFor('USER'),
+) {
+  return withToken(request(app).get('/api/events/search').query(query), token);
 }
 
 /** The call with the caller's token attached; `null` is the request that carries none. */

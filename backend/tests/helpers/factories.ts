@@ -21,6 +21,9 @@ export function createUser(email = 'booker@example.test') {
 
 interface EventFields {
   readonly eventCode?: string;
+  readonly name?: string;
+  readonly venue?: string;
+  readonly category?: 'CONCERT' | 'CONFERENCE' | 'SPORTS' | 'THEATRE';
   readonly status?: 'ACTIVE' | 'CANCELLED';
   readonly startsAt?: Date;
   readonly ticketPrice?: string;
@@ -33,10 +36,15 @@ const CANCELLED_AT = new Date('2026-12-01T00:00:00.000Z');
 
 /**
  * An event that satisfies every column the schema requires; capacity fills the seats by default, it
- * starts on the default future date and it is active unless a case asks for something else.
+ * starts on the default future date and it is active unless a case asks for something else. The
+ * name, venue and category can be varied because the suites that filter on them state a case in
+ * those terms.
  */
 export function createEvent({
   eventCode = 'SUMMER-BEATS-2027',
+  name = 'Summer Beats',
+  venue = 'Sunshine Arena',
+  category = 'CONCERT',
   status = 'ACTIVE',
   startsAt = EVENT_START,
   ticketPrice = '1250.50',
@@ -46,9 +54,9 @@ export function createEvent({
   return prisma.event.create({
     data: {
       eventCode,
-      name: 'Summer Beats',
-      venue: 'Sunshine Arena',
-      category: 'CONCERT',
+      name,
+      venue,
+      category,
       startsAt,
       ticketPrice,
       totalSeats,
