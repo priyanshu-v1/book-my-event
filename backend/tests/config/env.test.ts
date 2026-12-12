@@ -5,6 +5,14 @@ import { EnvValidationError, loadEnv, loadSeedEnv } from '../../src/config/env.j
 const DEVELOPMENT_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/book_my_event';
 const TEST_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/book_my_event_test';
 
+/** Comfortably above the floor `loadEnv` puts on a signing secret, and obviously not a real one. */
+const JWT_SECRET = 'test-signing-secret-at-least-32-characters';
+
+/** A source that satisfies the variables every case needs, before a case spoils one of them. */
+function validSource(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return { DATABASE_URL: DEVELOPMENT_DATABASE_URL, JWT_SECRET, ...overrides };
+}
+
 /** Runs `loadEnv` and returns the issue paths of the validation error it is expected to raise. */
 function issuePaths(source: NodeJS.ProcessEnv): readonly string[] {
   try {
@@ -23,31 +31,31 @@ function issuePaths(source: NodeJS.ProcessEnv): readonly string[] {
 describe('loadEnv', () => {
   describe('database URL', () => {
     it('uses DATABASE_URL outside the test environment', () => {
-      const env = loadEnv({ NODE_ENV: 'development', DATABASE_URL: DEVELOPMENT_DATABASE_URL });
+      const env = loadEnv(validSource({ NODE_ENV: 'development' }));
 
       expect(env).toEqual({
         nodeEnv: 'development',
         port: 4000,
         databaseUrl: DEVELOPMENT_DATABASE_URL,
+        jwtSecret: JWT_SECRET,
+        jwtExpiresInSeconds: 86_400,
       });
     });
 
     it('uses TEST_DATABASE_URL in the test environment', () => {
-      const env = loadEnv({
-        NODE_ENV: 'test',
-        DATABASE_URL: DEVELOPMENT_DATABASE_URL,
-        TEST_DATABASE_URL,
-      });
+      const env = loadEnv(validSource({ NODE_ENV: 'test', TEST_DATABASE_URL }));
 
       expect(env.databaseUrl).toBe(TEST_DATABASE_URL);
     });
 
     it('validates only the URL the current NODE_ENV uses', () => {
-      const env = loadEnv({
-        NODE_ENV: 'test',
-        DATABASE_URL: 'not-a-connection-string',
-        TEST_DATABASE_URL,
-      });
+      const env = loadEnv(
+        validSource({
+          NODE_ENV: 'test',
+          DATABASE_URL: 'not-a-connection-string',
+          TEST_DATABASE_URL,
+        }),
+      );
 
       expect(env.databaseUrl).toBe(TEST_DATABASE_URL);
     });
@@ -55,11 +63,11 @@ describe('loadEnv', () => {
     it('reads the given source rather than process.env', () => {
       const databaseUrl = 'postgresql://someone:secret@example.test:5432/other_db';
 
-      expect(loadEnv({ DATABASE_URL: databaseUrl }).databaseUrl).toBe(databaseUrl);
+      expect(loadEnv(validSource({ DATABASE_URL: databaseUrl })).databaseUrl).toBe(databaseUrl);
     });
 
     it('reports TEST_DATABASE_URL as required when NODE_ENV is test', () => {
-      const source = { NODE_ENV: 'test', DATABASE_URL: DEVELOPMENT_DATABASE_URL };
+      const source = validSource({ NODE_ENV: 'test' });
 
       expect(() => loadEnv(source)).toThrow(EnvValidationError);
       expect(() => loadEnv(source)).toThrow(/TEST_DATABASE_URL/);
@@ -67,14 +75,11 @@ describe('loadEnv', () => {
     });
 
     it('reports DATABASE_URL as required outside the test environment', () => {
-      expect(issuePaths({ NODE_ENV: 'development', TEST_DATABASE_URL })).toEqual(['DATABASE_URL']);
+      expect(issuePaths(validSource({ DATABASE_URL: undefined }))).toEqual(['DATABASE_URL']);
     });
 
     it('rejects a database URL that is not a PostgreSQL connection string', () => {
-      const source = {
-        NODE_ENV: 'development',
-        DATABASE_URL: 'mysql://localhost:3306/book_my_event',
-      };
+      const source = validSource({ DATABASE_URL: 'mysql://localhost:3306/book_my_event' });
 
       expect(() => loadEnv(source)).toThrow(EnvValidationError);
       expect(issuePaths(source)).toEqual(['DATABASE_URL']);
@@ -83,38 +88,70 @@ describe('loadEnv', () => {
 
   describe('defaults', () => {
     it('defaults NODE_ENV to development and PORT to 4000', () => {
-      const env = loadEnv({ DATABASE_URL: DEVELOPMENT_DATABASE_URL });
+      const env = loadEnv(validSource());
 
       expect(env.nodeEnv).toBe('development');
       expect(env.port).toBe(4000);
     });
 
     it('reads PORT from the environment as a number', () => {
-      expect(loadEnv({ DATABASE_URL: DEVELOPMENT_DATABASE_URL, PORT: '8080' }).port).toBe(8080);
+      expect(loadEnv(validSource({ PORT: '8080' })).port).toBe(8080);
+    });
+  });
+
+  describe('JWT configuration', () => {
+    it('reads the signing secret and the lifetime of a token', () => {
+      const env = loadEnv(validSource({ JWT_EXPIRES_IN: '30m' }));
+
+      expect(env.jwtSecret).toBe(JWT_SECRET);
+      expect(env.jwtExpiresInSeconds).toBe(1_800);
+    });
+
+    it('defaults the lifetime to 24 hours', () => {
+      expect(loadEnv(validSource()).jwtExpiresInSeconds).toBe(86_400);
+    });
+
+    it('reads a lifetime given in days', () => {
+      expect(loadEnv(validSource({ JWT_EXPIRES_IN: '7d' })).jwtExpiresInSeconds).toBe(604_800);
+    });
+
+    it('requires a signing secret', () => {
+      expect(issuePaths(validSource({ JWT_SECRET: undefined }))).toEqual(['JWT_SECRET']);
+    });
+
+    it('rejects a signing secret below the minimum length', () => {
+      expect(issuePaths(validSource({ JWT_SECRET: 'too-short-to-sign-anything' }))).toEqual([
+        'JWT_SECRET',
+      ]);
+    });
+
+    it('rejects a lifetime it cannot read', () => {
+      expect(issuePaths(validSource({ JWT_EXPIRES_IN: 'soon' }))).toEqual(['JWT_EXPIRES_IN']);
+      expect(issuePaths(validSource({ JWT_EXPIRES_IN: '24' }))).toEqual(['JWT_EXPIRES_IN']);
     });
   });
 
   describe('invalid input', () => {
     it('rejects a PORT that is not a number', () => {
-      expect(issuePaths({ DATABASE_URL: DEVELOPMENT_DATABASE_URL, PORT: 'http' })).toEqual(['PORT']);
+      expect(issuePaths(validSource({ PORT: 'http' }))).toEqual(['PORT']);
     });
 
     it('rejects a PORT outside the valid range', () => {
-      expect(issuePaths({ DATABASE_URL: DEVELOPMENT_DATABASE_URL, PORT: '70000' })).toEqual(['PORT']);
-      expect(issuePaths({ DATABASE_URL: DEVELOPMENT_DATABASE_URL, PORT: '0' })).toEqual(['PORT']);
+      expect(issuePaths(validSource({ PORT: '70000' }))).toEqual(['PORT']);
+      expect(issuePaths(validSource({ PORT: '0' }))).toEqual(['PORT']);
     });
 
     it('rejects an unknown NODE_ENV', () => {
-      const source = { NODE_ENV: 'staging', DATABASE_URL: DEVELOPMENT_DATABASE_URL };
-
-      expect(issuePaths(source)).toEqual(['NODE_ENV']);
+      expect(issuePaths(validSource({ NODE_ENV: 'staging' }))).toEqual(['NODE_ENV']);
     });
 
     it('reports every invalid variable in a single error', () => {
-      const issues = issuePaths({ NODE_ENV: 'development', PORT: 'http' });
+      const issues = issuePaths({ NODE_ENV: 'development', PORT: 'http', JWT_EXPIRES_IN: 'soon' });
 
-      expect(issues).toEqual(expect.arrayContaining(['PORT', 'DATABASE_URL']));
-      expect(issues).toHaveLength(2);
+      expect(issues).toEqual(
+        expect.arrayContaining(['PORT', 'JWT_SECRET', 'JWT_EXPIRES_IN', 'DATABASE_URL']),
+      );
+      expect(issues).toHaveLength(4);
     });
   });
 });
