@@ -359,3 +359,21 @@ conversations live in `prompts/`.
   only, `null` included, ordering documented but not pinned) and ran the stage's verification —
   typecheck and lint clean, the two new cases failing with 404 because the route is not mounted,
   and the existing 210 tests green — before committing the `test:` stage.
+
+## 2026-12-12 — Phase 5: booking seat and event-state Red tests
+
+- **Assistant:** planned the Red stage from `specs/05` (Booking rules 2 and 3, business rules 2 and 5,
+  the edge cases) against the two existing booking suites and settled five decisions with the
+  developer before writing anything — two suites split by the question they ask, the malformed id 400
+  in the state suite, the sold-out state seeded through the factory, the started boundary approached
+  from five seconds past, and no precedence invented between a past and a cancelled event. It then
+  wrote `tests/modules/bookings/seats.test.ts` (two cases) and `event-state.test.ts` (five cases,
+  including the paired-success 404 the event suites established), reusing `postBooking`, `bookingOf`,
+  `bookingCount`, `expectUntouched`, `storedEvent` and `UNKNOWN_ID` unchanged.
+- **Assistant:** chose the part-sold fixture (`totalSeats: 10, seatsAvailable: 3`) so the two counts
+  tell `seatsAvailable` apart from `totalSeats`, kept every comment inside the 100-column convention
+  by hand, and recorded the five decisions in `decision-log.md`.
+- **Developer:** approved the plan and decisions A–E, and permitted the assistant to run this stage's
+  verification — typecheck, lint and Prettier clean, the seven new cases failing with 404 because the
+  route is not mounted, and the full suite at 203 passing with all 16 failures confined to the four
+  booking suites — before committing the `test:` stage.

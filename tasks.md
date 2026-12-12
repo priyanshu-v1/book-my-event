@@ -78,7 +78,7 @@ architecture decisions live in `project-context.md`.
 
 - [x] RED: book success (correct `totalPrice`, `CONFIRMED`, `bookedAt`, seats decremented)
 - [x] RED: invalid ticket counts (0, −1, 1.5, "2", missing) → 400 and seats unchanged
-- [ ] RED: tickets greater than available, sold-out event, unknown event, past event, cancelled event
+- [x] RED: tickets greater than available, sold-out event, unknown event, past event, cancelled event
 - [ ] GREEN: `POST /api/events/:id/book` with atomic guarded seat decrement
 - [ ] RED: concurrency — parallel bookings can never oversell
 - [ ] RED/GREEN: `GET /api/bookings/me` returns only the caller's bookings, including cancelled ones

@@ -577,3 +577,47 @@ unknown-event refusal is the next Red task's subject.
 and it is what tells a bad count apart from a missing event — the same distinction the event suites
 draw between a malformed id and an id naming no row. Stating it where the field's rules are read
 keeps it visible without a suite reaching into another task's refusals.
+
+## 2026-12-12 — The booking refusals are two suites, split by the question they ask
+
+**Decision:** `backend/tests/modules/bookings/seats.test.ts` owns the seat-availability rule — more
+tickets than the event has left, and a sold-out event, both 409 `INSUFFICIENT_SEATS` — while
+`event-state.test.ts` owns the event the request names: an id that is not a UUID (400
+`VALIDATION_ERROR`), an id naming no row (404 `NOT_FOUND`), an event that has started (409
+`EVENT_ALREADY_STARTED`) and a cancelled event (409 `EVENT_CANCELLED`). The malformed id sits with
+the state suite, because both are the same question — what the path parameter names.
+
+**Reason:** `tickets.test.ts` had already named "the next Red task's suites" and drawn the line
+itself: the count's shape is the field's business, the seats are the event's. The two id cases follow
+`specs/00` rule 1 (input before lookup) and read as one subject, so a suite per question keeps each
+file describing one rule instead of half of two.
+
+## 2026-12-12 — A sold-out event is seeded, not sold out through the API
+
+**Decision:** `seats.test.ts` reaches the sold-out state with `createEvent({ totalSeats: 4,
+seatsAvailable: 0 })` rather than by booking the last seats away first.
+
+**Reason:** writing the state a case is about is the factory's job — the event suites seed
+`status: 'CANCELLED'` the same way — and reaching sold-out through a booking would have made a case
+about the seat question depend on the endpoint it is testing. The other direction is already
+covered: `book.test.ts` sells an event out by taking its last seats.
+
+## 2026-12-12 — The started boundary is approached from five seconds past
+
+**Decision:** the "already started" refusal is pinned twice — an event starting in 2020, and one that
+started `BOUNDARY_MARGIN_MS` (five seconds) ago.
+
+**Reason:** the margin the listing suite established. An event starting exactly now cannot be pinned
+from outside the request, because the server reads its own clock while answering, while five seconds
+in the past is far enough to be unambiguous and near enough to catch a rule that refused anything
+older than, say, a minute.
+
+## 2026-12-12 — A past and cancelled event pins no precedence
+
+**Decision:** the started and cancelled refusals are each pinned on their own: no case seeds an event
+that is both, and no order between the two checks is asserted.
+
+**Reason:** `specs/05` states both refusals but never which one wins when an event is both past and
+cancelled, so a case would decide a rule the spec leaves open and Green would be written to satisfy a
+test rather than a specification. Whichever order the service settles on can be pinned once the spec
+says so.
