@@ -139,14 +139,37 @@ decisions live in `project-context.md`.
 - [x] GREEN: Add seats action (`frontend/src/pages/AdminEventsPage.tsx`: the dialog asks for a whole number of at least one, states the capacity the answer would produce — the event's capacity plus the top-up, never the seats left plus it — and marks the API's `details` on the field it names; `checkSeatCount` in `lib/formChecks.ts`. The four event writes live in `api/events.ts` over the new `EventCreateBody`/`EventUpdateBody`, and the four hooks that own their refreshes — `refreshEventLists` for create, update and add seats, the existing pair helper for the cancellation — are `useCreateEvent`, `useUpdateEvent`, `useAddSeats` and `useCancelEvent`)
 - [x] REFACTOR: one form shape shared by create and edit, with the API's field errors attached to the fields they name — the field set and the two bodies move to the new `frontend/src/lib/eventForm.ts` (`EVENT_FORM_FIELDS`, `EDITABLE_FIELDS` derived from it by dropping the capacity, `EventFormValues`, `BLANK_EVENT_FORM`, `initialValuesOf`, `createBodyOf`, `updateBodyOf`), and the form itself becomes `frontend/src/components/EventForm.tsx`, rendering itself from one `FIELD_SPECS` entry per field — the label a visitor reads, the control it is drawn with, the check the client makes — while owning the values, the shape checks and the reading of a refusal, the `EVENT_CODE_TAKEN` rule that had been one copy per page included; the page's write is handed over as `busy`/`error`/`reset`/`submit`, and `reset` is called on every press so a refusal goes even when a local check then refuses; `CreateEventPage.tsx` (267 → 57 lines) and `EditEventPage.tsx` (357 → 150 lines) keep only their title, their write and the edit's prefill with its own loading, error and missing states, and the `failureMessage`/`NO_FIELDS` pair `BookingsPage.tsx`, `AdminEventsPage.tsx` and `EditEventPage.tsx` each kept becomes one `failureMessage(error)` in `lib/formRefusal.ts`; no test, endpoint, contract or behaviour changed
 
-## Phase 10 — Documentation & submission
+## Phase 10 — Seed data & production setup
+
+- [ ] Seed script creates realistic sample events across different categories, dates, prices, and availability states.
+- [ ] Seed script creates one normal user with credentials supplied through environment variables; never hardcode passwords.
+- [ ] Existing admin account is preserved and reused; the seed script must not recreate or overwrite it.
+- [ ] Seeding is idempotent: repeated runs must not create duplicate users or events.
+- [ ] Seed script supports the local development database.
+- [ ] Seed script can explicitly target the production database using the production `DATABASE_URL`.
+- [ ] Production seeding requires an explicit safety confirmation/opt-in; never run automatically during deployment.
+- [ ] No production credentials or secrets are committed to the repository.
+- [ ] Document local and production seeding instructions in the README.
+- [ ] Tests cover seed behaviour, duplicate prevention, and production safety guards.
+
+## Phase 11 — Documentation & submission
 
 - [ ] `README.md`: project explanation, local setup for backend and frontend, screenshots, test report, "My AI Usage"
-- [ ] `docs/test-report.md` from a full suite run; screenshots in `docs/screenshots/`
-- [ ] `prompts/` contains every raw, unedited conversation export
-- [ ] AI co-author trailer verified on every assisted commit
-- [ ] Full test run + production build both green
-- [ ] Git bundle / public repository ready for submission
+- [ ] README includes demo admin username and password.
+- [ ] README includes normal user username and password.
+- [ ] README explains that users can also create their own normal account through registration.
+
+### Automated verification & test report
+- [ ] Run the complete backend and frontend test suites.
+- [ ] Run production builds for both backend and frontend.
+- [ ] Create `docs/test-report.md` using the actual test-run logs, recording relevant results, passed/failed counts, and build results. Do not invent or estimate results.
+
+### Manual tasks — user responsibility
+- [ ] Capture application screenshots and save them in `docs/screenshots/`.
+- [ ] Export every Cline conversation as a raw, unedited export and place it in `prompts/`.
+
+### Final submission
+- [ ] Git bundle / public repository ready for submission.
 
 ---
 
