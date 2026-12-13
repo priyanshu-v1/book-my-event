@@ -102,8 +102,8 @@ book-my-event/
 | --- | --- |
 | `project-context.md` | stack, architecture decisions, conventions, commands |
 | `tasks.md` | every task, with completion status |
-| `decision-log.md` | decisions that are not already documented elsewhere |
-| `ai-usage-log.md` | the working record of AI assistance, chat by chat |
+| [`decision-log.md`](decision-log.md) | the important project decisions and the reasoning behind them |
+| [`ai-usage-log.md`](ai-usage-log.md) | how AI tools were used throughout the project, session by session |
 | `specs/00-system-overview.md` | actors, API conventions, error codes |
 | `specs/01-data-model.md` | entities, constraints, invariants |
 | `specs/02-authentication.md` | registration, login, tokens, roles |
