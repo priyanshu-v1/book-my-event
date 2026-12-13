@@ -2127,3 +2127,17 @@ of `refusalOf` — one reading for a screen with fields to mark, one for a scree
 beside it. It is not the "rule about one endpoint's refusal" that `refusalOf` was deliberately kept
 free of: it names no code and no field, and only turns a failure into the message a screen shows.
 
+## 2026-12-13 — The sample events are upserted by code, and their dates are read relative to the run
+
+**Decision:** `prisma/seed-events.ts` writes its six sample events with `prisma.event.upsert` keyed by
+`eventCode` inside one `$transaction`, and each `startsAt` is computed from the moment the seed runs
+(`now + N days`) rather than stored as a fixed date. `seedSampleEvents(now = new Date())` takes the
+clock as an injectable argument, as `seedAdmin(source)` takes its environment.
+
+**Reason:** relative dates keep the sample events upcoming however long after seeding the application
+is used — a fixed date would eventually seed a past event that `specs/03` business rule 2 never lists.
+The upsert is deliberately only enough to make a second run safe (the write does not fail or duplicate
+on `eventCode`, the unique business key `specs/03` rule 1 defines); the formal idempotency guarantee
+Phase 10 asks for, and its tests, stay with the task that owns them. The injectable clock is what will
+let those tests state the dates they expect instead of the machine's.
+

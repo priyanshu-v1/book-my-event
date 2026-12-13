@@ -1112,3 +1112,21 @@ conversations live in `prompts/`.
   hoist), reviewed the two new modules and the rewritten pages, granted the permission for the
   verification commands, and committed the single `refactor:` stage before this documentation update.
 
+## 2026-12-13 — Phase 10: realistic sample events (first seed item)
+
+- **Assistant:** after loading the context, identified Phase 10 as the next phase, surfaced the one
+  conflict in it (Phase 10's "the seed must not overwrite the admin" against the existing upsert and
+  its pinned test) and laid out the phase's ten items; on the developer's instruction it then scoped
+  the chat to the **first** item only, keeping the remaining nine for their own chats. It added
+  `prisma/seed-events.ts` — six `SAMPLE_EVENTS` over the four categories, with relative start dates,
+  a price range and the open, nearly-full and sold-out availability states — written as one
+  transactional upsert keyed by `eventCode`, and wired it into `prisma/seed.ts` with a count in the
+  summary line.
+- **Assistant:** raised the two judgement calls its plan could not settle — re-runnability now versus
+  at the idempotency task, and command verification versus a test now — and the developer chose upsert
+  now (task 4 keeps the formal guarantee and its tests) and manual verification (`npm run seed`), with
+  the formal seed suite left to task 10. No command was run and no existing behaviour, schema, env or
+  frontend file was touched.
+- **Developer:** approved the plan and the two judgement calls, ran `npm run seed` to confirm the six
+  events are created, and committed the single `feat:` stage before this documentation update.
+

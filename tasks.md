@@ -141,7 +141,7 @@ decisions live in `project-context.md`.
 
 ## Phase 10 — Seed data & production setup
 
-- [ ] Seed script creates realistic sample events across different categories, dates, prices, and availability states.
+- [x] Seed script creates realistic sample events across different categories, dates, prices, and availability states.
 - [ ] Seed script creates one normal user with credentials supplied through environment variables; never hardcode passwords.
 - [ ] Existing admin account is preserved and reused; the seed script must not recreate or overwrite it.
 - [ ] Seeding is idempotent: repeated runs must not create duplicate users or events.
