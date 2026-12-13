@@ -2141,3 +2141,34 @@ on `eventCode`, the unique business key `specs/03` rule 1 defines); the formal i
 Phase 10 asks for, and its tests, stay with the task that owns them. The injectable clock is what will
 let those tests state the dates they expect instead of the machine's.
 
+## 2026-12-13 — The seeded accounts' credential rules are stated once
+
+**Decision:** `src/config/env.ts` states the three credential rules once, in `accountFieldSchemas` — a
+name trimmed to 1–120 characters, an email trimmed and lower-cased and then validated, a password of
+at least 8 characters — and the seed's error reading once, in a private `seedIssuesError`. Two schemas
+name the variables (`adminSeedSchema` for `ADMIN_*`, `userSeedSchema` for `USER_*`) and two loaders read
+them: `loadSeedEnv(source)`, whose signature and returned shape are unchanged, and the new
+`loadSeedUserEnv(source)`, both answering with the same `SeedAccount`.
+
+**Reason:** the two accounts' credentials obey one set of rules — `specs/01-data-model.md` asks for the
+same storage invariants for either — so a copy per account would be a second place for a registration's
+normalisation to drift from. Only the prefix genuinely differs, and each schema states it. `SeedAdmin`
+is renamed `SeedAccount` because nothing outside the module named it, and the credentials stay out of
+`loadEnv()` for the reason recorded there already — the API has no use for a password only a seed
+writes. The demo user's variables are `USER_NAME` / `USER_EMAIL` / `USER_PASSWORD` rather than a
+`SEED_`-prefixed trio, because Phase 11's README publishes those values as the demo credentials — the
+naming is user-facing, not an implementation detail.
+
+## 2026-12-13 — The demo user gets its own seed module, and the admin keeps its own
+
+**Decision:** the new `prisma/seed-user.ts` exports `seedUser(source = process.env)`, which reads its
+credentials through `loadSeedUserEnv`, hashes the password with the auth module's `hashPassword` and
+upserts by email with `role: 'USER'` — the shape `seed-admin.ts` already has. The two writers are
+deliberately not merged.
+
+**Reason:** Phase 10's third item changes the admin's rule — "preserved and reused; the seed script
+must not recreate or overwrite it" — and that is not the rule a demo user needs, so a shared writer
+written now would be unpicked by the next task. The duplication is a dozen lines with an honest
+boundary (one account each, one upsert each), and the idempotency item can converge them once the
+admin's rule is settled.
+

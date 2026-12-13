@@ -87,7 +87,8 @@ Deliberately absent: memory bank, shared-types package, DI container, microservi
    and event codes of cancelled events stay reserved.
 5. **One response envelope** for every endpoint, success and failure alike
    (see `specs/00-system-overview.md`).
-6. **Admin is never hardcoded.** The seed script reads `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the
+6. **No seeded credential is hardcoded.** The seed script reads the admin's credentials
+   (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) and the demo user's (`USER_EMAIL` / `USER_PASSWORD`) from the
    environment; every other account registers normally.
 7. **The monorepo is not an npm workspace root.** `backend/` and `frontend/` are independent npm
    projects with their own lockfile and `node_modules`, because the two are hosted separately. A root

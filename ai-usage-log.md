@@ -1130,3 +1130,27 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and the two judgement calls, ran `npm run seed` to confirm the six
   events are created, and committed the single `feat:` stage before this documentation update.
 
+## 2026-12-13 — Phase 10: the seeded demo user (second seed item)
+
+- **Assistant:** loaded the mandatory context, identified this item as the next pending one, and
+  surfaced the conflict it carried: `specs/01-data-model.md` §Seeding said the seed creates only the
+  admin and that "Normal users register through the API", which the assessment item contradicts. It
+  proposed the narrow wording change to that paragraph and to `project-context.md` assumption 6 rather
+  than implementing against a spec it knew to be false, and settled three things with the developer
+  before touching a file — the `USER_*` variable naming, that the credential rules would be stated
+  once in `env.ts`, and that this task writes no tests (item 10 owns the seed suite, as in item 1).
+- **Assistant:** implemented the shared `accountFieldSchemas` and a private `seedIssuesError`, added
+  `loadSeedUserEnv` while leaving `loadSeedEnv`'s signature and returned shape untouched so its
+  committed cases stayed green, wrote `prisma/seed-user.ts`, called it from the seed entry point, and
+  added the `USER_*` block to both `.env.example` files. It deliberately did not merge the two account
+  writers, because item 3 diverges the admin's rule; no schema, API, frontend or test file changed.
+- **Assistant:** verified with the full backend and frontend suites (267 and 201 passing), the backend
+  type-check and lint, and two `npm run seed` runs — reading the rows back to confirm one `USER`
+  account beside the untouched `ADMIN`, and running once with the variables absent to show the refusal
+  names all three. It also diagnosed the first silent failure: the `!` in the demo password was being
+  expanded by the interactive shell, which is why the values are quoted in the instructions it left.
+- **Developer:** approved the plan, the `USER_*` naming and the two wording changes, ruled out new
+  tests for this task, granted permission for the verification commands, and confirmed the single
+  `feat:` stage was committed before this documentation update. The three variables still need adding
+  to the local `backend/.env`, since the verification supplied them to the process instead.
+
