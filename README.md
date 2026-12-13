@@ -3,6 +3,10 @@
 A full-stack **Event Ticket Booking System** — the Incubyte internship take-home assessment (TDD kata):
 an Express + TypeScript API on PostgreSQL, and a React single-page client, both built test-first.
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-book--my--event--wine.vercel.app-000000?logo=vercel&logoColor=white)](https://book-my-event-wine.vercel.app/)
+
+Log in with the ready-made accounts listed under [Demo accounts](#demo-accounts).
+
 > **Status:** complete. The API, the SPA, the seed data and the documentation are all in place; both
 > test suites and both production builds are green (`docs/test-report.md`), and CI is set up to run
 > both suites and both builds on every push. `tasks.md` carries the task-by-task record.
