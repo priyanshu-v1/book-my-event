@@ -145,9 +145,9 @@ decisions live in `project-context.md`.
 - [x] Seed script creates one normal user with credentials supplied through environment variables; never hardcode passwords.
 - [x] Existing admin account is preserved and reused; the seed script must not recreate or overwrite it.
 - [x] Seeding is idempotent: repeated runs must not create duplicate users or events.
-- [ ] Seed script supports the local development database.
-- [ ] Seed script can explicitly target the production database using the production `DATABASE_URL`.
-- [ ] Production seeding requires an explicit safety confirmation/opt-in; never run automatically during deployment.
+- [x] Seed script supports the local development database (`--target=development` is the default and `npm run seed` passes it; `loadSeedTarget` in `src/config/env.ts` reads the target the environment itself names — defaulting to `development` as `loadEnv` does, and refusing `NODE_ENV=test`, which names no seedable database — while the run prints its target and the host/database it seeded, never the credentials)
+- [x] Seed script can explicitly target the production database using the production `DATABASE_URL` (`--target=production` uses the production environment's `DATABASE_URL` through the existing `NODE_ENV` switch and is refused unless the run's `NODE_ENV` is `production`, so a development machine's local URL can never be written to as production; `npm run seed:production` in `backend/package.json` and its delegating root script pass the target alone)
+- [x] Production seeding requires an explicit safety confirmation/opt-in; never run automatically during deployment (the operator must type `--confirm=production`, read from the run's arguments alone because a value in the environment could outlive the command and a word inside a script would make running the script the whole confirmation; every rule is checked before the first writer is called, so a refused run writes nothing, and neither `db:setup` nor the root scripts nor CI chains the production seed)
 - [ ] No production credentials or secrets are committed to the repository.
 - [ ] Document local and production seeding instructions in the README.
 - [ ] Tests cover seed behaviour, duplicate prevention, and production safety guards.

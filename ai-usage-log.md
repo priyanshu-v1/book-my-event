@@ -1206,3 +1206,27 @@ conversations live in `prompts/`.
   keeping the case that pins a changed sample event surviving a re-run, and committed the single
   `feat:` stage before this documentation update.
 
+## 2026-12-13 — Phase 10: the seed's targets and the production guard (items 5–7)
+
+- **Assistant:** loaded the mandatory context, identified Phase 10's next pending item, and read the
+  seed modules, `src/config/env.ts`, both `package.json` files, `ci.yml`, the two `.env.example` files
+  and the installed `prisma-cli` skill's `db-seed` reference, which documents how extra arguments after
+  `--` reach the seed script, then put the decision the three items turned on to the developer: where
+  the production URL comes from and how the opt-in is given.
+- **Assistant:** on the answer — the production environment's `DATABASE_URL` behind
+  `NODE_ENV=production`, plus an operator-typed `--confirm=production` — added `SeedTarget` and
+  `loadSeedTarget` to `env.ts`, wrote the new `prisma/seed-target.ts` (strict argument reading, target
+  agreement, the production confirmation, `databaseLabelOf`), turned `prisma/seed.ts` into a guarded
+  entry point that resolves the target before the first writer, prints target and host/database and
+  always disconnects, and gave `seed` `--target=development` with a new `seed:production` that passes
+  the target alone, plus its delegating root script. It deliberately left the client singleton, the
+  three writers, `.env.example`, `ci.yml`, `specs/` and the README untouched, and wrote no tests.
+- **Assistant:** ran the verification under one permission — typecheck, lint and the backend suite
+  green (28 files, 271 tests) — and, with Prettier reporting one trailing blank line it had left in
+  `env.ts`, removed it and re-checked to "All matched files use Prettier code style!".
+- **Developer:** chose the target and confirmation mechanism over the alternatives, approved handling
+  items 5–7 in one chat and one commit against the one-item-per-chat rule, reviewed and committed the
+  single `feat:` stage before this documentation update, and left the machine-level seed runs
+  (`npm run seed` and the refused `npm run seed:production`) as their own check — with the guard's
+  tests still with item 10 and the README instructions with item 9.
+

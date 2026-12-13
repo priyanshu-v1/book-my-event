@@ -2228,3 +2228,38 @@ so the developer drew the line explicitly rather than letting a chat guess. The 
 the entry above makes belongs with the guarantee it protects: nothing else would fail if the
 read-first rule were undone.
 
+## 2026-12-13 — A seed run's target is the environment it names, confirmed by the operator
+
+**Decision:** a seed run states which database it is about — `--target=development`, the default and
+what `npm run seed` passes, or `--target=production` — and the new `prisma/seed-target.ts` refuses the
+run unless the environment's own target, `loadSeedTarget` in `src/config/env.ts`, names the same one.
+Production reuses the environment's `DATABASE_URL` through the existing `NODE_ENV` switch, so no
+second URL variable, client change or writer argument was needed, and it additionally requires
+`--confirm=production`, read from the run's arguments alone: `npm run seed:production` passes the
+target only. Every rule is checked before the first writer is called, so a refused run writes nothing;
+a run that proceeds prints its target and the `host:port/database` it seeded, never the credentials.
+
+**Reason:** the assessment asks for explicit production targeting and an opt-in that no deployment can
+supply, and `NODE_ENV` already defines which database a process is about — the one switch that picks
+the URL — so a target that has to agree with it makes a production write from a development machine
+impossible rather than merely discouraged. A flag was chosen over a `SEED_CONFIRM` variable because a
+variable can be left behind in a deployment's configuration while a flag exists only in the command a
+person typed, and it was deliberately kept out of the script for the same reason. `NODE_ENV=test`
+stops being a seedable target because the seed suites drive the writers directly and nothing else
+seeds the test database; `db:setup` chains only the development seed and CI has no seed step, which is
+what keeps production seeding from ever running automatically.
+
+## 2026-12-13 — Phase 10's three seeding-target items were handled as one change
+
+**Decision:** the three items that describe the seed's targets — local development support, the
+explicit production target and its confirmation guard — were planned, implemented, verified and
+committed in one chat and one `feat:` commit, on the developer's explicit instruction, rather than one
+item per chat as `.clinerules/project-workflow.md` normally requires. The guard's tests still belong
+to item 10.
+
+**Reason:** the three items describe one mechanism — a target, the environment that has to agree with
+it, and the confirmation a production run needs — so implementing them apart would have committed a
+target that had no purpose on its own and then rewritten it. The rest of the phase is unaffected: item
+8 (no committed secrets), item 9 (README instructions) and item 10 (the seed suite) each stay in their
+own chat.
+
