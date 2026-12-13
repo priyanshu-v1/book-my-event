@@ -234,40 +234,60 @@ export function getEnv(): Env {
   return cached;
 }
 
-const seedEnvSchema = z.object({
-  ADMIN_NAME: z.string().trim().min(1).max(120),
-  ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
-  ADMIN_PASSWORD: z.string().min(8),
+/**
+ * The rules a seeded account's credentials obey, stated once for both seeded accounts.
+ *
+ * The name and the email are normalised the way `specs/02-authentication.md` normalises a
+ * registration, so the account the seed writes is the account a login would find; the password is a
+ * plain value on its way to `hashPassword` and is never stored as it stands.
+ */
+const accountFieldSchemas = {
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+  password: z.string().min(8),
+};
+
+const adminSeedSchema = z.object({
+  ADMIN_NAME: accountFieldSchemas.name,
+  ADMIN_EMAIL: accountFieldSchemas.email,
+  ADMIN_PASSWORD: accountFieldSchemas.password,
 });
 
-export interface SeedAdmin {
+const userSeedSchema = z.object({
+  USER_NAME: accountFieldSchemas.name,
+  USER_EMAIL: accountFieldSchemas.email,
+  USER_PASSWORD: accountFieldSchemas.password,
+});
+
+/** The credentials one seeded account is created from. */
+export interface SeedAccount {
   readonly name: string;
   readonly email: string;
   readonly password: string;
 }
 
+/** The single error a seed reports for an incomplete environment, listing every offender. */
+function seedIssuesError(error: z.ZodError): EnvValidationError {
+  return new EnvValidationError(
+    error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
+  );
+}
+
 /**
- * The admin credentials the seed script creates.
+ * The admin credentials the seed script runs with: it creates the admin from them when no account
+ * holds `ADMIN_EMAIL` yet, and leaves the account that does hold it alone.
  *
  * Deliberately not part of `loadEnv()`: the API has no use for them, and a process that never seeds
  * must not refuse to boot because an admin password is missing. Only the seed reads this, and it
  * reads the environment through here so `process.env` still has exactly one reader.
  *
- * The name and the email are normalised the way `specs/02-authentication.md` normalises a
- * registration, so the account the seed writes is the account a login would find.
- *
  * @throws {EnvValidationError} when a variable is missing or unusable, listing every offender.
  */
-export function loadSeedEnv(source: NodeJS.ProcessEnv = process.env): SeedAdmin {
-  const parsed = seedEnvSchema.safeParse(source);
+export function loadSeedEnv(source: NodeJS.ProcessEnv = process.env): SeedAccount {
+  const parsed = adminSeedSchema.safeParse(source);
 
   if (!parsed.success) {
-    throw new EnvValidationError(
-      parsed.error.issues.map((issue) => ({
-        path: issue.path.join('.'),
-        message: issue.message,
-      })),
-    );
+    throw seedIssuesError(parsed.error);
   }
 
   const { ADMIN_NAME: name, ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = parsed.data;
@@ -275,3 +295,66 @@ export function loadSeedEnv(source: NodeJS.ProcessEnv = process.env): SeedAdmin 
   return { name, email, password };
 }
 
+/**
+ * The demo user's credentials the seed script creates.
+ *
+ * The counterpart of `loadSeedEnv`, read under its own prefix so the two seeded accounts can never be
+ * confused for one another, and kept out of `loadEnv()` for the same reason: the API has no use for a
+ * password that only a seed writes.
+ *
+ * @throws {EnvValidationError} when a variable is missing or unusable, listing every offender.
+ */
+export function loadSeedUserEnv(source: NodeJS.ProcessEnv = process.env): SeedAccount {
+  const parsed = userSeedSchema.safeParse(source);
+
+  if (!parsed.success) {
+    throw seedIssuesError(parsed.error);
+  }
+
+  const { USER_NAME: name, USER_EMAIL: email, USER_PASSWORD: password } = parsed.data;
+
+  return { name, email, password };
+}
+
+/**
+ * The database a seed run writes to: the development one by default, the production one only when a
+ * run asks for it and the environment it runs in agrees.
+ *
+ * The test environment names the database the suite runs against, which nothing seeds — the seed
+ * suites drive the writers directly — so it is not a target a run can name.
+ */
+export type SeedTarget = Exclude<NodeEnv, 'test'>;
+
+/**
+ * The target the environment itself names.
+ *
+ * A run and its environment have to agree on which database is being written: a development
+ * environment names the development database, a production environment the production one, and
+ * `NODE_ENV` is the one place that distinction already lives — the same switch that picks the URL.
+ * The default mirrors `loadEnv`'s, so the target and the URL are never read from two different
+ * values.
+ *
+ * @throws {EnvValidationError} when NODE_ENV is the test environment, or names no environment at all.
+ */
+export function loadSeedTarget(source: NodeJS.ProcessEnv = process.env): SeedTarget {
+  const parsed = nodeEnvSchema.safeParse(source.NODE_ENV ?? 'development');
+
+  if (!parsed.success) {
+    throw new EnvValidationError([
+      { path: 'NODE_ENV', message: 'NODE_ENV must be development, test or production' },
+    ]);
+  }
+
+  const nodeEnv = parsed.data;
+
+  if (nodeEnv === 'test') {
+    throw new EnvValidationError([
+      {
+        path: 'NODE_ENV',
+        message: 'a seed run targets the development or production database, not the test database',
+      },
+    ]);
+  }
+
+  return nodeEnv;
+}

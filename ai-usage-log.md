@@ -1112,3 +1112,158 @@ conversations live in `prompts/`.
   hoist), reviewed the two new modules and the rewritten pages, granted the permission for the
   verification commands, and committed the single `refactor:` stage before this documentation update.
 
+## 2026-12-13 — Phase 10: realistic sample events (first seed item)
+
+- **Assistant:** after loading the context, identified Phase 10 as the next phase, surfaced the one
+  conflict in it (Phase 10's "the seed must not overwrite the admin" against the existing upsert and
+  its pinned test) and laid out the phase's ten items; on the developer's instruction it then scoped
+  the chat to the **first** item only, keeping the remaining nine for their own chats. It added
+  `prisma/seed-events.ts` — six `SAMPLE_EVENTS` over the four categories, with relative start dates,
+  a price range and the open, nearly-full and sold-out availability states — written as one
+  transactional upsert keyed by `eventCode`, and wired it into `prisma/seed.ts` with a count in the
+  summary line.
+- **Assistant:** raised the two judgement calls its plan could not settle — re-runnability now versus
+  at the idempotency task, and command verification versus a test now — and the developer chose upsert
+  now (task 4 keeps the formal guarantee and its tests) and manual verification (`npm run seed`), with
+  the formal seed suite left to task 10. No command was run and no existing behaviour, schema, env or
+  frontend file was touched.
+- **Developer:** approved the plan and the two judgement calls, ran `npm run seed` to confirm the six
+  events are created, and committed the single `feat:` stage before this documentation update.
+
+## 2026-12-13 — Phase 10: the seeded demo user (second seed item)
+
+- **Assistant:** loaded the mandatory context, identified this item as the next pending one, and
+  surfaced the conflict it carried: `specs/01-data-model.md` §Seeding said the seed creates only the
+  admin and that "Normal users register through the API", which the assessment item contradicts. It
+  proposed the narrow wording change to that paragraph and to `project-context.md` assumption 6 rather
+  than implementing against a spec it knew to be false, and settled three things with the developer
+  before touching a file — the `USER_*` variable naming, that the credential rules would be stated
+  once in `env.ts`, and that this task writes no tests (item 10 owns the seed suite, as in item 1).
+- **Assistant:** implemented the shared `accountFieldSchemas` and a private `seedIssuesError`, added
+  `loadSeedUserEnv` while leaving `loadSeedEnv`'s signature and returned shape untouched so its
+  committed cases stayed green, wrote `prisma/seed-user.ts`, called it from the seed entry point, and
+  added the `USER_*` block to both `.env.example` files. It deliberately did not merge the two account
+  writers, because item 3 diverges the admin's rule; no schema, API, frontend or test file changed.
+- **Assistant:** verified with the full backend and frontend suites (267 and 201 passing), the backend
+  type-check and lint, and two `npm run seed` runs — reading the rows back to confirm one `USER`
+  account beside the untouched `ADMIN`, and running once with the variables absent to show the refusal
+  names all three. It also diagnosed the first silent failure: the `!` in the demo password was being
+  expanded by the interactive shell, which is why the values are quoted in the instructions it left.
+- **Developer:** approved the plan, the `USER_*` naming and the two wording changes, ruled out new
+  tests for this task, granted permission for the verification commands, and confirmed the single
+  `feat:` stage was committed before this documentation update. The three variables still need adding
+  to the local `backend/.env`, since the verification supplied them to the process instead.
+
+## 2026-12-13 — Phase 10: preserving an existing admin (third seed item)
+
+- **Assistant:** loaded the mandatory context, identified this item as the next pending line, and
+  located the conflict it carries: `prisma/seed-admin.ts` upserted over the admin on every run —
+  refreshing its name and password hash — and `tests/database/seed.test.ts` pinned that refresh in a
+  case of its own, so the task could not be done without rewriting a committed case. It then
+  implemented the rule the developer chose: a read by the normalised `ADMIN_EMAIL` before any write,
+  an account already there returned untouched (row, hash and `updatedAt` all preserved, no bcrypt work
+  spent, `create` reached only when the email is free), and a refusal naming `ADMIN_EMAIL` when that
+  email belongs to an account that is not an admin.
+- **Assistant:** raised the one rule its plan could not settle — how the seed identifies the admin
+  when `ADMIN_EMAIL` is held by a normal user — offering reuse-unchanged, a refusal, and keying the
+  seed on the role instead, and recorded the developer's choice in `decision-log.md`. It also
+  corrected what the change made stale rather than leaving it: `loadSeedEnv`'s docblock, which said
+  the seed "creates" the admin, and the admin block in both `.env.example` files.
+- **Assistant:** rewrote the seeding suite's third case as a preservation case (same row id, name,
+  hash and `updatedAt`, the first password still verifying and the second not) and added a case
+  asserting a normal user's row is identical after the refusal, leaving the create, hashing and
+  incomplete-environment cases untouched.
+- **Developer:** approved the plan and the one-sentence addition to `specs/01-data-model.md`
+  §Seeding, chose the refusal for the non-admin collision, granted one permission for the verification
+  commands (the focused seed suite at 5/5, the full backend suite at 268, typecheck and lint clean) and
+  committed the `feat:` stage before this documentation update.
+
+## 2026-12-13 — Phase 10: an idempotent seed (fourth seed item)
+
+- **Assistant:** loaded the mandatory context, identified this item as the next pending line, and
+  checked what the code already guaranteed: every writer is keyed on the unique business key of what
+  it writes, so no duplicate user or event could be created even before the task. It also found the
+  one incoherence the wider question exposed — `seed-events.ts`'s `update` branch reset the counters
+  and forced `status: 'ACTIVE'` while leaving `cancelledAt` behind — and put two questions to the
+  developer before touching a file: whether this chat or item 10 owns the tests (a conflict the
+  two earlier Phase 10 chats had recorded in opposite directions) and what a re-run should do to a
+  sample event someone has booked or cancelled.
+- **Assistant:** on the developer's answers — the duplicate-prevention cases here, and the admin's
+  preserve-and-reuse rule for the events — replaced the upsert with one interactive
+  `prisma.$transaction` whose private `sampleEventRow(tx, sample, now)` reads each sample event by
+  its `eventCode` and writes only when the code is free, corrected the two docblocks the change made
+  wrong — the events' "refreshed rather than inserted again" and `seed-user.ts`'s claim about a
+  re-run behaving "as `seedAdmin` does" — and wrote `tests/database/seed-idempotency.test.ts` with
+  three cases: the two seeded accounts, the sample events, and a sample event that changed since the
+  first run surviving the second, read through the `updatedAt` witness the event suites use for a
+  refused request.
+- **Assistant:** ran the four verification commands under one permission and the Prettier check under a
+  second — 3 new cases green, the full backend suite at 271, typecheck, lint and Prettier clean — and
+  corrected its own fault after the run: an over-eager line break in the suite, where the `findMany`
+  call fits the 100-column width at 99 characters, so Prettier would have collapsed it.
+- **Developer:** chose the narrower test split (item 10 keeps each writer's behaviour and the
+  production guards), chose preserve-and-reuse for the sample events over refreshing them, approved
+  keeping the case that pins a changed sample event surviving a re-run, and committed the single
+  `feat:` stage before this documentation update.
+
+## 2026-12-13 — Phase 10: the seed's targets and the production guard (items 5–7)
+
+- **Assistant:** loaded the mandatory context, identified Phase 10's next pending item, and read the
+  seed modules, `src/config/env.ts`, both `package.json` files, `ci.yml`, the two `.env.example` files
+  and the installed `prisma-cli` skill's `db-seed` reference, which documents how extra arguments after
+  `--` reach the seed script, then put the decision the three items turned on to the developer: where
+  the production URL comes from and how the opt-in is given.
+- **Assistant:** on the answer — the production environment's `DATABASE_URL` behind
+  `NODE_ENV=production`, plus an operator-typed `--confirm=production` — added `SeedTarget` and
+  `loadSeedTarget` to `env.ts`, wrote the new `prisma/seed-target.ts` (strict argument reading, target
+  agreement, the production confirmation, `databaseLabelOf`), turned `prisma/seed.ts` into a guarded
+  entry point that resolves the target before the first writer, prints target and host/database and
+  always disconnects, and gave `seed` `--target=development` with a new `seed:production` that passes
+  the target alone, plus its delegating root script. It deliberately left the client singleton, the
+  three writers, `.env.example`, `ci.yml`, `specs/` and the README untouched, and wrote no tests.
+- **Assistant:** ran the verification under one permission — typecheck, lint and the backend suite
+  green (28 files, 271 tests) — and, with Prettier reporting one trailing blank line it had left in
+  `env.ts`, removed it and re-checked to "All matched files use Prettier code style!".
+- **Developer:** chose the target and confirmation mechanism over the alternatives, approved handling
+  items 5–7 in one chat and one commit against the one-item-per-chat rule, reviewed and committed the
+  single `feat:` stage before this documentation update, and left the machine-level seed runs
+  (`npm run seed` and the refused `npm run seed:production`) as their own check — with the guard's
+  tests still with item 10 and the README instructions with item 9.
+
+## 2026-12-13 — Phase 10: the secrets audit, the seeding instructions and the last seed suites (items 8–10)
+
+- **Assistant:** loaded the mandatory context, identified Phase 10's three remaining items, and
+  reviewed what was already in place before proposing anything — the five seed modules, the two
+  existing seed suites, `env.ts`'s three loaders, both `.gitignore`s, the `.env.example` files,
+  `compose.yaml`, `scripts/init-db.sql`, the CI workflow and the README. It put the plan's three open
+  decisions to the developer — whether item 8 needs code, where the instructions live, and where the
+  guard suite lives — and the recommended option was approved in each.
+- **Assistant:** handled item 8 as an audit rather than a change: `git ls-files` shows only the three
+  `.env.example` templates tracked, `git grep` over every tracked file for key, token, private-key and
+  password patterns finds only local dev defaults, a skill placeholder, a test-only fake and the
+  published demo placeholders, CI carries an explicitly throwaway signing secret, and the seed reads
+  every credential from the environment, stores bcrypt hashes only and prints `host:port/db` through
+  `databaseLabelOf`. The finding went into `tasks.md`, the README and the decision log — no scanner,
+  no extra ignore rule.
+- **Assistant:** wrote item 9's `Database seeding` section in the README — what a run creates and what
+  a repeated run does, the local commands, the two-step production command with both guards, and the
+  credentials-never-committed rule. It corrected its own first draft after rereading `prisma/seed.ts`:
+  a missing credential is caught per-writer, so only a refused *target* is checked before the first
+  writer is called, and the paragraph now says exactly that.
+- **Assistant:** wrote item 10's coverage — a new `describe('loadSeedUserEnv')` in
+  `tests/config/env.test.ts`, and the new `tests/database/seed-user.test.ts`,
+  `tests/database/seed-events.test.ts` and `tests/database/seed-target.test.ts` (17 cases over the
+  target, the confirmation and the printed label, needing no database). It read
+  `tests/database/constraints.test.ts` first for the `.toFixed(2)` money idiom rather than inventing
+  one, kept every price assertion exact instead of converting money to a number, left
+  `tests/database/seed-idempotency.test.ts` untouched as instructed, and collapsed the loader suite's
+  two near-identical issue-path helpers into one generic `issuesOf(load, source)` so the new describe
+  would not become a third copy.
+- **Assistant:** ran the verification under one permission — the four touched suites (53 passing, the
+  five new `loadSeedUserEnv` cases included), the full backend suite at 301 passing, typecheck and
+  lint clean, and the Prettier check green after it collapsed one import that fits the 100-column
+  width and dropped a trailing blank line it had left in `env.test.ts`.
+- **Developer:** approved the plan and the three recommended decisions, reviewed the audit finding,
+  the README section and the four suites, and committed the `test:` stage before this documentation
+  update.
+

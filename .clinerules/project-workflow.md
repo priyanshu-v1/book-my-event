@@ -56,7 +56,17 @@ Do not introduce unnecessary features, abstractions, dependencies, or architectu
 - Update `project-context.md` only when an architectural decision or established project convention actually changes.
 - Do not modify specifications or architectural decisions without discussing the change first.
 
-## 5. Communication
+## 5. Phase 10 & Phase 11 — TDD Exemption
+
+- Phase 10 (Seed Data & Production Setup) and Phase 11 (Documentation & Submission) are explicitly excluded from the Red-Green-Refactor TDD workflow.
+- This exemption overrides the TDD requirements in rules 4, 12 and 17, regardless of whether an individual task involves testable behaviour or carries a RED/GREEN label.
+- Do not create separate Red, Green or Refactor stages or their corresponding commits for tasks in these phases.
+- Tests may still be written, updated and executed when appropriate, but they are validation work within the task, not separate TDD stages.
+- Follow the normal planning, clarification, approval, implementation, verification and review process. Keep implementation and documentation commits separate wherever applicable.
+- All existing Git ownership, command execution and AI co-author trailer rules remain in effect.
+- **One task per chat:** Every checklist item in Phase 10 and Phase 11 must be handled in its own Cline chat, following the existing one-chat-per-task rule. Do not combine multiple checklist items into one chat, even when they are related or share implementation files. Each chat must focus exclusively on its assigned task.
+
+## 6. Communication
 
 - Before implementation, briefly explain the task, intended approach, and relevant files.
 - Ask for clarification when requirements are ambiguous or decisions are needed.
@@ -64,7 +74,7 @@ Do not introduce unnecessary features, abstractions, dependencies, or architectu
 - At the end of a task, summarize what changed, tests performed, and any remaining issues.
 - Stop after the assigned task. Do not automatically proceed to the next task.
 
-## 6. Git and Source Control Ownership
+## 7. Git and Source Control Ownership
 
 The user retains complete control over Git and source control operations.
 
@@ -78,7 +88,7 @@ The user retains complete control over Git and source control operations.
 
 Cline is responsible for the code; the user is responsible for source control.
 
-## 7. Avoid Unnecessary Environment Checks
+## 8. Avoid Unnecessary Environment Checks
 
 - Do not routinely inspect Git history, branches, or working-tree status at the beginning of a chat.
 - Do not routinely check Node, npm, Docker, PostgreSQL, or other installed tool versions.
@@ -86,7 +96,7 @@ Cline is responsible for the code; the user is responsible for source control.
 - Check specific environment details only when they are directly relevant to the assigned task, a dependency is missing, or an error needs investigation.
 - Prefer Codebase Memory MCP for repository understanding rather than broad filesystem inspection.
 
-## 8. Command Execution Ownership
+## 9. Command Execution Ownership
 
 The user runs commands. Cline does not.
 
@@ -99,7 +109,7 @@ The user runs commands. Cline does not.
 - If the result is needed to continue, ask for the command output instead of running it.
 - Read-only repository inspection is handled through the Codebase Memory MCP (rule 2); do not shell out for it. A read-only package-inspection command may be requested from the user when the MCP cannot answer the question.
 
-## 9. Decision Log
+## 10. Decision Log
 - Maintain a root-level `decision-log.md` for important project decisions that are not already documented in `project-context.md`, specs, or other project files.
 - Keep entries brief: date, decision, and a short reason where useful.
 - Record decisions as they are made, not retrospectively.
@@ -107,7 +117,7 @@ The user runs commands. Cline does not.
 - At the beginning of every new chat, read `decision-log.md` along with the mandatory context files.
 - Never silently change a recorded decision. Discuss it with the user first.
 
-## 10. One Session (Chat) per Task
+## 11. One Session (Chat) per Task
 
 - Strictly **one Cline chat per task**: each chat carries exactly one clearly defined task from `tasks.md` from start to finish.
 - Never continue into the next task in the same chat, even when the current task finishes early or the next task looks small, obvious or closely related.
@@ -115,14 +125,14 @@ The user runs commands. Cline does not.
 - Start every new chat by loading the mandatory context (rule 1) again, so no chat depends on the memory of a previous one.
 - If a chat cannot finish its task, leave `tasks.md` marked `[~]`, summarise exactly what remains, and let the user open a new chat to continue.
 
-## 11. AI Usage Documentation
+## 12. AI Usage Documentation
 - Maintain a root-level `ai-usage-log.md` documenting meaningful AI contributions throughout development.
 - After each feature chat, briefly record what AI assisted with and what the user reviewed, changed, or implemented themselves.
 - Avoid repetitive entries and unnecessary detail.
 - Keep the README's "My AI Usage" section concise and polished; do not turn it into a chronological log.
 - At project completion, use the log to prepare the final README section and ensure it accurately reflects actual AI usage.
 
-## 12. Mandatory TDD and Commit Workflow
+## 13. Mandatory TDD and Commit Workflow
 - Every TDD task (rule 4) must follow three distinct stages: Red, Green, and Refactor. A task with no
   behaviour to test has one stage instead: implement it, verify it, commit it once.
 - **Red:** Write the tests first and run them to confirm they fail for the expected reason.
@@ -138,7 +148,7 @@ The user runs commands. Cline does not.
   no `refactor:` stage, and none is invented to imitate one.
 - Every AI-assisted commit ends with (note the two blank lines before the trailer): `Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>`
 
-## 13. Commit message template
+## 14. Commit message template
 
 Every stage's commit is a conventional commit: an imperative subject (72 characters or fewer), a body
 saying what changed and why (wrapped at 72 columns), then two blank lines, then the trailer above.
@@ -217,7 +227,7 @@ database URL) plus the AI usage for the session.
 Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 ```
 
-## 14. Prefer Skills Over External Research
+## 15. Prefer Skills Over External Research
 
 - Before researching a technology, library, framework, or tool, check whether a relevant installed skill is available.
 - Prefer using relevant installed skills and their bundled references over performing fresh searches through Tavily.
@@ -227,7 +237,7 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - Use Tavily or other external research tools only when the required information cannot be obtained from available skills or documentation, or when current information is genuinely needed.
 - Avoid repeated searches to investigate hypothetical issues. Resolve technical uncertainties when they become relevant to the assigned task.
 
-## 15. Research and Investigation Discipline
+## 16. Research and Investigation Discipline
 
 - During initial task assessment, inspect the mandatory context, relevant specifications, existing code, and relevant installed skills.
 - Gather only enough information to propose a sound implementation approach.
@@ -238,7 +248,7 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - Investigate technical uncertainties during implementation when they actually arise.
 - Keep the initial approach proposal concise and focused.
 
-## 16. Phase Branching Strategy
+## 17. Phase Branching Strategy
 - At the beginning of each new development phase, suggest a descriptive feature branch name based on that phase's scope (e.g., `feature/backend-foundation`, `feature/authentication`, `feature/event-management`).
 - Present the suggested branch name before implementation and wait for the user to create and switch to the branch.
 - All tasks and commits belonging to that phase should be completed on that branch.
@@ -246,7 +256,7 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - Never create, switch, merge, or delete branches yourself. All Git operations remain under the user's control.
 - Do not suggest a new branch for every individual task within the same phase.
 
-## 17. TDD Chat Boundaries
+## 18. TDD Chat Boundaries
 
 - A TDD feature may be completed within one chat or across multiple chats, depending on its size and complexity.
 - For small, self-contained features, Red, Green, and Refactor may be handled in a single chat, with explicit review and approval between stages.
@@ -260,7 +270,7 @@ Co-authored-by: Cline <205137888+cline[bot]@users.noreply.github.com>
 - **Separate implementation and documentation commits:** When a stage requires both code/test changes and documentation updates, complete the stage's implementation or test work first. Stop and provide its suggested commit message, allowing the user to review and commit those changes. Only after the user confirms the commit, proceed with the related documentation updates (`tasks.md`, `decision-log.md`, `ai-usage-log.md`, etc.) and provide a separate documentation commit message. Never combine stage changes and documentation changes into one commit. This applies whether the stage is completed in one chat or across multiple chats.
 - **A task with no TDD stages is one chat and one commit.** There are no Red, Green or Refactor boundaries to stop at, because the task has none: it is implemented, verified, and handed over for a single commit, with its `docs:` update still a separate commit afterwards.
 
-## 18. Line Length and Formatting**
+## 19. Line Length and Formatting**
 - Do not proactively refactor code solely to bring lines under an arbitrary character limit (e.g. 100 characters).
 - Follow the project's existing Prettier and ESLint configuration.
 - Only adjust line length when required by configured rules or when splitting the line genuinely improves readability.

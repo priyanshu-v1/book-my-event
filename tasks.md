@@ -139,14 +139,37 @@ decisions live in `project-context.md`.
 - [x] GREEN: Add seats action (`frontend/src/pages/AdminEventsPage.tsx`: the dialog asks for a whole number of at least one, states the capacity the answer would produce — the event's capacity plus the top-up, never the seats left plus it — and marks the API's `details` on the field it names; `checkSeatCount` in `lib/formChecks.ts`. The four event writes live in `api/events.ts` over the new `EventCreateBody`/`EventUpdateBody`, and the four hooks that own their refreshes — `refreshEventLists` for create, update and add seats, the existing pair helper for the cancellation — are `useCreateEvent`, `useUpdateEvent`, `useAddSeats` and `useCancelEvent`)
 - [x] REFACTOR: one form shape shared by create and edit, with the API's field errors attached to the fields they name — the field set and the two bodies move to the new `frontend/src/lib/eventForm.ts` (`EVENT_FORM_FIELDS`, `EDITABLE_FIELDS` derived from it by dropping the capacity, `EventFormValues`, `BLANK_EVENT_FORM`, `initialValuesOf`, `createBodyOf`, `updateBodyOf`), and the form itself becomes `frontend/src/components/EventForm.tsx`, rendering itself from one `FIELD_SPECS` entry per field — the label a visitor reads, the control it is drawn with, the check the client makes — while owning the values, the shape checks and the reading of a refusal, the `EVENT_CODE_TAKEN` rule that had been one copy per page included; the page's write is handed over as `busy`/`error`/`reset`/`submit`, and `reset` is called on every press so a refusal goes even when a local check then refuses; `CreateEventPage.tsx` (267 → 57 lines) and `EditEventPage.tsx` (357 → 150 lines) keep only their title, their write and the edit's prefill with its own loading, error and missing states, and the `failureMessage`/`NO_FIELDS` pair `BookingsPage.tsx`, `AdminEventsPage.tsx` and `EditEventPage.tsx` each kept becomes one `failureMessage(error)` in `lib/formRefusal.ts`; no test, endpoint, contract or behaviour changed
 
-## Phase 10 — Documentation & submission
+## Phase 10 — Seed data & production setup
+
+- [x] Seed script creates realistic sample events across different categories, dates, prices, and availability states.
+- [x] Seed script creates one normal user with credentials supplied through environment variables; never hardcode passwords.
+- [x] Existing admin account is preserved and reused; the seed script must not recreate or overwrite it.
+- [x] Seeding is idempotent: repeated runs must not create duplicate users or events.
+- [x] Seed script supports the local development database (`--target=development` is the default and `npm run seed` passes it; `loadSeedTarget` in `src/config/env.ts` reads the target the environment itself names — defaulting to `development` as `loadEnv` does, and refusing `NODE_ENV=test`, which names no seedable database — while the run prints its target and the host/database it seeded, never the credentials)
+- [x] Seed script can explicitly target the production database using the production `DATABASE_URL` (`--target=production` uses the production environment's `DATABASE_URL` through the existing `NODE_ENV` switch and is refused unless the run's `NODE_ENV` is `production`, so a development machine's local URL can never be written to as production; `npm run seed:production` in `backend/package.json` and its delegating root script pass the target alone)
+- [x] Production seeding requires an explicit safety confirmation/opt-in; never run automatically during deployment (the operator must type `--confirm=production`, read from the run's arguments alone because a value in the environment could outlive the command and a word inside a script would make running the script the whole confirmation; every rule is checked before the first writer is called, so a refused run writes nothing, and neither `db:setup` nor the root scripts nor CI chains the production seed)
+- [x] No production credentials or secrets are committed to the repository (verified rather than changed: a read-only audit shows `git ls-files` tracking only the three `.env.example` templates, `git grep` over every tracked file finding no key, token or private key, CI carrying a throwaway signing secret beside the local Compose defaults, the seed reading every credential from the environment and storing only bcrypt hashes, and a run printing its database through `databaseLabelOf`, which drops the connection string's user and password)
+- [x] Document local and production seeding instructions in the README (a dedicated `Database seeding` section: what a run creates and what a repeated run does, the local commands, the two-step production command with both guards, and the credentials-never-committed rule; the `Local setup` placeholder keeps the wider setup for Phase 11)
+- [x] Tests cover seed behaviour, duplicate prevention, and production safety guards (behaviour: `tests/database/seed.test.ts` for the admin, the new `tests/database/seed-user.test.ts` for the demo user and `tests/database/seed-events.test.ts` for the sample set, with `loadSeedUserEnv` beside `loadSeedEnv` in `tests/config/env.test.ts`; duplicate prevention: the existing `tests/database/seed-idempotency.test.ts`, left untouched and not restated; guards: the new `tests/database/seed-target.test.ts`, 17 cases over `loadSeedTarget`, `seedTargetOf` and `databaseLabelOf`, needing no database because the target is resolved before the entry point's first writer)
+
+## Phase 11 — Documentation & submission
 
 - [ ] `README.md`: project explanation, local setup for backend and frontend, screenshots, test report, "My AI Usage"
-- [ ] `docs/test-report.md` from a full suite run; screenshots in `docs/screenshots/`
-- [ ] `prompts/` contains every raw, unedited conversation export
-- [ ] AI co-author trailer verified on every assisted commit
-- [ ] Full test run + production build both green
-- [ ] Git bundle / public repository ready for submission
+- [ ] README includes demo admin username and password.
+- [ ] README includes normal user username and password.
+- [ ] README explains that users can also create their own normal account through registration.
+
+### Automated verification & test report
+- [ ] Run the complete backend and frontend test suites.
+- [ ] Run production builds for both backend and frontend.
+- [ ] Create `docs/test-report.md` using the actual test-run logs, recording relevant results, passed/failed counts, and build results. Do not invent or estimate results.
+
+### Manual tasks — user responsibility
+- [ ] Capture application screenshots and save them in `docs/screenshots/`.
+- [ ] Export every Cline conversation as a raw, unedited export and place it in `prompts/`.
+
+### Final submission
+- [ ] Git bundle / public repository ready for submission.
 
 ---
 

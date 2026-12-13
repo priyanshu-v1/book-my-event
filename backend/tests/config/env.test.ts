@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EnvValidationError, loadEnv, loadSeedEnv } from '../../src/config/env.js';
+import { EnvValidationError, loadEnv, loadSeedEnv, loadSeedUserEnv } from '../../src/config/env.js';
 
 const DEVELOPMENT_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/book_my_event';
 const TEST_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/book_my_event_test';
@@ -13,10 +13,19 @@ function validSource(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return { DATABASE_URL: DEVELOPMENT_DATABASE_URL, JWT_SECRET, ...overrides };
 }
 
-/** Runs `loadEnv` and returns the issue paths of the validation error it is expected to raise. */
-function issuePaths(source: NodeJS.ProcessEnv): readonly string[] {
+/**
+ * Runs a validating loader and returns the issue paths of the error it is expected to raise.
+ *
+ * All three loaders refuse an environment the same way — an `EnvValidationError` listing every
+ * offending variable — so reading one is reading them all, and a case says which loader it is about
+ * by passing it in.
+ */
+function issuesOf(
+  load: (source: NodeJS.ProcessEnv) => unknown,
+  source: NodeJS.ProcessEnv,
+): readonly string[] {
   try {
-    loadEnv(source);
+    load(source);
   } catch (error) {
     if (error instanceof EnvValidationError) {
       return error.issues.map((issue) => issue.path);
@@ -25,7 +34,12 @@ function issuePaths(source: NodeJS.ProcessEnv): readonly string[] {
     throw error;
   }
 
-  throw new Error('loadEnv accepted an environment that should have been rejected');
+  throw new Error('the loader accepted an environment that should have been rejected');
+}
+
+/** Runs `loadEnv` and returns the issue paths of the validation error it is expected to raise. */
+function issuePaths(source: NodeJS.ProcessEnv): readonly string[] {
+  return issuesOf(loadEnv, source);
 }
 
 describe('loadEnv', () => {
@@ -168,17 +182,7 @@ describe('loadSeedEnv', () => {
 
   /** Runs the seed-environment loader and returns the issue paths it is expected to report. */
   function seedIssuePaths(source: NodeJS.ProcessEnv): readonly string[] {
-    try {
-      loadSeedEnv(source);
-    } catch (error) {
-      if (error instanceof EnvValidationError) {
-        return error.issues.map((issue) => issue.path);
-      }
-
-      throw error;
-    }
-
-    throw new Error('loadSeedEnv accepted an environment that should have been rejected');
+    return issuesOf(loadSeedEnv, source);
   }
 
   it('reads the admin credentials the seed script needs', () => {
@@ -214,3 +218,53 @@ describe('loadSeedEnv', () => {
   });
 });
 
+describe('loadSeedUserEnv', () => {
+  const userSource = {
+    USER_NAME: 'Book My Event User',
+    USER_EMAIL: 'user@bookmyevent.test',
+    USER_PASSWORD: 'BookMe123!',
+  };
+
+  it('reads the demo user credentials the seed script needs', () => {
+    expect(loadSeedUserEnv(userSource)).toEqual({
+      name: 'Book My Event User',
+      email: 'user@bookmyevent.test',
+      password: 'BookMe123!',
+    });
+  });
+
+  it('normalises the name and the email the way a registration would store them', () => {
+    const env = loadSeedUserEnv({
+      ...userSource,
+      USER_NAME: '  Arjun Mehta  ',
+      USER_EMAIL: 'Arjun@BookMyEvent.test',
+    });
+
+    expect(env).toEqual({
+      name: 'Arjun Mehta',
+      email: 'arjun@bookmyevent.test',
+      password: 'BookMe123!',
+    });
+  });
+
+  it('reports every missing demo-user variable in a single error', () => {
+    expect(issuesOf(loadSeedUserEnv, {})).toEqual(['USER_NAME', 'USER_EMAIL', 'USER_PASSWORD']);
+  });
+
+  it('rejects an email that is not an email and a password below the registration floor', () => {
+    const source = { ...userSource, USER_EMAIL: 'not-an-email', USER_PASSWORD: 'short' };
+
+    expect(issuesOf(loadSeedUserEnv, source)).toEqual(['USER_EMAIL', 'USER_PASSWORD']);
+  });
+
+  it('reads its own variables alone, so the two seeded accounts cannot be confused', () => {
+    const source = {
+      ...userSource,
+      ADMIN_NAME: 'Book My Event Admin',
+      ADMIN_EMAIL: 'admin@bookmyevent.test',
+      ADMIN_PASSWORD: 'ChangeMe123!',
+    };
+
+    expect(loadSeedUserEnv(source).email).toBe('user@bookmyevent.test');
+  });
+});

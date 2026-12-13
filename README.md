@@ -53,9 +53,67 @@ book-my-event/
 
 ## Local setup
 
-> Completed in Phase 0, once `backend/` and `frontend/` exist. This section will then contain
-> prerequisites, environment variables, database start-up, migrations, seeding, and the commands to
-> run the API, the SPA, and both test suites.
+> Completed in Phase 11, once the application is finished. This section will then contain
+> prerequisites, environment variables, database start-up, migrations, and the commands to run the
+> API, the SPA, and both test suites. Seeding has its own section below.
+
+## Database seeding
+
+The seed gives a fresh database the accounts and events the application is used with end to end.
+Nothing is hardcoded: every credential is read from the environment, and a credential that is missing
+or unusable stops the run with an explanation naming the variable to fix.
+
+### What a run creates
+
+| Written | Read from | What a repeated run does |
+| --- | --- | --- |
+| The admin account | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | preserves the account it finds — never recreated or overwritten |
+| The demo normal user | `USER_NAME`, `USER_EMAIL`, `USER_PASSWORD` | refreshes that same account, so its credentials keep working |
+| Six sample events | built in, across all four categories | leaves every event it finds exactly as it stands |
+
+Every password is hashed with bcrypt exactly as a registered account's is, and every email is
+normalised the way a registration normalises it. The sample events start in the future — their dates
+are read from the moment of the run — and they cover the open, nearly full and sold-out states the
+interface renders. Seeding is idempotent: running it again creates no duplicate user and no duplicate
+event.
+
+### Local development
+
+```bash
+npm run db:up      # start PostgreSQL 16 in Docker Compose
+npm run db:setup   # generate the client, migrate both databases, then seed
+npm run seed       # seed the development database on its own
+```
+
+`npm run seed` targets the development database by default (`--target=development`), and prints the
+target and the `host:port/database` it wrote to — never the credentials. The variables it reads are
+described in `backend/.env.example`; copy that file to `backend/.env` and replace every value.
+
+### Production
+
+```bash
+NODE_ENV=production DATABASE_URL="postgresql://…" \
+  npm run seed:production -- --confirm=production
+```
+
+Production seeding is deliberately two steps, and it never runs automatically — not during a
+deployment, and not as part of `db:setup`:
+
+- `--target=production` needs `NODE_ENV=production`, which is what selects the production
+  `DATABASE_URL`. A target that disagrees with the environment is refused, so a development machine
+  can never write to the production database, however the command is spelled.
+- `--confirm=production` is typed by the operator and read from the command's own arguments alone —
+  never from an environment variable, which could outlive the command, and never from a word inside a
+  script, which would make running the script the whole confirmation.
+
+Every target rule is checked before the first row is written, so a refused run changes nothing.
+
+### Credentials and secrets
+
+Real credentials never belong in the repository. `.env` files are ignored by `.gitignore` — only the
+`.env.example` templates are tracked, and they hold placeholders — no real credential appears in the
+seed, the scripts or CI, and a seed run names the database it wrote to without the connection
+string's user or password.
 
 ## Screenshots
 

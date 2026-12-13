@@ -2127,3 +2127,163 @@ of `refusalOf` — one reading for a screen with fields to mark, one for a scree
 beside it. It is not the "rule about one endpoint's refusal" that `refusalOf` was deliberately kept
 free of: it names no code and no field, and only turns a failure into the message a screen shows.
 
+## 2026-12-13 — The sample events are upserted by code, and their dates are read relative to the run
+
+**Decision:** `prisma/seed-events.ts` writes its six sample events with `prisma.event.upsert` keyed by
+`eventCode` inside one `$transaction`, and each `startsAt` is computed from the moment the seed runs
+(`now + N days`) rather than stored as a fixed date. `seedSampleEvents(now = new Date())` takes the
+clock as an injectable argument, as `seedAdmin(source)` takes its environment.
+
+**Reason:** relative dates keep the sample events upcoming however long after seeding the application
+is used — a fixed date would eventually seed a past event that `specs/03` business rule 2 never lists.
+The upsert is deliberately only enough to make a second run safe (the write does not fail or duplicate
+on `eventCode`, the unique business key `specs/03` rule 1 defines); the formal idempotency guarantee
+Phase 10 asks for, and its tests, stay with the task that owns them. The injectable clock is what will
+let those tests state the dates they expect instead of the machine's.
+
+## 2026-12-13 — The seeded accounts' credential rules are stated once
+
+**Decision:** `src/config/env.ts` states the three credential rules once, in `accountFieldSchemas` — a
+name trimmed to 1–120 characters, an email trimmed and lower-cased and then validated, a password of
+at least 8 characters — and the seed's error reading once, in a private `seedIssuesError`. Two schemas
+name the variables (`adminSeedSchema` for `ADMIN_*`, `userSeedSchema` for `USER_*`) and two loaders read
+them: `loadSeedEnv(source)`, whose signature and returned shape are unchanged, and the new
+`loadSeedUserEnv(source)`, both answering with the same `SeedAccount`.
+
+**Reason:** the two accounts' credentials obey one set of rules — `specs/01-data-model.md` asks for the
+same storage invariants for either — so a copy per account would be a second place for a registration's
+normalisation to drift from. Only the prefix genuinely differs, and each schema states it. `SeedAdmin`
+is renamed `SeedAccount` because nothing outside the module named it, and the credentials stay out of
+`loadEnv()` for the reason recorded there already — the API has no use for a password only a seed
+writes. The demo user's variables are `USER_NAME` / `USER_EMAIL` / `USER_PASSWORD` rather than a
+`SEED_`-prefixed trio, because Phase 11's README publishes those values as the demo credentials — the
+naming is user-facing, not an implementation detail.
+
+## 2026-12-13 — The demo user gets its own seed module, and the admin keeps its own
+
+**Decision:** the new `prisma/seed-user.ts` exports `seedUser(source = process.env)`, which reads its
+credentials through `loadSeedUserEnv`, hashes the password with the auth module's `hashPassword` and
+upserts by email with `role: 'USER'` — the shape `seed-admin.ts` already has. The two writers are
+deliberately not merged.
+
+**Reason:** Phase 10's third item changes the admin's rule — "preserved and reused; the seed script
+must not recreate or overwrite it" — and that is not the rule a demo user needs, so a shared writer
+written now would be unpicked by the next task. The duplication is a dozen lines with an honest
+boundary (one account each, one upsert each), and the idempotency item can converge them once the
+admin's rule is settled.
+
+## 2026-12-13 — The seed reuses an existing admin instead of refreshing it
+
+**Decision:** `prisma/seed-admin.ts` looks the account its validated `ADMIN_EMAIL` names up with
+`findUnique` **before** it writes anything. An account already there is returned as it stands — a
+`create` happens only when the email is free, so nothing about the row moves, `updatedAt` included, and
+the password is hashed only on that create path. An account holding that email whose role is not
+`ADMIN` is refused with an `EnvValidationError` carrying one issue at `path: 'ADMIN_EMAIL'`, raised
+before anything is hashed or written. The demo user is deliberately not given this rule: `seedUser`
+keeps refreshing its own account, the one Phase 11's README publishes credentials for.
+
+**Reason:** Phase 10's third item is "existing admin account is preserved and reused; the seed script
+must not recreate or overwrite it", while the upsert the seed carried refreshed `name`, `passwordHash`
+and `role` on every run — and `tests/database/seed.test.ts` pinned exactly that, so the committed case
+had to be rewritten rather than added to. The older rule still holds: seeding remains the only way an
+admin comes into existence; what changed is that a run over a seeded database is now a read. A
+read-then-create was chosen over `upsert` with an empty `update` because Prisma still issues a write
+for that upsert, which would move `updatedAt` — a change the rule does not allow — and because the read
+is what lets the seed tell an account it may reuse from one it may not: the developer settled that
+second case as a refusal, since the email identifies an account the way it identifies a login and a
+normal user cannot be reused as the admin without being overwritten. The refusal reuses the
+environment error rather than a new type because the operator's fix is an `ADMIN_EMAIL` change, and
+that error already reports every offending variable in one message.
+
+## 2026-12-13 — The sample events are reused on a second run, not refreshed
+
+**Decision:** `prisma/seed-events.ts` reads each sample event by its `eventCode` and writes a row only
+when the code is free — one interactive `prisma.$transaction` around a private `sampleEventRow(tx,
+sample, now)` — so a second run adds no event and changes none: the seats a booking took, a
+cancellation and a later edit all survive, and a relative `startsAt` belongs to the run that creates
+the row. The upsert it replaces reset the counters and forced `status: 'ACTIVE'`, leaving
+`cancelledAt` behind, so a sample event cancelled through the API came back `ACTIVE` carrying its
+cancellation stamp — a pair no endpoint can produce, and a silent reactivation of an event
+`specs/01-data-model.md` calls one-way.
+
+**Reason:** Phase 10's fourth item asks only that repeated runs create no duplicate user or event,
+which the unique keys and a read-then-write already guarantee; what a re-run does to a sample event
+someone has booked or cancelled was the developer's call, and the admin's rule — preserve and reuse,
+never overwrite — was chosen over refreshing the row. The cost is accepted knowingly: re-seeding an
+old database no longer pulls its sample events back into the near future, while a fresh database
+seeded later still gets upcoming dates. `seed-user.ts` keeps refreshing its own account, the one the
+README publishes credentials for.
+
+## 2026-12-13 — Item 4 pins duplicate prevention, item 10 pins the rest of the seed
+
+**Decision:** the new `tests/database/seed-idempotency.test.ts` owns the repeated-run guarantee alone:
+the two seeded accounts keyed by email, the sample events keyed by code, and a sample event that
+changed since the first run surviving the second. What each writer creates — the demo user's hash and
+role, the sample set's categories and availability states, the injected clock — and the production
+safety guards stay with Phase 10's tenth item.
+
+**Reason:** the two items overlap, and two Phase 10 chats had recorded opposite instructions about it
+("task 4 keeps the formal idempotency guarantee and its tests" against "item 10 owns the seed suite"),
+so the developer drew the line explicitly rather than letting a chat guess. The case for the change
+the entry above makes belongs with the guarantee it protects: nothing else would fail if the
+read-first rule were undone.
+
+## 2026-12-13 — A seed run's target is the environment it names, confirmed by the operator
+
+**Decision:** a seed run states which database it is about — `--target=development`, the default and
+what `npm run seed` passes, or `--target=production` — and the new `prisma/seed-target.ts` refuses the
+run unless the environment's own target, `loadSeedTarget` in `src/config/env.ts`, names the same one.
+Production reuses the environment's `DATABASE_URL` through the existing `NODE_ENV` switch, so no
+second URL variable, client change or writer argument was needed, and it additionally requires
+`--confirm=production`, read from the run's arguments alone: `npm run seed:production` passes the
+target only. Every rule is checked before the first writer is called, so a refused run writes nothing;
+a run that proceeds prints its target and the `host:port/database` it seeded, never the credentials.
+
+**Reason:** the assessment asks for explicit production targeting and an opt-in that no deployment can
+supply, and `NODE_ENV` already defines which database a process is about — the one switch that picks
+the URL — so a target that has to agree with it makes a production write from a development machine
+impossible rather than merely discouraged. A flag was chosen over a `SEED_CONFIRM` variable because a
+variable can be left behind in a deployment's configuration while a flag exists only in the command a
+person typed, and it was deliberately kept out of the script for the same reason. `NODE_ENV=test`
+stops being a seedable target because the seed suites drive the writers directly and nothing else
+seeds the test database; `db:setup` chains only the development seed and CI has no seed step, which is
+what keeps production seeding from ever running automatically.
+
+## 2026-12-13 — Phase 10's three seeding-target items were handled as one change
+
+**Decision:** the three items that describe the seed's targets — local development support, the
+explicit production target and its confirmation guard — were planned, implemented, verified and
+committed in one chat and one `feat:` commit, on the developer's explicit instruction, rather than one
+item per chat as `.clinerules/project-workflow.md` normally requires. The guard's tests still belong
+to item 10.
+
+**Reason:** the three items describe one mechanism — a target, the environment that has to agree with
+it, and the confirmation a production run needs — so implementing them apart would have committed a
+target that had no purpose on its own and then rewritten it. The rest of the phase is unaffected: item
+8 (no committed secrets), item 9 (README instructions) and item 10 (the seed suite) each stay in their
+own chat.
+
+## 2026-12-13 — Phase 10's last three items were handled as one change
+
+**Decision:** the phase's final three items — no committed secrets, README seeding instructions, and
+the remaining seed tests — were planned, implemented, verified and committed in one chat and one
+`test:` commit, on the developer's explicit instruction, rather than one item per chat. Item 8 needed
+no code: a read-only audit found nothing to fix, and the audit is what gets recorded. The
+instructions live in a new top-level `Database seeding` section of the README, while the
+`Local setup` placeholder stays a placeholder for Phase 11's wider write-up. Item 10's coverage is the
+new `tests/database/seed-user.test.ts` (the demo user), `tests/database/seed-events.test.ts` (the
+sample set's variety and its relative dates), `tests/database/seed-target.test.ts` (17 cases over
+`loadSeedTarget`, `seedTargetOf` and `databaseLabelOf`, run without a database) and a new
+`describe('loadSeedUserEnv')` in `tests/config/env.test.ts`; `tests/database/seed-idempotency.test.ts`
+is deliberately untouched, so the duplicate-prevention guarantee keeps one home. The loader suite's
+near-identical issue-path helper collapsed into one generic `issuesOf(load, source)` that the two
+existing local helpers delegate to, leaving every committed case as it was.
+
+**Reason:** the three items are one subject seen from three sides — what the seed must not leak, what
+an operator is told, and what a test pins — so a chat per item would have split the same evidence.
+Item 8 asks that no secret be committed, and for that the honest deliverable is the audit: inventing a
+scanner or extra ignore rules would add machinery the assessment does not ask for. Seeding gets its
+own README section because Phase 11 owns the full local setup for backend and frontend. The guards are
+stated as `EnvValidationError` refusals with no database in sight because `prisma/seed.ts` resolves
+the target before calling its first writer, which is the behaviour the cases are really about.
+
