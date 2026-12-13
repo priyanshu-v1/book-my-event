@@ -64,6 +64,7 @@ Do not introduce unnecessary features, abstractions, dependencies, or architectu
 - Tests may still be written, updated and executed when appropriate, but they are validation work within the task, not separate TDD stages.
 - Follow the normal planning, clarification, approval, implementation, verification and review process. Keep implementation and documentation commits separate wherever applicable.
 - All existing Git ownership, command execution and AI co-author trailer rules remain in effect.
+- **One task per chat:** Every checklist item in Phase 10 and Phase 11 must be handled in its own Cline chat, following the existing one-chat-per-task rule. Do not combine multiple checklist items into one chat, even when they are related or share implementation files. Each chat must focus exclusively on its assigned task.
 
 ## 6. Communication
 
