@@ -7,6 +7,24 @@ an Express + TypeScript API on PostgreSQL, and a React single-page client, both 
 
 Log in with the ready-made accounts listed under [Demo accounts](#demo-accounts).
 
+## Video Walkthrough
+
+A short walkthrough of the running application: signing in, browsing and filtering events, booking and
+cancelling tickets, and administering events as an administrator. Click the thumbnail to watch it on
+YouTube.
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=rFI8c7qW0lI" title="Book My Event — video walkthrough">
+    <img src="https://img.youtube.com/vi/rFI8c7qW0lI/maxresdefault.jpg"
+         alt="Book My Event — video walkthrough thumbnail"
+         width="720">
+  </a>
+</p>
+
+> **Note on the demo:** the backend is hosted on Render's free tier, which sleeps after a period of
+> inactivity. The first request after a quiet spell takes a little longer while the API wakes up, so
+> please wait a moment for the initial response and the page will load.
+
 > **Status:** complete. The API, the SPA, the seed data and the documentation are all in place; both
 > test suites and both production builds are green (`docs/test-report.md`), and CI is set up to run
 > both suites and both builds on every push. `tasks.md` carries the task-by-task record.
