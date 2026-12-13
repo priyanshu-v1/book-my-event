@@ -5,14 +5,15 @@ import { seedAdmin } from '../../prisma/seed-admin.js';
 import { EnvValidationError } from '../../src/config/env.js';
 import { prisma } from '../../src/database/prisma.js';
 import { useTestDatabase } from '../helpers/database.js';
+import { createUser } from '../helpers/factories.js';
 
 useTestDatabase();
 
 /**
  * The seed script is the only way an admin account comes into existence (`specs/01-data-model.md`),
  * so it carries rules like any other part of the API: the credentials come from the environment, the
- * password is hashed the way a registered account's is, and running it again leaves one admin rather
- * than a second one or an unchanged first one.
+ * password is hashed the way a registered account's is, and an admin that is already there is
+ * preserved and reused rather than recreated or overwritten.
  */
 
 const PASSWORD = 'ChangeMe123!';
@@ -61,9 +62,11 @@ describe('seedAdmin', () => {
     await expect(bcrypt.compare(PASSWORD, admin.passwordHash)).resolves.toBe(true);
   });
 
-  it('leaves one admin behind when it runs again, with the current values', async () => {
-    await seedAdmin(adminEnvironment({ ADMIN_PASSWORD: 'FirstPassword1' }));
+  it('reuses the admin an earlier run created, leaving it untouched', async () => {
+    const first = await seedAdmin(adminEnvironment({ ADMIN_PASSWORD: 'FirstPassword1' }));
 
+    // The second environment spells the email differently on purpose: the account is identified by the
+    // normalised email, which is how a login finds it too.
     const second = await seedAdmin(
       adminEnvironment({
         ADMIN_NAME: 'Second Admin',
@@ -73,9 +76,23 @@ describe('seedAdmin', () => {
     );
 
     expect(await prisma.user.count()).toBe(1);
-    expect(second.name).toBe('Second Admin');
-    await expect(bcrypt.compare('SecondPassword2', second.passwordHash)).resolves.toBe(true);
-    await expect(bcrypt.compare('FirstPassword1', second.passwordHash)).resolves.toBe(false);
+    expect(second.id).toBe(first.id);
+    expect(second.name).toBe('Book My Event Admin');
+    expect(second.passwordHash).toBe(first.passwordHash);
+    expect(second.updatedAt).toEqual(first.updatedAt);
+    await expect(bcrypt.compare('FirstPassword1', second.passwordHash)).resolves.toBe(true);
+    await expect(bcrypt.compare('SecondPassword2', second.passwordHash)).resolves.toBe(false);
+  });
+
+  it('refuses an email held by an account that is not an admin, leaving it untouched', async () => {
+    const user = await createUser('admin@bookmyevent.test');
+
+    expect(await seedIssuesOf(adminEnvironment({ ADMIN_PASSWORD: 'NewPassword1' }))).toEqual([
+      'ADMIN_EMAIL',
+    ]);
+
+    expect(await prisma.user.count()).toBe(1);
+    expect(await prisma.user.findUnique({ where: { email: user.email } })).toEqual(user);
   });
 
   it('refuses an incomplete environment and writes nothing', async () => {

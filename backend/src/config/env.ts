@@ -274,7 +274,8 @@ function seedIssuesError(error: z.ZodError): EnvValidationError {
 }
 
 /**
- * The admin credentials the seed script creates.
+ * The admin credentials the seed script runs with: it creates the admin from them when no account
+ * holds `ADMIN_EMAIL` yet, and leaves the account that does hold it alone.
  *
  * Deliberately not part of `loadEnv()`: the API has no use for them, and a process that never seeds
  * must not refuse to boot because an admin password is missing. Only the seed reads this, and it
