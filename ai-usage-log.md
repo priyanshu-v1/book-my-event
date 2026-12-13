@@ -1064,3 +1064,30 @@ conversations live in `prompts/`.
   verification commands, approved the formatter fix the run needed, and committed the single `test:`
   stage before this documentation update.
 
+## 2026-12-13 — Phase 9: the admin screens' Green (the three lines in one session)
+
+- **Assistant:** planned the batch from the three committed Red lines and `specs/06`, and implemented
+  all of them against the suites unchanged: the three admin pages (`AdminEventsPage` with its
+  cancellation confirmation and its top-up dialog, `CreateEventPage` and `EditEventPage` as two
+  separate forms), the four event writes in `api/events.ts` over the new request-body types, the four
+  write hooks, `refreshEventLists` in `queryKeys.ts`, the seven shape checks in `lib/formChecks.ts`,
+  the `datetime-local` round trip in `lib/dates.ts`, and the three routes under both guards.
+- **Assistant:** checked the two mechanics the suites depend on in the installed libraries rather than
+  assuming them — `Mutation.execute` awaiting the hook-level `onSuccess` before it dispatches success,
+  and `invalidateQueries` starting an active query's refetch synchronously — which is what makes the
+  edit form's "second read of the list" and the cached-mark readings both true.
+- **Assistant:** the run found one thing the plan had not foreseen: the three `App.test.tsx` cases that
+  assert a normal user is sent off an admin screen *with the reason* failed, because the layout
+  captures a guard's reason at mount and a guard redirects from a route the same layout instance
+  already wraps. Its first fix — capturing the reason in an effect — was rejected by the project's
+  `react-hooks/set-state-in-effect` rule, so the notice is now a `ReasonNotice` keyed by the address,
+  which sets no state in an effect and leaves all five of the layout's own cases passing. A second,
+  smaller fault was its own: one import block in `api/events.ts` that Prettier wanted collapsed onto a
+  single line.
+- **Developer:** approved the plan and judgement calls A–G, fixed the boundaries for the batch (the two
+  forms stay separate, the shared cache helpers are used, the duplicate-code reading stays local, no
+  invented states, no success confirmation), asked for one `feat:` commit with a separate documentation
+  commit after review, and granted one explicit permission for the six verification commands — the 36
+  focused cases and then all 201 frontend tests green, with typecheck, lint and build clean and
+  Prettier clean over every file the session touched.
+

@@ -232,4 +232,13 @@ returns reaching the cards from the cache the write refreshed, never from local 
 The keys and the refresh rules those writes follow are stated once in `hooks/queryKeys.ts` —
 the plain list and every search under one `['events']` root, the caller's own bookings under
 `['bookings']`, and one `refreshEventListsAndBookings` both booking writes call from `onSuccess`
-alone, so a refused write refreshes nothing. Phase 9 (Admin UI) is next.
+alone, so a refused write refreshes nothing.
+Phase 9 (Admin UI) is complete except for its Refactor, which is next. In place: the three admin
+screens — the event list, with each entry's edit link, top-up dialog and cancellation confirmation,
+and the two forms, which state the field set `specs/03` defines and read the event an edit is for
+from the list the route was reached from, because `specs/03` has no read for one event. The four
+event writes and the four hooks that own their refreshes arrived with them, `refreshEventLists`
+joining the pair helper `queryKeys.ts` already had, and the three routes sit under both `RequireAuth`
+and `RequireAdmin`. The layout's one notice is now read per address, because a guard redirects from
+a route the same layout instance already wraps — which is what makes the reason a guard carried
+reach the screen it was meant for.
