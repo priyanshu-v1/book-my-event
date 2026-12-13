@@ -1091,3 +1091,24 @@ conversations live in `prompts/`.
   focused cases and then all 201 frontend tests green, with typecheck, lint and build clean and
   Prettier clean over every file the session touched.
 
+## 2026-12-13 — Phase 9: the admin forms' shared shape (Refactor)
+
+- **Assistant:** planned the phase's Refactor from `specs/06` "Admin screens" 2 and the two committed
+  form pages, and settled the one open scope question with the developer before writing anything: the
+  core refactor, plus the `failureMessage`/`NO_FIELDS` triplication the decision log had already named
+  as this task's work. It then wrote the two new modules — `lib/eventForm.ts` for the contract side, and
+  `components/EventForm.tsx`, which renders itself from one `FIELD_SPECS` entry per field and owns the
+  values, the checks and the reading of a refusal — and reduced the two pages to their title, their
+  write and, for the edit, the prefill with its loading, error and missing states: 267 → 57 lines and
+  357 → 150 lines, with no test file touched.
+- **Assistant:** checked the two constraints the design rests on rather than assuming them — that this
+  project's ESLint config sets no `argsIgnorePattern`, so a per-field check takes the values alone and
+  the category entry narrows its own value instead of carrying an unused argument, and that a `.tsx`
+  component module may export types but nothing else, which is what puts the vocabulary in `lib/`. It
+  also preserved the one behaviour a tidy-up could have dropped silently: `reset` is called on every
+  press, so an API refusal goes even when a local check then refuses — which the two pages did and no
+  committed case pins.
+- **Developer:** approved the plan and the scope choice (the core refactor plus the `failureMessage`
+  hoist), reviewed the two new modules and the rewritten pages, granted the permission for the
+  verification commands, and committed the single `refactor:` stage before this documentation update.
+

@@ -2084,3 +2084,46 @@ slices of one set of files. The stage boundary itself did not move — the three
 in `tasks.md` and each has its own suite — and it is recorded as the developer's decision for this
 batch rather than as a new convention.
 
+## 2026-12-13 — The event form is one shape, described a field at a time
+
+**Decision:** `components/EventForm.tsx` is the form both admin screens render, and it draws itself
+from one `FIELD_SPECS` entry per field — the label a visitor reads, the kind of control it is drawn
+with, and the check the client makes — while `lib/eventForm.ts` holds the contract side:
+`EVENT_FORM_FIELDS`, `EDITABLE_FIELDS` (read from it by dropping the capacity), `EventFormValues` with
+`BLANK_EVENT_FORM`, `initialValuesOf(event)`, and the two bodies the endpoints read. Each page names
+only which fields it renders, what the form opens holding and its write. This is what "The
+duplicate-code refusal is read locally by each form" left to the phase's Refactor: the
+`EVENT_CODE_TAKEN` rule and the field-error reading now have one home, inside the form.
+
+**Reason:** `specs/06` "Admin screens" 2 asks creating and editing to use *one form shape*, and the two
+pages had been two copies of the same six helpers and the same block of controls. The split between the
+modules follows `lib/eventFilters.ts` and `EventFilterBar.tsx`: the vocabulary the endpoint reads
+belongs in `lib/` (a `.tsx` module exporting a component may export nothing else), while how a field is
+drawn and checked belongs beside the component. Describing a field once is also what stops the edit
+form's missing capacity being a special case — the field set is data, so that screen simply does not
+name that field.
+
+## 2026-12-13 — The form is handed the page's write, and clears its refusal on every press
+
+**Decision:** the shared form takes the write as `busy`, `error`, `reset` and `submit`; it calls
+`reset` at the start of every submit, before its own checks, and `submit` only once those checks pass.
+Each page keeps its own hook, its own body and its own navigation.
+
+**Reason:** the write cannot move into the form — a create posts an event while an edit replaces one,
+so the two take different bodies and different hooks. The reset has to happen where the press is read,
+though, because a refusal from an earlier attempt must go even when the form then refuses the input
+itself: that is what the two pages did, and `refusalOf`'s field-first reading would otherwise keep an
+API message beside a fresh local one. No committed case pins it, so it was preserved by construction
+rather than by a test.
+
+## 2026-12-13 — A failure with no field to mark is read in one place
+
+**Decision:** `lib/formRefusal.ts` gains `failureMessage(error)`, the reading of a failure where the
+screen has no field to mark, with `NO_FIELDS` private to the module. `BookingsPage.tsx`,
+`AdminEventsPage.tsx` and `EditEventPage.tsx` import it and drop the copies they each kept.
+
+**Reason:** the three copies were identical down to their docblock, and the helper is the counterpart
+of `refusalOf` — one reading for a screen with fields to mark, one for a screen without — so it belongs
+beside it. It is not the "rule about one endpoint's refusal" that `refusalOf` was deliberately kept
+free of: it names no code and no field, and only turns a failure into the message a screen shows.
+
