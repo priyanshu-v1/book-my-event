@@ -316,3 +316,45 @@ export function loadSeedUserEnv(source: NodeJS.ProcessEnv = process.env): SeedAc
   return { name, email, password };
 }
 
+/**
+ * The database a seed run writes to: the development one by default, the production one only when a
+ * run asks for it and the environment it runs in agrees.
+ *
+ * The test environment names the database the suite runs against, which nothing seeds — the seed
+ * suites drive the writers directly — so it is not a target a run can name.
+ */
+export type SeedTarget = Exclude<NodeEnv, 'test'>;
+
+/**
+ * The target the environment itself names.
+ *
+ * A run and its environment have to agree on which database is being written: a development
+ * environment names the development database, a production environment the production one, and
+ * `NODE_ENV` is the one place that distinction already lives — the same switch that picks the URL.
+ * The default mirrors `loadEnv`'s, so the target and the URL are never read from two different
+ * values.
+ *
+ * @throws {EnvValidationError} when NODE_ENV is the test environment, or names no environment at all.
+ */
+export function loadSeedTarget(source: NodeJS.ProcessEnv = process.env): SeedTarget {
+  const parsed = nodeEnvSchema.safeParse(source.NODE_ENV ?? 'development');
+
+  if (!parsed.success) {
+    throw new EnvValidationError([
+      { path: 'NODE_ENV', message: 'NODE_ENV must be development, test or production' },
+    ]);
+  }
+
+  const nodeEnv = parsed.data;
+
+  if (nodeEnv === 'test') {
+    throw new EnvValidationError([
+      {
+        path: 'NODE_ENV',
+        message: 'a seed run targets the development or production database, not the test database',
+      },
+    ]);
+  }
+
+  return nodeEnv;
+}
