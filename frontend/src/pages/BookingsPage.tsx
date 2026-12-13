@@ -18,7 +18,7 @@ import { cn } from '../lib/cn';
 import { formatEventStart } from '../lib/dates';
 import { hasStarted } from '../lib/eventTime';
 import { FOCUS_RING } from '../lib/focusRing';
-import { refusalOf, UNEXPECTED_FAILURE } from '../lib/formRefusal';
+import { failureMessage } from '../lib/formRefusal';
 import { formatMoney } from '../lib/money';
 import type { Booking, BookingStatus } from '../types/booking';
 
@@ -50,15 +50,6 @@ const STATUS_TONES: Record<BookingStatus, 'success' | 'cancelled'> = {
   CONFIRMED: 'success',
   CANCELLED: 'cancelled',
 };
-
-/**
- * A read names no field, so nothing a read fails with is marked on a control.
- *
- * `refusalOf` is what reads a failure into what a screen shows — the API's own message here, since
- * there is no form to mark — so this page reads a failure the same way every other screen does
- * rather than reaching for the error's own fields.
- */
-const NO_FIELDS: readonly string[] = [];
 
 /**
  * My Bookings (`specs/06-frontend-app.md`, "My Bookings" and "Feedback and states").
@@ -274,11 +265,6 @@ function CancelBooking({ booking, onClose }: CancelBookingProps) {
  */
 function cancellable(booking: Booking): boolean {
   return booking.status === 'CONFIRMED' && !hasStarted(booking.event.startsAt);
-}
-
-/** What a failure says where the screen has no field to mark. */
-function failureMessage(error: unknown): string {
-  return refusalOf(error, NO_FIELDS).message ?? UNEXPECTED_FAILURE;
 }
 
 /** A count of tickets in words, so a booking of one reads as one. */

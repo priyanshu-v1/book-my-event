@@ -18,7 +18,7 @@ import { useCancelEvent } from '../hooks/useCancelEvent';
 import { useEventList } from '../hooks/useEventList';
 import { cn } from '../lib/cn';
 import { checkSeatCount } from '../lib/formChecks';
-import { refusalOf, UNEXPECTED_FAILURE } from '../lib/formRefusal';
+import { failureMessage, refusalOf } from '../lib/formRefusal';
 import { FOCUS_RING } from '../lib/focusRing';
 import type { Event, EventStatus } from '../types/event';
 
@@ -148,9 +148,6 @@ function listOf(events: UseQueryResult<Event[]>, actions: EventActions): ReactNo
     </ul>
   );
 }
-
-/** A read names no field, so nothing a read fails with is marked on a control. */
-const NO_FIELDS: readonly string[] = [];
 
 /** One event, as the entry an administrator reads (`specs/06`, "Admin screens" 1). */
 function EventEntry({ event, actions }: { event: Event; actions: EventActions }) {
@@ -304,9 +301,4 @@ function EventPlaceholders() {
 /** The seats an event's own counters state, in the words the entry reads them in. */
 function seatsLine(event: Event): string {
   return `${event.seatsAvailable} of ${event.totalSeats} seats available`;
-}
-
-/** What a failure says where the screen has no field to mark. */
-function failureMessage(error: unknown): string {
-  return refusalOf(error, NO_FIELDS).message ?? UNEXPECTED_FAILURE;
 }
