@@ -92,3 +92,79 @@ export function checkTicketCount(typed: string, seatsAvailable: number): string 
 
   return undefined;
 }
+
+/**
+ * What an event form says about the code nobody typed (`specs/03-events.md`, "Create").
+ *
+ * The API normalises a code — trimmed and upper-cased — so this asks only that something was typed:
+ * whether a code is *free* is the API's answer (`EVENT_CODE_TAKEN`), and a check here could only
+ * pretend to know it.
+ */
+export function checkEventCode(code: string): string | undefined {
+  return code.trim() === '' ? 'Enter the event code.' : undefined;
+}
+
+/** What an event form says about the name nobody typed. */
+export function checkEventName(name: string): string | undefined {
+  return name.trim() === '' ? 'Enter the event name.' : undefined;
+}
+
+/** What an event form says about the venue nobody typed. */
+export function checkVenue(venue: string): string | undefined {
+  return venue.trim() === '' ? 'Enter the venue.' : undefined;
+}
+
+/**
+ * What an event form says about a start moment nobody gave.
+ *
+ * The control holds a moment in the viewer's own zone, and whether that moment is behind us is not
+ * this check's business: `specs/03` accepts a past start date, so a date already gone is sent
+ * rather than refused.
+ */
+export function checkStartsAt(moment: string): string | undefined {
+  return moment.trim() === '' ? 'Enter the start date and time.' : undefined;
+}
+
+/** What an event form says about the ticket price it was given (`specs/03`, rule 2). */
+export function checkTicketPrice(typed: string): string | undefined {
+  if (typed.trim() === '') {
+    return 'Enter a price.';
+  }
+
+  return Number(typed) > 0 ? undefined : 'Enter a price greater than zero.';
+}
+
+/** What a form says about a capacity that is not a whole number of at least one. */
+const WHOLE_NUMBER_OF_AT_LEAST_ONE = 'Enter a whole number of at least one seat.';
+
+/** What an event form says about the capacity it was given (`specs/03`, rule 2). */
+export function checkCapacity(typed: string): string | undefined {
+  if (typed.trim() === '') {
+    return 'Enter the capacity.';
+  }
+
+  return isWholeNumberOfAtLeastOne(typed) ? undefined : WHOLE_NUMBER_OF_AT_LEAST_ONE;
+}
+
+/**
+ * What the add-seats dialog says about the top-up it was given (`specs/06`, "Admin screens" 4).
+ *
+ * It is the capacity rule the other way round: a top-up raises the capacity, so what it asks for is
+ * the same whole number of at least one — but nobody typing anything is a mistake of its own, since
+ * the field opens empty rather than at a count the dialog chose. The capacity the answer would
+ * produce is the event's own, which the dialog states beside the field rather than checking here.
+ */
+export function checkSeatCount(typed: string): string | undefined {
+  if (typed.trim() === '') {
+    return 'Enter the number of seats.';
+  }
+
+  return isWholeNumberOfAtLeastOne(typed) ? undefined : WHOLE_NUMBER_OF_AT_LEAST_ONE;
+}
+
+/** Whether a value spells a whole number of at least one, which both counts above are asked for. */
+function isWholeNumberOfAtLeastOne(typed: string): boolean {
+  const count = typed.trim();
+
+  return WHOLE_NUMBER.test(count) && Number(count) >= 1;
+}
