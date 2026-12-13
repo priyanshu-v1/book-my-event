@@ -1,24 +1,26 @@
 # prompts/ — raw AI conversation history
 
-This folder holds the AI conversations used to build Book My Event, as required by the assessment's
-AI usage policy.
+This folder holds the AI conversations used to build Book My Event, as required by the assessment's AI usage policy.
 
 ## Rules
 
 1. One file per conversation.
-2. Each file is the raw export exactly as the tool saved it (`.md`, `.json`, `.jsonl` or `.txt`).
-   Files are **never** summarised, edited or converted.
-3. If a tool cannot export or store its history, a complete verbatim copy of that conversation is
-   pasted into a file, and the tool is named.
-4. Only credentials, personal information and local file paths may be redacted. Nothing else is
-   removed — including dead ends, mistakes and corrections.
+2. Each file is the raw export exactly as the tool saved it (`.md`, `.json`, `.jsonl` or `.txt`). Files are **never** summarised, edited or converted.
+3. If a tool cannot export or store its history, a complete verbatim copy of that conversation is pasted into a file, and the tool is named.
+4. Only credentials, personal information and local file paths may be redacted. Nothing else is removed — including dead ends, mistakes and corrections.
 5. A conversation is added before its follow-up session starts, so nothing is lost.
 6. Public share links are acceptable in place of a file, and are listed below when used.
 
+## Source identification
+
+The filename identifies which AI tool the conversation came from:
+
+- `Plan Event Ticket System (number).md` — ChatGPT conversations.
+- `cline-chat-number.md` — Cline conversations.
+
 ## Naming
 
-`NN-topic.md` — for example `01-project-planning.md`, `02-project-setup.md`, `03-authentication-tdd.md`.
-The topic is enough; the tool used is stated in the file or in its header.
+Each tool's original export naming convention is retained. The number distinguishes individual conversations.
 
 ## What belongs here
 
@@ -37,5 +39,4 @@ Every session used on this assessment:
 
 ## Note on ownership
 
-The developer exports each Cline session manually into this folder. The assistant does not read IDE
-storage or generate transcript files on the developer's behalf; these files are original exports.
+The developer exports each Cline session into this folder. ChatGPT conversations are exported separately. These files are original conversation exports.
