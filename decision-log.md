@@ -1757,3 +1757,143 @@ in the bar rather than beside the labels. Keying it by the parameter keeps a par
 compile error, the way `FILTER_FIELD_LABELS` and `CATEGORY_TREATMENTS` do, and the controls, their labels
 and the order of the seven fields are unchanged.
 
+## 2026-12-13 — The booking contract arrives with the Red, and the booking harness with it
+
+**Decision:** `frontend/src/types/booking.ts` holds the `data.booking` contract `specs/05` names —
+`BOOKING_STATUSES`/`BookingStatus`, the six-field `BookingEvent` summary, and `Booking` with no
+`cancelledAt` and no seat counters — and arrives with the `test:` commit that reads it, as
+`types/event.ts` did in Phase 3. The booking suites' shared harness is two new modules:
+`frontend/src/test/fixtures/bookings.ts` (`bookingFixture`, `bookingEventOf`) and
+`frontend/src/test/mocks/bookings.ts` (the three addresses and the two answer shapes).
+
+**Reason:** a contract type carries no behaviour and the suites are typed against it, so it belongs to
+the commit that needs it rather than to the Green that implements the write behind it. `specs/05` fixes
+the record and the event summary, and the seat counters deliberately stay off a booking because they
+belong to the event contract and would be stale the moment somebody else booked. The harness modules
+exist from the first suite because three suites read the same three addresses — the modal writes, the
+dashboard watches the seats a booking moves, and My Bookings reads, cancels and refreshes — which is the
+second-reader rule that hoisted the event fixture in Phase 7's Refactor, while each suite still states
+its own recorder for the request it is about.
+
+## 2026-12-13 — The seats a booking and a cancellation move are read from the answer
+
+**Decision:** the dashboard's case answers the plain list differently once a booking has been written —
+fewer seats than the first answer, and deliberately not the number a local decrement would produce — and
+the My Bookings cancellation case reads the refresh from the cache (`EVENT_LISTS_KEY = ['events']`
+seeded, then asserted `isInvalidated`) rather than from an element that page renders.
+
+**Reason:** `specs/06` "Booking" 5 requires the seats to come from an answer and cache rules 1–2 forbid
+adjusting a counter locally, so the refreshed answer has to differ from what arithmetic on the old one
+would give, or the case would pass for a page that kept a count of its own. The seats a cancellation
+returns are shown on a card, and My Bookings renders no seat count, so the invalidation table's "the
+event lists" is observable only in the cache — which is what `renderWithProviders`' second parameter
+exists for. The key is named in the suite rather than hoisted because the phase's Refactor is where the
+writes and the reads state it once.
+
+## 2026-12-13 — The success confirmation is read by role, and the preview must be gone
+
+**Decision:** a booking that succeeds is confirmed in a `role="status"` element that states the total the
+201 answered with, and no element may still state the figure the preview computed. The confirmation's
+own words and the modal's title stay unpinned; `Book tickets` (the control that sends the write) and
+`Tickets` (the field it is about) are pinned because a case has to find them.
+
+**Reason:** `specs/06` "Booking" 4 makes the API's total the one a receipt would state, so the case has
+to tell it apart from the preview — which only means something if the preview's figure is gone, two
+numbers for one booking being what that sentence refuses. Reading the confirmation by role keeps its
+copy free, the convention the authentication suites already use for a refusal (`role="alert"`), and the
+two labels are pinned exactly as the count's label was in the Red before this one.
+
+## 2026-12-13 — `hasStarted` and the events query key each gained a second reader
+
+**Decision:** recorded here, not moved: the cancel action's availability reads an instant against the
+clock the way the card does, and `['events']` is now read by a suite as well as by `useEventList`, so
+both have two readers — which the card's own docblock and this Red's own suite both name as the moment
+they get one home.
+
+**Reason:** a Red stage may not write production code, and hoisting a predicate or a query key would be
+implementing part of the Green's stage. Recording them keeps them from being forgotten when the modal,
+the page and the write hooks arrive, which is when the hoist is a change to code somebody is already
+making.
+
+## 2026-12-13 — The phase's four Red lines are one `test:` commit, by the developer's instruction
+
+**Decision:** the four remaining Red lines of Phase 8 — the booking write and the seats it moves, the My
+Bookings list, the cancel action, and the cancellation — were planned, written and committed in one
+session as a single `test:` stage, departing from the one-stage-per-commit rule.
+
+**Reason:** the four lines share one contract, one fixture module and — for three of them — one new
+suite, whose three `describe` blocks are the three stages, so four commits would have been four slices
+of one file's case list. The stage boundary itself did not move: every line's cases are its own block or
+its own suite, and every line has its own evidence in the verification run. Recorded as the developer's
+decision for this batch rather than as a new convention.
+
+## 2026-12-13 — A refused booking refreshes nothing
+
+**Decision:** the question this entry first recorded as open is settled by the spec owner: a booking write
+the API refuses invalidates neither `['events']` nor `['bookings']`, and only a success refreshes a list.
+`useBookTickets` and `useCancelBooking` therefore state their invalidations in `onSuccess` alone.
+
+**Reason:** `specs/06` business rule 8 states it outright — a failed write "leaves the lists as they were"
+and "only a success refreshes them" — while the same spec's `EVENT_ALREADY_STARTED` edge case describes what
+the visitor's next refresh shows rather than a refresh this write caused. Settling it was the spec owner's
+call rather than the Green's: no suite pins it, so a Green that decided it alone would have settled a rule
+by writing code, which is why it had been left open rather than guessed at.
+
+## 2026-12-13 — `hasStarted` gets one home; the query keys wait for the Refactor
+
+**Decision:** the comparison the card held privately moves to a new `frontend/src/lib/eventTime.ts` as
+`hasStarted(instant)` — the boundary unchanged, `startsAt <= now` (`specs/05`, business rule 5) — and both
+readers import it: a card's booking control and My Bookings' cancel action. The two query keys stay where
+they are: `['events']` and `['bookings']` remain literals in `useEventList`, `useMyBookings`, `useBookTickets`
+and `useCancelBooking` until the phase's Refactor, which owns stating the cache rules once.
+
+**Reason:** the Red recorded both as having gained a second reader and named the moment they would get one
+home as when the modal, the page and the write hooks arrive — "which is when the hoist is a change to code
+somebody is already making". The page needs the predicate, so it was hoisted in the Green that brought its
+second caller, while the keys are the Refactor's stated subject: moving them now would leave that task a
+rename, which is the reasoning Phase 4's Refactor recorded for leaving a consolidation to the task that owns
+it.
+
+## 2026-12-13 — My Bookings' title arrives with the answer
+
+**Decision:** while the read is on its way `BookingsPage` renders the loading state alone — the placeholder
+entries under one announcement — and the page's title renders with the error, empty and list states. The
+list's own state function therefore handles three settled states and the page owns the fourth.
+
+**Reason:** the committed suite reads the title as its "the read has settled" signal — it awaits the heading
+and then reads an entry synchronously — so a title standing over placeholders would let a case read a state
+it has nothing to say about; the shape also says only what is true, since a title names content that has not
+arrived. The dashboard keeps its own headings through its load because no case reads them that way, and the
+loading state is pinned by no suite, so this is one page's decision rather than a convention.
+
+## 2026-12-13 — The phase's three Green lines are one `feat:` commit, by the developer's instruction
+
+**Decision:** the three remaining Green lines of Phase 8 — the booking modal, the My Bookings page, and the
+cancel action with its confirmation — were implemented in one session and committed as a single `feat:`
+stage, following the same instruction that made the phase's four Red lines one `test:` commit.
+
+**Reason:** the three state one flow over one contract: the same booking types, the same fixture and mock
+modules, the same two write hooks and the same cache rules, so three commits would have been three slices of
+one set of files. The stage boundary itself did not move — the three are named as three lines in `tasks.md`
+and each has its own suite — and it is recorded as the developer's decision for this batch rather than as a
+new convention.
+
+## 2026-12-13 — The query keys and the booking writes' refresh rules get one home
+
+**Decision:** `frontend/src/hooks/queryKeys.ts` holds `EVENT_LISTS_KEY` (`['events']`) and
+`MY_BOOKINGS_KEY` (`['bookings']`), read by `useEventList` and `useMyBookings`, together with
+`refreshEventListsAndBookings(queryClient)`, which `useBookTickets` and `useCancelBooking` call from
+`onSuccess` alone, so a refused write refreshes neither list. `BookingsPage.test.tsx` imports the
+hoisted key instead of restating it. `context/AuthProvider.test.tsx` keeps its own `['events']` and
+`['bookings']` literals: there they are arbitrary cached content seeded to prove the cache is cleared
+when somebody signs in or out, rather than a statement of what a write refreshes.
+
+**Reason:** `['events']` and `['bookings']` were literals in four production files, and the two write
+hooks carried the same pair of `invalidateQueries` calls in different orders — the pair the
+"Invalidation" table gives both writes. This task is what the suite's own docblock and the entry
+"`hasStarted` gets one home; the query keys wait for the Refactor" named as where the key gets
+one home, so the suite reads it from there rather than pinning the literal itself: what is pinned
+is that the cancellation refreshes the key the event list is cached under, which is the rule. The
+helper answers with nothing, so a success settles the mutation as before rather than making it wait
+for the refetch, and a refused write still refreshes nothing (`specs/06`, business rule 8).
+

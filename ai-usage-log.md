@@ -932,3 +932,107 @@ conversations live in `prompts/`.
   module rather than in `handlers.ts`, and no widening to the card's shape), reviewed the change and
   committed the `refactor:` stage before this documentation update.
 
+## 2026-12-13 — Phase 8: the booking modal's count and preview (Red)
+
+- **Assistant:** planned the Red stage from `specs/06` §"Booking" 1–3 and business rules 2 and 3 with
+  `specs/05` and the code already in place, and settled five decisions with the developer before
+  writing anything — the modal's home and props, the control as a `TextInput type="number"` with
+  `min`/`max` and the seats left as its hint, the exact-hundredths product as a `previewTotal` helper
+  in `lib/money.ts` with a suite of its own, the count's shape check joining `lib/formChecks.ts`, and
+  the count opening at one. It then wrote `components/BookingModal.test.tsx` (six cases over the
+  control and the preview, rendering the modal directly so the press that opens it and the write stay
+  with the tasks that own them), `lib/money.test.ts` (the ordinary products and the three amounts a
+  float product answers differently) and the five count cases in `lib/formChecks.test.ts` — no
+  production file was touched.
+- **Assistant:** read the installed `user-event` rather than assuming it — `number` is an editable
+  input type there and `editInputElement` guards number inputs with `isValidNumberInput`, so `clear()`
+  and `type()` reach the control — and read the preview by the word its label carries, so a case states
+  the total a visitor sees without pinning the wording between the label and the amount or any unit
+  price beside it.
+- **Assistant:** raised the two things the plan could not settle alone rather than deciding them
+  silently — the above-bound count as a client check, which this task line asks for while `specs/06`
+  business rule 2 lists only "a whole number of at least one", documented in both suites with the API's
+  `INSUFFICIENT_SEATS` still the authority; and the `lib/money.ts` docblock sentence that says the
+  preview arithmetic belongs to the screen, which the Green corrects. Its run of the four verification
+  commands confirmed the Red — the two missing exports, the modal suite failing to resolve its module,
+  144 tests green across the other 27 files, typecheck naming exactly the three symbols, Prettier clean
+  — and reported the 17 `no-unsafe-call` errors as what they are: those same three missing symbols,
+  reached by a lint rule the earlier Red stages' component imports never triggered.
+- **Developer:** approved the plan and all five decisions, granted one explicit permission for the four
+  verification commands, accepted the Red with its lint state rather than reshaping the suites for it,
+  and committed the `test:` stage before this documentation update.
+
+## 2026-12-13 — Phase 8: the booking write, My Bookings and its cancellation (Red)
+
+- **Assistant:** planned the phase's four remaining Red lines in one session at the developer's request —
+  the booking write and the seats it moves, the My Bookings list, the cancel action, and the
+  cancellation — from `specs/06` §"Booking" 4–6, §"My Bookings", the invalidation table, cache rules 1–2,
+  the feedback table's *Busy*, *Success*, *Refused* and *Invalid input* rows and §"Testing"'s two named
+  cases, with `specs/05`'s record and summary. It settled five decisions before writing anything (the
+  confirmation read by `role="status"` with the preview's figure gone; the two labels a case must find;
+  the contract type, fixtures and endpoint helpers arriving with the `test:` commit; the two suites' split
+  of subjects; and the busy-control case, which is wider than the line's own words), then wrote the new
+  `src/types/booking.ts`, `src/test/fixtures/bookings.ts` and `src/test/mocks/bookings.ts`, five cases in
+  `BookingModal.test.tsx`, two in `DashboardPage.test.tsx` and the new `BookingsPage.test.tsx` in three
+  blocks — twenty cases, no production file touched.
+- **Assistant:** chose what tells a real behaviour change from a mutation — the dashboard's second list
+  answer carries fewer seats than a local decrement would give, and the cancellation case reads the
+  refresh from the seeded cache because the seats a cancellation returns are shown on a card rather than
+  on that page — and checked what it was relying on instead of assuming it: `QueryState.isInvalidated` in
+  the installed `@tanstack/query-core` 5.108.7, and the frozen-clock pairing (`toFake: ['Date']` alone, so
+  user-event's own delays stay real). It also read the two failing suites' evidence rather than the
+  summary alone, to be sure every case failed for its intended reason.
+- **Assistant:** raised the one thing it could not settle rather than deciding it silently — `specs/06`
+  business rule 8 ("only a success refreshes them") disagreeing with its own `EVENT_ALREADY_STARTED` edge
+  case ("the list is refreshed so the card corrects itself") — so no case pins what a refused booking does
+  to the lists, and the conflict is recorded as open. Its run of the four verification commands, on the
+  developer's explicit permission, confirmed the Red: 9 tests failing for the intended reasons (the two
+  suites whose module does not exist yet, the dashboard's two new cases, and the seven cases the earlier
+  Red left red), 144 green, typecheck naming exactly the four unbuilt symbols, lint's 17 errors all from
+  those same symbols, and Prettier clean on every file this session touched — with the four files it did
+  not touch reported as already unformatted before this chat and deliberately left alone.
+- **Developer:** approved the plan and the five decisions, asked for all four Red lines in one session and
+  one commit (departing from the one-stage-per-commit boundary, recorded in `decision-log.md` as their
+  decision for this batch), and committed the single `test:` stage before this documentation update.
+
+## 2026-12-13 — Phase 8: the booking modal, My Bookings and the cancellation (Green)
+
+- **Assistant:** planned the batch from the five committed Red suites and `specs/06`, put the two judgement
+  calls it could not settle alone to the developer before writing anything — hoist `hasStarted` into
+  `lib/eventTime.ts` now, and follow business rule 8 for a refused write — then implemented all three Green
+  lines against the suites unchanged: `BookingModal` over `checkTicketCount` and `previewTotal`,
+  `BookingsPage` with its entries, empty state and confirmation dialog, the new `api/bookings.ts`, the three
+  hooks that own the cache rules, `/bookings` mounted under `RequireAuth`, and the moved predicate.
+- **Assistant:** the first verification run caught the one thing the plan had got wrong — the page rendered
+  its title while the read was pending, which the suite's first case reads as "the read has settled" — so the
+  loading state now owns the page and the title arrives with the answer, recorded in `decision-log.md`. It
+  also normalised its own files to Prettier's actual output (the confirmation's `Notice` and a stray EOF
+  newline) and reported the repository-wide drift it found rather than reformatting it inside a feature
+  commit: a pre-existing `action={...}` line in `DashboardPage.tsx`, plus three files it never touched.
+- **Developer:** approved the plan and both judgement calls, asked for one `feat:` commit for the three Green
+  lines with a separate documentation commit after review, and granted one explicit permission for the
+  assistant to run the verification — 60 focused cases and then all 177 frontend tests green, typecheck,
+  lint and build clean — before committing the `feat:` stage.
+
+## 2026-12-13 — Phase 8: the cache keys and the refresh rules get one home (Refactor)
+
+- **Assistant:** planned the phase's Refactor from `specs/06`'s "Query keys", "Invalidation" and
+  "Cache rules", the two entries the Red and Green had left for it, and put the three judgement calls it
+  could not settle alone to the developer before writing anything — the module's home, one pair helper
+  rather than one per write, and the suite's local key literal. On approval it created
+  `frontend/src/hooks/queryKeys.ts` holding `EVENT_LISTS_KEY`, `MY_BOOKINGS_KEY` and
+  `refreshEventListsAndBookings(queryClient)`, and rewired the four readers: `useEventList` composes the
+  search beside the plain list's root, `useMyBookings` reads its key, and both write hooks call the one
+  helper from `onSuccess` alone. It kept the helper synchronous so `onSuccess` still returns `undefined`,
+  exactly as the two inline blocks did — returning the invalidations' promise would have made every
+  success wait for the refetch.
+- **Assistant:** updated `BookingsPage.test.tsx` to import the hoisted key instead of restating it, the
+  change that suite's own docblock had asked this refactor for, and left one copy deliberately:
+  `context/AuthProvider.test.tsx` seeds `['events']` and `['bookings']` as arbitrary cached content to
+  prove `clear()` on signing in and out — the reset rule rather than what a write refreshes — so it
+  names no key the app reads. It reported rather than edited the optional line in `specs/06`'s
+  data-layer table that could name the new module, and hand-wrapped every docblock to the 100-column
+  convention. It ran no commands, naming the four to run instead.
+- **Developer:** approved the plan and the three judgement calls, reported the frontend suite green, and
+  committed the `refactor:` stage before this documentation update.
+

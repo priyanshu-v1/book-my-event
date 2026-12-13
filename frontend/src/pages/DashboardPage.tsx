@@ -1,6 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { BookingModal } from '../components/BookingModal';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -50,10 +52,17 @@ const PLACEHOLDER_COUNT = 6;
  * What the visitor has typed is this screen's own state rather than server data, and a refusal is
  * shown against the field the API named, so nothing about the read is decided here beyond which of
  * the two answers the page is asking for.
+ *
+ * The booking flow starts here too, because a card is where it starts: the page holds the event its
+ * dialog is open for — the one state a screen keeps about a booking, since nothing is written until
+ * the dialog's own control is pressed — and hands the press down to the list. What a booking does to
+ * the seats on the cards is the write's own doing: the answer refreshes the list, so a card shows
+ * the seats the API counted rather than a number this screen adjusted (`useBookTickets`).
  */
 export function DashboardPage() {
   const { values, change } = useFormValues<FilterValues>(BLANK_FILTERS);
   const query = useEventList(filtersOf(values));
+  const [booking, setBooking] = useState<Event | null>(null);
   const refused = query.error ? refusalOf(query.error, EVENT_SEARCH_PARAMETERS) : null;
 
   /** Empties the bar, which is what returns the page to the plain list. */
@@ -69,8 +78,9 @@ export function DashboardPage() {
       <EventFilterBar values={values} onChange={change} errors={refused?.fields ?? {}} />
       <section className="flex flex-col gap-6">
         <h2 className="text-heading font-semibold text-ink">Upcoming events</h2>
-        {listOf(query, refused?.message ?? null, { values, onClear: clearFilters })}
+        {listOf(query, refused?.message ?? null, { values, onClear: clearFilters }, setBooking)}
       </section>
+      {booking ? <BookingModal event={booking} onClose={() => setBooking(null)} /> : null}
     </div>
   );
 }
@@ -98,6 +108,7 @@ function listOf(
   query: UseQueryResult<Event[]>,
   message: string | null,
   filters: ListFilters,
+  onBook: (event: Event) => void,
 ): ReactNode {
   const events = query.data ?? [];
 
@@ -117,7 +128,7 @@ function listOf(
     return emptyStateOf(filters);
   }
 
-  return <EventList events={events} />;
+  return <EventList events={events} onBook={onBook} />;
 }
 
 /**
@@ -149,13 +160,22 @@ function emptyStateOf({ values, onClear }: ListFilters): ReactNode {
 /**
  * The events the API answered, rendered in the order it gave them: the client never re-sorts,
  * because soonest-first is part of the contract (`specs/06`, "Dashboard and search" 4).
+ *
+ * A card's booking control reports the press it was given, and the event travels with it, so the page
+ * knows which event its dialog is open for without asking a card anything in return.
  */
-function EventList({ events }: { events: readonly Event[] }) {
+function EventList({
+  events,
+  onBook,
+}: {
+  events: readonly Event[];
+  onBook: (event: Event) => void;
+}) {
   return (
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((event) => (
         <li key={event.id}>
-          <EventCard event={event} onBook={openBooking} />
+          <EventCard event={event} onBook={onBook} />
         </li>
       ))}
     </ul>
@@ -171,15 +191,4 @@ function EventPlaceholders() {
       ))}
     </div>
   );
-}
-
-/**
- * What a card's booking control reports (`specs/06`, "Booking").
- *
- * The booking modal is the phase's own task, so nothing answers the press yet. The handler is inert
- * rather than the control being disabled: an event that can still be booked is not the same as one
- * the app refuses, and the API stays what refuses a booking.
- */
-function openBooking(): void {
-  // The modal that answers this press arrives with the booking flow (`specs/06`, "Booking").
 }

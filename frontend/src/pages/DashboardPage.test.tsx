@@ -5,7 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { storeSession } from '../lib/sessionStorage';
+import { bookingFixture } from '../test/fixtures/bookings';
 import { eventFixture, TEST_EVENT } from '../test/fixtures/events';
+import { bookingAnswer, bookUrl } from '../test/mocks/bookings';
 import { refusal, TEST_API_BASE_URL, TEST_SESSION } from '../test/mocks/handlers';
 import { server } from '../test/mocks/server';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -43,10 +45,17 @@ import { DashboardPage } from './DashboardPage';
  * state keeps no such control, since a way out of the filters is for a filtered list to have
  * ("Feedback and states").
  *
+ * The booking flow reaches the page too, because a press on a card is where it starts and a card is
+ * where the seats a booking leaves show: pressing the control opens the modal for that event, and a
+ * booking that succeeds refreshes the list, so the seats on the card are the ones the API answered
+ * with rather than a count the page adjusted itself (`specs/06`, "Booking" 5, the invalidation table
+ * and cache rules 1 and 2). The refreshed answer deliberately carries fewer seats than the first
+ * without carrying the number a local decrement would produce, which is what tells the two apart.
+ *
  * Deliberately not pinned here: the filtered state's own title and the wording between its
  * descriptions, what the list shows behind a refused filter, a fragment of whitespace on its own,
  * and the error state, which no suite reaches yet. The card's own fields belong to
- * `EventCard.test.tsx`.
+ * `EventCard.test.tsx`, and what the modal does with a refusal belongs to `BookingModal.test.tsx`.
  */
 
 /** The endpoint the plain upcoming list is read through (`specs/03-events.md`). */
@@ -158,6 +167,20 @@ const UNSENT_FILTER_LABELS = [VENUE_FIELD, DATE_FROM_FIELD, DATE_TO_FIELD, MAX_P
  */
 const PLACEHOLDER_CARD = 'event-card-placeholder';
 
+/** The card's booking control, which is where a booking starts. */
+const BOOK_CONTROL = 'Book';
+
+/** The control that sends the booking, and the count field — words `BookingModal.test.tsx` pins too. */
+const BOOK_ACTION = 'Book tickets';
+const TICKETS_FIELD = 'Tickets';
+
+/** What a card says about the seats it has left, before and after the booking a case makes. */
+const SEATS_BEFORE_BOOKING = '3 seats left';
+const SEATS_AFTER_BOOKING = '1 seat left';
+
+/** What the page would show had it decremented the counter itself: three seats less one ticket. */
+const SEATS_COUNTED_LOCALLY = '2 seats left';
+
 /** A day, so a case's two events sit plainly on either side of one another. */
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -197,6 +220,36 @@ function answerEvents(events: Event[]): string[] {
         success: true,
         data: { events },
       } satisfies ApiSuccess<{ events: Event[] }>);
+    }),
+  );
+
+  return asked;
+}
+
+/**
+ * Answers the plain list, then answers it differently once a booking has been written, recording
+ * every address the page asked.
+ *
+ * The second answer is what a card has to show once the booking exists (`specs/06`, "Booking" 5),
+ * and it carries fewer seats than the first without carrying the number a local decrement would
+ * produce: a page that kept a count of its own would show two seats where the API answered one.
+ * Somebody else taking a seat while this visitor books is what makes that difference real rather
+ * than artificial.
+ */
+function answerEventsAroundBooking(): string[] {
+  const asked: string[] = [];
+  let booked = false;
+
+  server.use(
+    http.post(bookUrl(TEST_EVENT.id), () => {
+      booked = true;
+
+      return bookingAnswer(bookingFixture({ tickets: 1, totalPrice: 1250.5 }), 201);
+    }),
+    http.get(EVENTS_URL, ({ request }) => {
+      asked.push(request.url);
+
+      return listAnswer([booked ? eventFixture({ seatsAvailable: 1 }) : TEST_EVENT]);
     }),
   );
 
@@ -768,5 +821,36 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(EMPTY_TITLE)).toBeVisible();
     expect(screen.getByText(EMPTY_HINT)).toBeVisible();
     expect(screen.queryByRole('button', { name: CLEAR_FILTERS })).not.toBeInTheDocument();
+  });
+
+  it("opens the booking modal from a card's booking control", async () => {
+    const user = userEvent.setup();
+    answerEvents([TEST_EVENT]);
+    renderDashboard();
+
+    await user.click(await screen.findByRole('button', { name: BOOK_CONTROL }));
+
+    expect(screen.getByRole('dialog')).toBeVisible();
+    expect(screen.getByLabelText(TICKETS_FIELD)).toHaveValue(1);
+  });
+
+  it('shows the seats the API answered with once a booking succeeds', async () => {
+    const user = userEvent.setup();
+    const asked = answerEventsAroundBooking();
+    renderDashboard();
+
+    expect(await screen.findByText(SEATS_BEFORE_BOOKING)).toBeVisible();
+
+    const askedBeforeBooking = asked.length;
+
+    await user.click(screen.getByRole('button', { name: BOOK_CONTROL }));
+    await user.click(screen.getByRole('button', { name: BOOK_ACTION }));
+
+    await waitFor(() => {
+      expect(asked.length).toBeGreaterThan(askedBeforeBooking);
+    });
+
+    expect(await screen.findByText(SEATS_AFTER_BOOKING)).toBeVisible();
+    expect(screen.queryByText(SEATS_COUNTED_LOCALLY)).not.toBeInTheDocument();
   });
 });
