@@ -67,3 +67,26 @@ export type EventSearchParameter = (typeof EVENT_SEARCH_PARAMETERS)[number];
  * with.
  */
 export type EventSearchFilters = Partial<Record<EventSearchParameter, string>>;
+
+/**
+ * What `POST /api/events` accepts (`specs/03-events.md`, "Create"): the seven fields an event opens
+ * with, each in the spelling that endpoint reads rather than the one a field holds — the category as
+ * one of the four, the start as the instant it names, and the two amounts as numbers, since
+ * `specs/03`'s request types are strict and would refuse the text of a control.
+ */
+export interface EventCreateBody {
+  readonly eventCode: string;
+  readonly name: string;
+  readonly venue: string;
+  readonly category: EventCategory;
+  readonly startsAt: string;
+  readonly ticketPrice: number;
+  readonly totalSeats: number;
+}
+
+/**
+ * What `PUT /api/events/:id` accepts (`specs/03`, "Update"): the same fields minus the capacity,
+ * because a capacity moves only through add seats (`specs/05`, "Adding seats") — so an update that
+ * carried one would be a field the endpoint refuses.
+ */
+export type EventUpdateBody = Omit<EventCreateBody, 'totalSeats'>;

@@ -28,11 +28,13 @@ export const MY_BOOKINGS_KEY = ['bookings'] as const;
  * the seats it took or returned, and the caller's own bookings, which it added to or rewrote
  * ("Invalidation").
  *
- * One statement serves both writes because both move exactly these two lists — booking tickets
- * refreshes the event lists and my bookings, and cancelling a booking refreshes my bookings
- * and the event lists, since a cancellation gives its tickets back to the event (`specs/05`,
- * "Cancellation" 3). No seat count is ever adjusted locally ("Cache rules" 2): a card learns the
- * new number by reading it again rather than from a number this client worked out.
+ * One statement serves every write that moves both lists, because all three of them move exactly
+ * these two: booking tickets refreshes the event lists and my bookings, cancelling a booking
+ * refreshes my bookings and the event lists, since a cancellation gives its tickets back to the
+ * event (`specs/05`, "Cancellation" 3), and cancelling an event refreshes both as well, because the
+ * cascade cancels the bookings that event had sold (`specs/05`, "Event cancellation"). No seat
+ * count is ever adjusted locally ("Cache rules" 2): a card learns the new number by reading it
+ * again rather than from a number this client worked out.
  *
  * It is called from `onSuccess` alone, and answers with nothing: a write the API refused changed
  * nothing it did not cause (business rule 8), so a refusal refreshes neither list, and a success
@@ -41,4 +43,18 @@ export const MY_BOOKINGS_KEY = ['bookings'] as const;
 export function refreshEventListsAndBookings(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: EVENT_LISTS_KEY });
   void queryClient.invalidateQueries({ queryKey: MY_BOOKINGS_KEY });
+}
+
+/**
+ * What a write that changes the events themselves refreshes: the event lists alone ("Invalidation").
+ *
+ * Creating an event adds one to them, updating one changes what a card states, and adding seats
+ * raises the counters a card shows — none of the three touches the caller's own bookings, so none
+ * of them marks that list stale.
+ *
+ * Like the pair above, it is called from `onSuccess` alone and answers with nothing, so a refused
+ * write refreshes nothing and a success does not wait for the refetch.
+ */
+export function refreshEventLists(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: EVENT_LISTS_KEY });
 }

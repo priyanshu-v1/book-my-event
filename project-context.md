@@ -232,4 +232,18 @@ returns reaching the cards from the cache the write refreshed, never from local 
 The keys and the refresh rules those writes follow are stated once in `hooks/queryKeys.ts` —
 the plain list and every search under one `['events']` root, the caller's own bookings under
 `['bookings']`, and one `refreshEventListsAndBookings` both booking writes call from `onSuccess`
-alone, so a refused write refreshes nothing. Phase 9 (Admin UI) is next.
+alone, so a refused write refreshes nothing.
+Phase 9 (Admin UI) is complete. In place: the three admin screens — the event list, with each entry's
+edit link, top-up dialog and cancellation confirmation, and the two forms, which read the event an
+edit is for from the list the route was reached from, because `specs/03` has no read for one event.
+The four event writes and the four hooks that own their refreshes arrived with them,
+`refreshEventLists` joining the pair helper `queryKeys.ts` already had, and the three routes sit under
+both `RequireAuth` and `RequireAdmin`. The layout's one notice is read per address, because a guard
+redirects from a route the same layout instance already wraps — which is what makes the reason a
+guard carried reach the screen it was meant for. The phase's refactor then gave the two forms one
+shape: `components/EventForm.tsx` renders itself from one `FIELD_SPECS` entry per field — the label a
+visitor reads, the control it is drawn with, the check the client makes — and owns the values, the
+shape checks and the reading of a refusal, the duplicate code the API sends with no `details`
+included, while the field set and the bodies the two endpoints read live in `lib/eventForm.ts` and the
+two pages keep only their title, their write and the edit's own prefill. The `failureMessage` pair
+three screens each kept is now one helper in `lib/formRefusal.ts`.

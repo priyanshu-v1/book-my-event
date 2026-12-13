@@ -1994,3 +1994,136 @@ line's cases are its own block or its own suite, and the verification run has ev
 it is recorded as the developer's decision for this batch, the way Phase 8's four Red lines were,
 rather than as a new convention.
 
+## 2026-12-13 — A write that moves only the events refreshes only the event lists
+
+**Decision:** `hooks/queryKeys.ts` gains `refreshEventLists(queryClient)`, which invalidates
+`EVENT_LISTS_KEY` alone, and the three writes that move nothing else call it: creating an event,
+updating one, and adding seats. Cancelling an event reuses the existing
+`refreshEventListsAndBookings`, whose docblock now names its third caller, because `specs/06`'s
+invalidation table gives that write both lists — `specs/05`'s cascade cancels the bookings the event
+had sold.
+
+**Reason:** the table has five rows and three key-sets, so one pair helper and one single-list helper
+cover it, and a third identical helper for the cancellation would have been a second spelling of the
+same pair. Widening the pair helper's docblock rather than renaming it keeps its name stating what is
+refreshed rather than who refreshes it.
+
+## 2026-12-13 — The duplicate-code refusal is read locally by each form
+
+**Decision:** `EVENT_CODE_TAKEN` — the one refusal the API sends with no `details` at all — is turned
+into a code-field error by a small `refusalForForm(error)` inside each form page, and the shared
+`lib/formRefusal.ts` is left untouched. The two copies are deliberate until the phase's Refactor. The
+same is true of the `failureMessage`/`NO_FIELDS` pair the admin list and the edit screen each keep a
+copy of, after `BookingsPage.tsx`.
+
+**Reason:** `refusalOf` is the reading every screen shares, and a rule about one endpoint's refusal
+does not belong in it. Both duplications are the kind the phase's Refactor exists to remove — the
+forms' shape, and the API's field errors attached to the fields they name — so hoisting either one now
+would have left that task a rename.
+
+## 2026-12-13 — The `datetime-local` round trip has one home
+
+**Decision:** `lib/dates.ts` gains `localMomentOf(instant)` and `instantOf(moment)` — an instant as
+the `YYYY-MM-DDTHH:mm` a `datetime-local` control holds, read in the viewer's own zone, and the
+instant that moment names. Both forms use the pair, and the edit screen's prefill is the case that
+matters: the committed suite asserts a save the visitor did not touch sends the event back as it was.
+
+**Reason:** `specs/03` reads an instant while the control holds a local moment, so the conversion
+happens in both directions and belongs where the app's other date readings live rather than inside one
+form. Reading the parts from the local getters rather than slicing the ISO string is what keeps the
+control showing the moment the reader would have written down.
+
+## 2026-12-13 — The event form's rules are shape checks, and the category is narrowed
+
+**Decision:** the event form's field rules live in `lib/formChecks.ts` as shape checks —
+`checkEventCode`, `checkEventName`, `checkVenue`, `checkStartsAt`, `checkTicketPrice`,
+`checkCapacity`, and the top-up's `checkSeatCount` — and each form reads the category through a private
+`categoryOf(picked)` over `EVENT_CATEGORIES` rather than asserting the field's string to be an
+`EventCategory`.
+
+**Reason:** `specs/06` business rule 2 gives the client what the visitor typed and nothing else, so a
+check answers with a message while the API stays the authority on the world — which is why a start
+date already past is sent rather than refused. Narrowing the category is what lets the request body
+carry the API's own type without a cast, and the field offers nothing but the four words, so "not one
+of them" and "not picked yet" are one answer to the visitor.
+
+## 2026-12-13 — A guard's reason is read per address, because a redirect reuses the layout
+
+**Decision:** `components/AppLayout.tsx` renders the reason a guard carried in a `ReasonNotice` keyed
+by `location.pathname`, which reads it once when it is mounted, while the layout keeps its own effect
+that empties the entry the reason came in.
+
+**Reason:** the three `App.test.tsx` cases that send a normal user off an admin screen assert the
+reason appears on the dashboard, and it did not: the layout captures a reason in its initialiser, but
+`RequireAdmin` redirects from a route the *same* layout instance already wraps, so no second
+initialiser ever ran. Capturing it in an effect instead was written and then rejected by
+`react-hooks/set-state-in-effect`, which this project's lint treats as an error, so keying the notice
+by the address keeps the capture in an initialiser and sets no state in an effect. Everything the
+layout's own suite already pinned still holds: read once, emptied from the entry, and gone as soon as
+the visitor moves on.
+
+## 2026-12-13 — Returning to the list is the create and edit forms' confirmation
+
+**Decision:** neither form shows a success confirmation of its own. A write the API accepted hands the
+administrator back to `/admin/events`, where the refreshed list states the new or changed event.
+
+**Reason:** `specs/06`'s feedback table asks a success to be "a brief confirmation, with the change
+already visible in the list behind it", and the list the form returns to is that change; a second
+message over it would say the same thing twice, and no committed case pins one.
+
+## 2026-12-13 — The phase's three Green lines are one `feat:` commit, by the developer's instruction
+
+**Decision:** the three Green lines of Phase 9 — the admin routes and guard, the create and edit forms
+with the cancellation, and the add-seats action — were implemented in one session and committed as a
+single `feat:` stage, following the instruction that had already made the phase's four Red lines one
+`test:` commit.
+
+**Reason:** the three state one set of screens over one contract: the same event types, the same mock
+module, the same four write hooks and the same refresh rules, so three commits would have been three
+slices of one set of files. The stage boundary itself did not move — the three are named as three lines
+in `tasks.md` and each has its own suite — and it is recorded as the developer's decision for this
+batch rather than as a new convention.
+
+## 2026-12-13 — The event form is one shape, described a field at a time
+
+**Decision:** `components/EventForm.tsx` is the form both admin screens render, and it draws itself
+from one `FIELD_SPECS` entry per field — the label a visitor reads, the kind of control it is drawn
+with, and the check the client makes — while `lib/eventForm.ts` holds the contract side:
+`EVENT_FORM_FIELDS`, `EDITABLE_FIELDS` (read from it by dropping the capacity), `EventFormValues` with
+`BLANK_EVENT_FORM`, `initialValuesOf(event)`, and the two bodies the endpoints read. Each page names
+only which fields it renders, what the form opens holding and its write. This is what "The
+duplicate-code refusal is read locally by each form" left to the phase's Refactor: the
+`EVENT_CODE_TAKEN` rule and the field-error reading now have one home, inside the form.
+
+**Reason:** `specs/06` "Admin screens" 2 asks creating and editing to use *one form shape*, and the two
+pages had been two copies of the same six helpers and the same block of controls. The split between the
+modules follows `lib/eventFilters.ts` and `EventFilterBar.tsx`: the vocabulary the endpoint reads
+belongs in `lib/` (a `.tsx` module exporting a component may export nothing else), while how a field is
+drawn and checked belongs beside the component. Describing a field once is also what stops the edit
+form's missing capacity being a special case — the field set is data, so that screen simply does not
+name that field.
+
+## 2026-12-13 — The form is handed the page's write, and clears its refusal on every press
+
+**Decision:** the shared form takes the write as `busy`, `error`, `reset` and `submit`; it calls
+`reset` at the start of every submit, before its own checks, and `submit` only once those checks pass.
+Each page keeps its own hook, its own body and its own navigation.
+
+**Reason:** the write cannot move into the form — a create posts an event while an edit replaces one,
+so the two take different bodies and different hooks. The reset has to happen where the press is read,
+though, because a refusal from an earlier attempt must go even when the form then refuses the input
+itself: that is what the two pages did, and `refusalOf`'s field-first reading would otherwise keep an
+API message beside a fresh local one. No committed case pins it, so it was preserved by construction
+rather than by a test.
+
+## 2026-12-13 — A failure with no field to mark is read in one place
+
+**Decision:** `lib/formRefusal.ts` gains `failureMessage(error)`, the reading of a failure where the
+screen has no field to mark, with `NO_FIELDS` private to the module. `BookingsPage.tsx`,
+`AdminEventsPage.tsx` and `EditEventPage.tsx` import it and drop the copies they each kept.
+
+**Reason:** the three copies were identical down to their docblock, and the helper is the counterpart
+of `refusalOf` — one reading for a screen with fields to mark, one for a screen without — so it belongs
+beside it. It is not the "rule about one endpoint's refusal" that `refusalOf` was deliberately kept
+free of: it names no code and no field, and only turns a failure into the message a screen shows.
+

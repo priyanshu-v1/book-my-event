@@ -55,3 +55,18 @@ export function refusalOf<Field extends string>(
 
   return { fields: refused, message: Object.keys(refused).length > 0 ? null : error.message };
 }
+
+/** A read names no field, so nothing a read fails with is marked on a control. */
+const NO_FIELDS: readonly string[] = [];
+
+/**
+ * What a failure says where the screen has no field to mark — a read that could not be answered, or
+ * an action with nothing to correct.
+ *
+ * A screen with a form marks the fields the API named (`refusalOf`); a screen without one still has
+ * to say something, and what it says is the API's own message. Stating that once is what keeps the
+ * screens that only report a failure from each spelling the same reading.
+ */
+export function failureMessage(error: unknown): string {
+  return refusalOf(error, NO_FIELDS).message ?? UNEXPECTED_FAILURE;
+}
