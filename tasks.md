@@ -143,7 +143,7 @@ decisions live in `project-context.md`.
 
 - [x] Seed script creates realistic sample events across different categories, dates, prices, and availability states.
 - [x] Seed script creates one normal user with credentials supplied through environment variables; never hardcode passwords.
-- [ ] Existing admin account is preserved and reused; the seed script must not recreate or overwrite it.
+- [x] Existing admin account is preserved and reused; the seed script must not recreate or overwrite it.
 - [ ] Seeding is idempotent: repeated runs must not create duplicate users or events.
 - [ ] Seed script supports the local development database.
 - [ ] Seed script can explicitly target the production database using the production `DATABASE_URL`.

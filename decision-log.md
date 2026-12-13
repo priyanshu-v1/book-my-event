@@ -2172,3 +2172,26 @@ written now would be unpicked by the next task. The duplication is a dozen lines
 boundary (one account each, one upsert each), and the idempotency item can converge them once the
 admin's rule is settled.
 
+## 2026-12-13 — The seed reuses an existing admin instead of refreshing it
+
+**Decision:** `prisma/seed-admin.ts` looks the account its validated `ADMIN_EMAIL` names up with
+`findUnique` **before** it writes anything. An account already there is returned as it stands — a
+`create` happens only when the email is free, so nothing about the row moves, `updatedAt` included, and
+the password is hashed only on that create path. An account holding that email whose role is not
+`ADMIN` is refused with an `EnvValidationError` carrying one issue at `path: 'ADMIN_EMAIL'`, raised
+before anything is hashed or written. The demo user is deliberately not given this rule: `seedUser`
+keeps refreshing its own account, the one Phase 11's README publishes credentials for.
+
+**Reason:** Phase 10's third item is "existing admin account is preserved and reused; the seed script
+must not recreate or overwrite it", while the upsert the seed carried refreshed `name`, `passwordHash`
+and `role` on every run — and `tests/database/seed.test.ts` pinned exactly that, so the committed case
+had to be rewritten rather than added to. The older rule still holds: seeding remains the only way an
+admin comes into existence; what changed is that a run over a seeded database is now a read. A
+read-then-create was chosen over `upsert` with an empty `update` because Prisma still issues a write
+for that upsert, which would move `updatedAt` — a change the rule does not allow — and because the read
+is what lets the seed tell an account it may reuse from one it may not: the developer settled that
+second case as a refusal, since the email identifies an account the way it identifies a login and a
+normal user cannot be reused as the admin without being overwritten. The refusal reuses the
+environment error rather than a new type because the operator's fix is an `ADMIN_EMAIL` change, and
+that error already reports every offending variable in one message.
+

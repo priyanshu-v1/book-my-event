@@ -1154,3 +1154,27 @@ conversations live in `prompts/`.
   `feat:` stage was committed before this documentation update. The three variables still need adding
   to the local `backend/.env`, since the verification supplied them to the process instead.
 
+## 2026-12-13 — Phase 10: preserving an existing admin (third seed item)
+
+- **Assistant:** loaded the mandatory context, identified this item as the next pending line, and
+  located the conflict it carries: `prisma/seed-admin.ts` upserted over the admin on every run —
+  refreshing its name and password hash — and `tests/database/seed.test.ts` pinned that refresh in a
+  case of its own, so the task could not be done without rewriting a committed case. It then
+  implemented the rule the developer chose: a read by the normalised `ADMIN_EMAIL` before any write,
+  an account already there returned untouched (row, hash and `updatedAt` all preserved, no bcrypt work
+  spent, `create` reached only when the email is free), and a refusal naming `ADMIN_EMAIL` when that
+  email belongs to an account that is not an admin.
+- **Assistant:** raised the one rule its plan could not settle — how the seed identifies the admin
+  when `ADMIN_EMAIL` is held by a normal user — offering reuse-unchanged, a refusal, and keying the
+  seed on the role instead, and recorded the developer's choice in `decision-log.md`. It also
+  corrected what the change made stale rather than leaving it: `loadSeedEnv`'s docblock, which said
+  the seed "creates" the admin, and the admin block in both `.env.example` files.
+- **Assistant:** rewrote the seeding suite's third case as a preservation case (same row id, name,
+  hash and `updatedAt`, the first password still verifying and the second not) and added a case
+  asserting a normal user's row is identical after the refusal, leaving the create, hashing and
+  incomplete-environment cases untouched.
+- **Developer:** approved the plan and the one-sentence addition to `specs/01-data-model.md`
+  §Seeding, chose the refusal for the non-admin collision, granted one permission for the verification
+  commands (the focused seed suite at 5/5, the full backend suite at 268, typecheck and lint clean) and
+  committed the `feat:` stage before this documentation update.
+
