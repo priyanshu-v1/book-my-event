@@ -2195,3 +2195,36 @@ normal user cannot be reused as the admin without being overwritten. The refusal
 environment error rather than a new type because the operator's fix is an `ADMIN_EMAIL` change, and
 that error already reports every offending variable in one message.
 
+## 2026-12-13 — The sample events are reused on a second run, not refreshed
+
+**Decision:** `prisma/seed-events.ts` reads each sample event by its `eventCode` and writes a row only
+when the code is free — one interactive `prisma.$transaction` around a private `sampleEventRow(tx,
+sample, now)` — so a second run adds no event and changes none: the seats a booking took, a
+cancellation and a later edit all survive, and a relative `startsAt` belongs to the run that creates
+the row. The upsert it replaces reset the counters and forced `status: 'ACTIVE'`, leaving
+`cancelledAt` behind, so a sample event cancelled through the API came back `ACTIVE` carrying its
+cancellation stamp — a pair no endpoint can produce, and a silent reactivation of an event
+`specs/01-data-model.md` calls one-way.
+
+**Reason:** Phase 10's fourth item asks only that repeated runs create no duplicate user or event,
+which the unique keys and a read-then-write already guarantee; what a re-run does to a sample event
+someone has booked or cancelled was the developer's call, and the admin's rule — preserve and reuse,
+never overwrite — was chosen over refreshing the row. The cost is accepted knowingly: re-seeding an
+old database no longer pulls its sample events back into the near future, while a fresh database
+seeded later still gets upcoming dates. `seed-user.ts` keeps refreshing its own account, the one the
+README publishes credentials for.
+
+## 2026-12-13 — Item 4 pins duplicate prevention, item 10 pins the rest of the seed
+
+**Decision:** the new `tests/database/seed-idempotency.test.ts` owns the repeated-run guarantee alone:
+the two seeded accounts keyed by email, the sample events keyed by code, and a sample event that
+changed since the first run surviving the second. What each writer creates — the demo user's hash and
+role, the sample set's categories and availability states, the injected clock — and the production
+safety guards stay with Phase 10's tenth item.
+
+**Reason:** the two items overlap, and two Phase 10 chats had recorded opposite instructions about it
+("task 4 keeps the formal idempotency guarantee and its tests" against "item 10 owns the seed suite"),
+so the developer drew the line explicitly rather than letting a chat guess. The case for the change
+the entry above makes belongs with the guarantee it protects: nothing else would fail if the
+read-first rule were undone.
+

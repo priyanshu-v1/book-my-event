@@ -1178,3 +1178,31 @@ conversations live in `prompts/`.
   commands (the focused seed suite at 5/5, the full backend suite at 268, typecheck and lint clean) and
   committed the `feat:` stage before this documentation update.
 
+## 2026-12-13 — Phase 10: an idempotent seed (fourth seed item)
+
+- **Assistant:** loaded the mandatory context, identified this item as the next pending line, and
+  checked what the code already guaranteed: every writer is keyed on the unique business key of what
+  it writes, so no duplicate user or event could be created even before the task. It also found the
+  one incoherence the wider question exposed — `seed-events.ts`'s `update` branch reset the counters
+  and forced `status: 'ACTIVE'` while leaving `cancelledAt` behind — and put two questions to the
+  developer before touching a file: whether this chat or item 10 owns the tests (a conflict the
+  two earlier Phase 10 chats had recorded in opposite directions) and what a re-run should do to a
+  sample event someone has booked or cancelled.
+- **Assistant:** on the developer's answers — the duplicate-prevention cases here, and the admin's
+  preserve-and-reuse rule for the events — replaced the upsert with one interactive
+  `prisma.$transaction` whose private `sampleEventRow(tx, sample, now)` reads each sample event by
+  its `eventCode` and writes only when the code is free, corrected the two docblocks the change made
+  wrong — the events' "refreshed rather than inserted again" and `seed-user.ts`'s claim about a
+  re-run behaving "as `seedAdmin` does" — and wrote `tests/database/seed-idempotency.test.ts` with
+  three cases: the two seeded accounts, the sample events, and a sample event that changed since the
+  first run surviving the second, read through the `updatedAt` witness the event suites use for a
+  refused request.
+- **Assistant:** ran the four verification commands under one permission and the Prettier check under a
+  second — 3 new cases green, the full backend suite at 271, typecheck, lint and Prettier clean — and
+  corrected its own fault after the run: an over-eager line break in the suite, where the `findMany`
+  call fits the 100-column width at 99 characters, so Prettier would have collapsed it.
+- **Developer:** chose the narrower test split (item 10 keeps each writer's behaviour and the
+  production guards), chose preserve-and-reuse for the sample events over refreshing them, approved
+  keeping the case that pins a changed sample event surviving a re-run, and committed the single
+  `feat:` stage before this documentation update.
+
