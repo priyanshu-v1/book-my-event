@@ -258,7 +258,7 @@ resolves `--target=development|production` and the operator-typed `--confirm=pro
 target that disagrees with `NODE_ENV` and printing `host:port/database` without the connection
 string's credentials. Every seed rule is pinned by `tests/database/` — each writer's behaviour, the
 idempotency guarantee and the target guards. Phase 11 (documentation and submission) has its
-documentation in place: `docs/test-report.md` records the verification run (65 test files, 502 tests,
+documentation in place: `docs/test-report.md` records the verification run (65 test files, 503 tests,
 both suites and both production builds green), the README carries the project explanation, the local
 setup for both apps, the business-rule-to-test table, the screenshots, the demo credentials and the
 AI-usage section, and `docs/screenshots/` holds the nine captured screens. The two items `tasks.md`

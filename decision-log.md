@@ -2308,3 +2308,24 @@ bundle. Documenting the real seeded credentials is what the assessment asks for,
 keep placeholder values so no real secret is committed; stating where those credentials come from is
 more honest than implying the template defaults are the demo ones.
 
+## 2026-12-13 — A reused admin keeps its account and gains the refreshed password
+
+**Decision:** `prisma/seed-admin.ts` still reads the account its validated `ADMIN_EMAIL` names before
+it writes, and still never recreates it, but an admin it finds is now updated instead of returned as
+it stands: one `update` keyed on that row's id writes `passwordHash` alone, re-hashed through the same
+`hashPassword` the create path uses. The account's name, role, email, id and `createdAt` are
+untouched, a non-admin holding that email is still refused before anything is hashed, and a `create`
+still happens only when the email is free. This supersedes "The seed reuses an existing admin instead
+of refreshing it"; `specs/01-data-model.md` §Seeding, `tasks.md` and both `.env.example` templates
+were updated with it, and the templates now ship the documented demo password.
+
+**Reason:** the earlier rule left a changed `ADMIN_PASSWORD` silently ignored, so an operator who
+changed the credential — or a reader following the README's newly documented demo password — could not
+sign in until the row was deleted by hand: a seed that could not reproduce its own documented
+credentials. Reusing the account and refreshing only the password still satisfies Phase 10's item
+("preserved and reused; must not recreate it"), because the row and its identity survive every run;
+the name stays out of the refresh since a credential change is not a rename, and `updatedAt` moves
+because a write is what happened. `tests/database/seed.test.ts` pins the reuse, the refresh and the
+preserved details, and `tests/database/seed-idempotency.test.ts` pins that the credential the
+environment names still verifies after a repeated run.
+

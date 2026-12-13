@@ -1287,8 +1287,23 @@ conversations live in `prompts/`.
   test-report summary and a concise "My AI Usage" written from `ai-usage-log.md`. It also corrected the
   stale Phase 10 placeholders, the two out-of-date tables and the `Co-authored-by: 4. Cline` trailer
   typo, and refreshed the "Current state" paragraph in `project-context.md`.
+- **Assistant:** on the developer's instruction, aligned the documented credentials end to end: both
+  env templates now ship `ADMIN_PASSWORD="123456789"`, the README caveat that asked a reader to change
+  them by hand gives way to a sentence stating that these are demo credentials the templates
+  reproduce, and `prisma/seed-admin.ts` now reuses an existing admin while refreshing its password from
+  `ADMIN_PASSWORD`, leaving the account's name, role, id and `createdAt` as they stand. It rewrote the
+  suite case that pinned the old rule, added a repeated-run case proving the credential still verifies,
+  and recorded the superseded decision in `specs/01-data-model.md`, `tasks.md` and `decision-log.md`.
+- **Assistant:** explained the three pre-existing uncommitted test-file changes as cosmetic fixture
+  alignment — `ChangeMe123!` → `123456789` inside inputs no assertion depends on — and left them
+  untouched, reverting and committing nothing.
+- **Assistant:** verified the change under the developer's permission — the two seed suites together at
+  9/9 (the rewritten reuse case and the new repeated-run credential case), typecheck and lint clean, and
+  the full backend suite at 302 passing, one more than the run before it — then refreshed the test
+  report and the README summaries to the new figures.
 - **Developer:** approved the grouping and the decisions, supplied the real seeded credentials,
   captured the nine screenshots and confirmed the collection, granted one permission for the
   verification commands, and owns the two items left open (the `prompts/` conversation exports and the
-  submission bundle).
+  submission bundle). It then asked for the credential alignment and the admin-password refresh, with
+  tests.
 
