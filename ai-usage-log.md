@@ -1036,3 +1036,31 @@ conversations live in `prompts/`.
 - **Developer:** approved the plan and the three judgement calls, reported the frontend suite green, and
   committed the `refactor:` stage before this documentation update.
 
+## 2026-12-13 — Phase 9: the admin screens' Red (the four lines in one session)
+
+- **Assistant:** planned the phase's four Red lines from `specs/06`'s "Admin screens", "Screens and
+  routes", "Feedback and states", the invalidation table and the business rules, with `specs/03` and
+  `specs/05`, and put the four decisions it could not settle alone to the developer before writing
+  anything — the admin screens as three pages with the form as two of them, the forms returning to the
+  list on success, the edit screen reading its event from the list it is reached from, and the two
+  labels the amounts carry. It then wrote the new `frontend/src/test/mocks/events.ts`, the three suites
+  (`AdminEventsPage.test.tsx` with seven cases, `CreateEventPage.test.tsx` with seven, and
+  `EditEventPage.test.tsx` with four) and the six route cases in `App.test.tsx`, and touched no file
+  under `src/` outside the tests — the three suites import the screens the Green builds, so they fail
+  resolving them.
+- **Assistant:** checked the installed libraries instead of assuming them — `@testing-library/jest-dom`'s
+  `getSingleElementValue` reads a `number` input as a number and every other input's own value, which is
+  what the amount, date and select assertions are written against, and `@tanstack/query-core`'s
+  `invalidateQueries` marks a query and refetches only the ones an observer holds, so a cached mark is
+  evidence only on a list the screen does not read. That is why the three refresh readings differ, and
+  the reasoning is recorded in `decision-log.md`.
+- **Assistant:** named the four verification commands rather than running them, then ran them under the
+  developer's permission; the run found two faults of the assistant's own — an `await` inside a `waitFor`
+  callback that was not `async`, and one file Prettier had not been run over beside another whose import
+  it collapsed. Both were fixed and the commands re-run: the three new suites failing to resolve their
+  screens, the six route cases failing on the admin addresses, 177 tests still green, typecheck naming
+  exactly the three unbuilt screens, lint and Prettier clean.
+- **Developer:** approved the plan and decisions A–D, granted one explicit permission for the four
+  verification commands, approved the formatter fix the run needed, and committed the single `test:`
+  stage before this documentation update.
+

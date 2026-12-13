@@ -1897,3 +1897,100 @@ is that the cancellation refreshes the key the event list is cached under, which
 helper answers with nothing, so a success settles the mutation as before rather than making it wait
 for the refetch, and a refused write still refreshes nothing (`specs/06`, business rule 8).
 
+## 2026-12-13 — The admin screens are three pages, and the form is two of them
+
+**Decision:** `frontend/src/pages/AdminEventsPage.tsx` is the admin event list at `/admin/events`;
+`CreateEventPage.tsx` and `EditEventPage.tsx` are the two forms, at `/admin/events/new` and
+`/admin/events/:id/edit`, and the three sit under `RequireAuth` and `RequireAdmin` together.
+
+**Reason:** Phase 9's Refactor line — "one form shape shared by create and edit" — presupposes two
+forms for it to unify, so a single form page would have left that task a rename. The two pages also
+state the difference the spec draws: create carries a capacity and the edit screen does not, and the
+edit screen opens holding an event rather than empty.
+
+## 2026-12-13 — The edit screen reads the event from the list it was reached from
+
+**Decision:** `EditEventPage` reads the plain event list — the read the admin list is itself showing —
+and finds the event by the id in the address. No read for one event is invented, and what an id the
+list no longer holds does is pinned by no case.
+
+**Reason:** `specs/03` has no `GET /api/events/:id`, and the admin list is where the id comes from:
+`specs/06` already records that a started or cancelled event cannot be managed through the UI without
+its id. Reading the same key the list reads means the administrator is already holding the event when
+they arrive, and the form needs no second endpoint to be specified, built and tested.
+
+## 2026-12-13 — A successful write hands the administrator back to the list
+
+**Decision:** both forms return to `/admin/events` once the API has accepted the write, and the
+refresh that write caused is what makes the new or changed event visible there ("Admin screens" 6).
+
+**Reason:** `specs/06`'s feedback table asks a success to be "a brief confirmation, with the change
+already visible in the list behind it"; leaving the administrator on a form would show neither. The
+form suites pin the return with a stub destination beside the form, and the refresh from the list's
+own mark or second read, so the two behaviours are read separately.
+
+## 2026-12-13 — A duplicate code is marked against the code field, because it names no field
+
+**Decision:** a refusal whose code is `EVENT_CODE_TAKEN` is shown against the event code field, even
+though the API sends no `details` for it. Every other refusal keeps `refusalOf`'s reading: a `details`
+entry on the field it names, and the API's message as the form's own when it names none.
+
+**Reason:** `specs/06` calls this "the one refusal a form cannot anticipate", and the backend raises it
+as a bare `AppError(ErrorCode.EVENT_CODE_TAKEN)` — no `details` at all — so a form that read only
+`details` would show it as a general failure, which is exactly what the spec's edge case says it must
+not be. Both screens pin it, because each is a form of its own until the phase's Refactor.
+
+## 2026-12-13 — Each refresh is read the way its own screen can see it
+
+**Decision:** a create's refresh is read as the cached `EVENT_LISTS_KEY` mark, an edit's as the second
+read of the event list, and the admin list's as the list the administrator sees change — the seats the
+top-up raised, the event a cancellation removed. The one list the admin list never renders, the
+caller's own bookings, is read as its mark.
+
+**Reason:** `invalidateQueries` marks a query and starts a refetch for the ones an observer is holding,
+and a query's mark is cleared once a fetch settles — so asserting a mark on a list the screen itself is
+reading would be a race against its own refetch. The create screen reads no list, so the mark is both
+the only evidence and a stable one; the edit screen reads the list for the event it edits, so the
+second read is the evidence; and the admin list renders the list, so the raised seats and the
+departure are. The bookings key is read as a mark because no screen here observes it, which is the
+reading `BookingsPage.test.tsx` already established for that same key.
+
+## 2026-12-13 — The event endpoints' addresses and answers get one test home
+
+**Decision:** the new `frontend/src/test/mocks/events.ts` carries `eventsUrl()`, `eventUrl(id)`,
+`addSeatsUrl(id)`, `eventsAnswer(events)` and `eventAnswer(event, status)`, built on the contract
+types, as `mocks/bookings.ts` carries the booking addresses and answers.
+
+**Reason:** three suites read the same three write addresses and the same two answers, so a copy in
+each would be three copies of one URL. `DashboardPage.test.tsx` keeps its own spelling of the list and
+search addresses, and the new module's docblock names that as the one known copy: there the two are
+read back as endpoints inside that suite's own assertions, and moving them would touch a green suite
+without proving anything new — the reasoning Phase 7's Refactor recorded for two other copies.
+
+## 2026-12-13 — The edit fixture's start is minute-aligned, and the two amounts are labelled apart
+
+**Decision:** the edit suite builds its event as
+`eventFixture({ startsAt: minuteAlignedInDays(30) })`, so the form's `datetime-local` control holds the
+instant exactly. The create form's capacity field is labelled `Capacity` and the add-seats dialog's
+field `Seats`.
+
+**Reason:** the control holds a moment to the minute, so a case comparing a second-precision instant
+would pin the control's precision rather than the write — and a real save rounds the same way, which is
+why the fixture is aligned rather than the assertion loosened. The two labels are what let the edit
+suite assert a capacity field is *absent* while the admin suite fills one in, and each names what the
+control is: the capacity an event opens with, and a top-up that raises it.
+
+## 2026-12-13 — The phase's four Red lines are one `test:` commit, by the developer's instruction
+
+**Decision:** the four Red lines of Phase 9 — the forms' validation and the duplicate code, the routes
+under both guards, the cancellation and every write's refresh, and the seats top-up — were planned,
+written and committed in one session as a single `test:` stage, departing from the
+one-stage-per-commit rule.
+
+**Reason:** the four lines describe one set of screens over one contract, and three of them are case
+blocks in one suite: four commits would have been four slices of one file's case list, plus the same
+harness module and the same event fixture each time. The stage boundary itself did not move — every
+line's cases are its own block or its own suite, and the verification run has evidence for each — and
+it is recorded as the developer's decision for this batch, the way Phase 8's four Red lines were,
+rather than as a new convention.
+
