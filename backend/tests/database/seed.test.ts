@@ -16,7 +16,7 @@ useTestDatabase();
  * preserved and reused rather than recreated or overwritten.
  */
 
-const PASSWORD = 'ChangeMe123!';
+const PASSWORD = '123456789';
 
 function adminEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return {

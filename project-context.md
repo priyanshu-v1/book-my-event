@@ -248,3 +248,19 @@ shape checks and the reading of a refusal, the duplicate code the API sends with
 included, while the field set and the bodies the two endpoints read live in `lib/eventForm.ts` and the
 two pages keep only their title, their write and the edit's own prefill. The `failureMessage` pair
 three screens each kept is now one helper in `lib/formRefusal.ts`.
+Phase 10 (seed data and production setup) is complete. `prisma/seed-events.ts` seeds six sample events
+across the four categories, with dates read from the moment of the run and the open, nearly-full and
+sold-out states the interface renders; `prisma/seed-user.ts` creates the demo normal user;
+`seed-admin.ts` reads `ADMIN_EMAIL` before it writes, so an account already there is reused untouched
+and a normal user holding that email is refused; every writer is keyed on the unique business key of
+what it writes, so a re-run duplicates nothing; and `prisma/seed-target.ts` with `loadSeedTarget`
+resolves `--target=development|production` and the operator-typed `--confirm=production`, refusing a
+target that disagrees with `NODE_ENV` and printing `host:port/database` without the connection
+string's credentials. Every seed rule is pinned by `tests/database/` — each writer's behaviour, the
+idempotency guarantee and the target guards. Phase 11 (documentation and submission) has its
+documentation in place: `docs/test-report.md` records the verification run (65 test files, 502 tests,
+both suites and both production builds green), the README carries the project explanation, the local
+setup for both apps, the business-rule-to-test table, the screenshots, the demo credentials and the
+AI-usage section, and `docs/screenshots/` holds the nine captured screens. The two items `tasks.md`
+still leaves open are the developer's own — the raw conversation exports in `prompts/` and the
+submission bundle.

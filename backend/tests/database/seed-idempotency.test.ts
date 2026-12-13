@@ -27,7 +27,7 @@ const USER_EMAIL = 'user@bookmyevent.test';
 const ADMIN_ENVIRONMENT: NodeJS.ProcessEnv = {
   ADMIN_NAME: 'Book My Event Admin',
   ADMIN_EMAIL,
-  ADMIN_PASSWORD: 'ChangeMe123!',
+  ADMIN_PASSWORD: '123456789',
 };
 
 const USER_ENVIRONMENT: NodeJS.ProcessEnv = {

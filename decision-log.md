@@ -2287,3 +2287,24 @@ own README section because Phase 11 owns the full local setup for backend and fr
 stated as `EnvValidationError` refusals with no database in sight because `prisma/seed.ts` resolves
 the target before calling its first writer, which is the behaviour the cases are really about.
 
+## 2026-12-13 — Phase 11's documentation was one grouped change per artefact
+
+**Decision:** the phase's ten items were handled in one chat in the four groups the developer
+approved — the verification run, `docs/test-report.md`, the README, and the manual and submission
+items — even though rule 5 asks for one checklist item per chat; the README and the test report stay
+separate `docs:` commits, with the project records in their own. The assistant ran the four
+verification commands under one explicit permission, and the report carries only what that run
+printed. The README documents the seeded demo credentials (`admin@bookmyevent.test` / `123456789`,
+`user@bookmyevent.test` / `BookMe123!`) and states that the `.env.example` templates ship placeholder
+passwords that have to be set to match, because both accounts are created from the environment. The
+screenshot section shows four screens and links the full nine in `docs/screenshots/`. Coverage and
+lint were deliberately not run, so no coverage figure is reported, and no API endpoint table was
+added.
+
+**Reason:** the items are one subject seen from four sides, so a chat or a commit per item would have
+split the same evidence and the same commands. The eight items the assistant could complete were
+finished, leaving untouched the two the developer owns — the `prompts/` exports and the submission
+bundle. Documenting the real seeded credentials is what the assessment asks for, while the templates
+keep placeholder values so no real secret is committed; stating where those credentials come from is
+more honest than implying the template defaults are the demo ones.
+

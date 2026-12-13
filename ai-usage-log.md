@@ -1267,3 +1267,28 @@ conversations live in `prompts/`.
   the README section and the four suites, and committed the `test:` stage before this documentation
   update.
 
+## 2026-12-13 — Phase 11: the verification run, the test report and the README
+
+- **Assistant:** loaded the mandatory context, reviewed every Phase 11 item, the README, the two logs
+  and the project records, and put the plan's open decisions to the developer before touching a file —
+  how to group the items against the one-item-per-chat rule, what the verification would run, which
+  credentials to document, where the README's screenshots come from, and whether coverage, lint or an
+  API endpoint table belonged in scope.
+- **Assistant:** ran the four verification commands under one explicit permission (`npm run db:up`,
+  `npm run migrate:test`, `npm test`, `npm run build`) and captured their output verbatim — 31 backend
+  files / 301 tests in 11.06 s and 34 frontend files / 201 tests in 3.61 s, all passing with nothing
+  skipped, and both production builds green — then wrote `docs/test-report.md` from those logs alone,
+  with a summary table, a per-file table for each suite, the environment, both build results and an
+  explicit note that coverage and lint were not run.
+- **Assistant:** inspected the nine captured screenshots before referencing them and rewrote the
+  README: the status, the feature list, a business-rule-to-test table, four screenshots with a link to
+  the full collection, the refreshed tech-stack, repository-layout and documentation-map tables, the
+  five-step local setup with its environment table, the demo accounts and the registration note, the
+  test-report summary and a concise "My AI Usage" written from `ai-usage-log.md`. It also corrected the
+  stale Phase 10 placeholders, the two out-of-date tables and the `Co-authored-by: 4. Cline` trailer
+  typo, and refreshed the "Current state" paragraph in `project-context.md`.
+- **Developer:** approved the grouping and the decisions, supplied the real seeded credentials,
+  captured the nine screenshots and confirmed the collection, granted one permission for the
+  verification commands, and owns the two items left open (the `prompts/` conversation exports and the
+  submission bundle).
+

@@ -177,7 +177,7 @@ describe('loadSeedEnv', () => {
   const seedSource = {
     ADMIN_NAME: 'Book My Event Admin',
     ADMIN_EMAIL: 'admin@bookmyevent.test',
-    ADMIN_PASSWORD: 'ChangeMe123!',
+    ADMIN_PASSWORD: '123456789',
   };
 
   /** Runs the seed-environment loader and returns the issue paths it is expected to report. */
@@ -189,7 +189,7 @@ describe('loadSeedEnv', () => {
     expect(loadSeedEnv(seedSource)).toEqual({
       name: 'Book My Event Admin',
       email: 'admin@bookmyevent.test',
-      password: 'ChangeMe123!',
+      password: '123456789',
     });
   });
 
@@ -203,7 +203,7 @@ describe('loadSeedEnv', () => {
     expect(env).toEqual({
       name: 'Priya Raman',
       email: 'priya@bookmyevent.test',
-      password: 'ChangeMe123!',
+      password: '123456789',
     });
   });
 
@@ -262,7 +262,7 @@ describe('loadSeedUserEnv', () => {
       ...userSource,
       ADMIN_NAME: 'Book My Event Admin',
       ADMIN_EMAIL: 'admin@bookmyevent.test',
-      ADMIN_PASSWORD: 'ChangeMe123!',
+      ADMIN_PASSWORD: '123456789',
     };
 
     expect(loadSeedUserEnv(source).email).toBe('user@bookmyevent.test');
