@@ -222,4 +222,14 @@ offers to clear them. The field set lives in `lib/eventFilters.ts` — the seven
 values, the label each carries, and the readers that turn a field into the request and into that
 sentence — while the bar renders the seven from one entry per parameter, and `useEventList` switches
 between the list and the search under one `['events']` key. Phase 8 (booking flow and My Bookings) is
-next.
+complete. A booking is made from a card through `BookingModal.tsx`, asking for a whole number of
+tickets bounded by the seats left, previewing the total in exact hundredths, and confirmed with the
+total the API returned rather than the preview it computed, while a refusal keeps the dialog open
+with the API's own message against the field it names. My Bookings lists the caller's own bookings
+in the API's order with the status as text, and offers to cancel one only while cancelling is still
+possible, behind a confirmation that writes nothing until it is given — the seats a cancellation
+returns reaching the cards from the cache the write refreshed, never from local arithmetic.
+The keys and the refresh rules those writes follow are stated once in `hooks/queryKeys.ts` —
+the plain list and every search under one `['events']` root, the caller's own bookings under
+`['bookings']`, and one `refreshEventListsAndBookings` both booking writes call from `onSuccess`
+alone, so a refused write refreshes nothing. Phase 9 (Admin UI) is next.

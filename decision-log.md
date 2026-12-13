@@ -1878,3 +1878,22 @@ one set of files. The stage boundary itself did not move — the three are named
 and each has its own suite — and it is recorded as the developer's decision for this batch rather than as a
 new convention.
 
+## 2026-12-13 — The query keys and the booking writes' refresh rules get one home
+
+**Decision:** `frontend/src/hooks/queryKeys.ts` holds `EVENT_LISTS_KEY` (`['events']`) and
+`MY_BOOKINGS_KEY` (`['bookings']`), read by `useEventList` and `useMyBookings`, together with
+`refreshEventListsAndBookings(queryClient)`, which `useBookTickets` and `useCancelBooking` call from
+`onSuccess` alone, so a refused write refreshes neither list. `BookingsPage.test.tsx` imports the
+hoisted key instead of restating it. `context/AuthProvider.test.tsx` keeps its own `['events']` and
+`['bookings']` literals: there they are arbitrary cached content seeded to prove the cache is cleared
+when somebody signs in or out, rather than a statement of what a write refreshes.
+
+**Reason:** `['events']` and `['bookings']` were literals in four production files, and the two write
+hooks carried the same pair of `invalidateQueries` calls in different orders — the pair the
+"Invalidation" table gives both writes. This task is what the suite's own docblock and the entry
+"`hasStarted` gets one home; the query keys wait for the Refactor" named as where the key gets
+one home, so the suite reads it from there rather than pinning the literal itself: what is pinned
+is that the cancellation refreshes the key the event list is cached under, which is the rule. The
+helper answers with nothing, so a success settles the mutation as before rather than making it wait
+for the refetch, and a refused write still refreshes nothing (`specs/06`, business rule 8).
+

@@ -1014,3 +1014,25 @@ conversations live in `prompts/`.
   assistant to run the verification — 60 focused cases and then all 177 frontend tests green, typecheck,
   lint and build clean — before committing the `feat:` stage.
 
+## 2026-12-13 — Phase 8: the cache keys and the refresh rules get one home (Refactor)
+
+- **Assistant:** planned the phase's Refactor from `specs/06`'s "Query keys", "Invalidation" and
+  "Cache rules", the two entries the Red and Green had left for it, and put the three judgement calls it
+  could not settle alone to the developer before writing anything — the module's home, one pair helper
+  rather than one per write, and the suite's local key literal. On approval it created
+  `frontend/src/hooks/queryKeys.ts` holding `EVENT_LISTS_KEY`, `MY_BOOKINGS_KEY` and
+  `refreshEventListsAndBookings(queryClient)`, and rewired the four readers: `useEventList` composes the
+  search beside the plain list's root, `useMyBookings` reads its key, and both write hooks call the one
+  helper from `onSuccess` alone. It kept the helper synchronous so `onSuccess` still returns `undefined`,
+  exactly as the two inline blocks did — returning the invalidations' promise would have made every
+  success wait for the refetch.
+- **Assistant:** updated `BookingsPage.test.tsx` to import the hoisted key instead of restating it, the
+  change that suite's own docblock had asked this refactor for, and left one copy deliberately:
+  `context/AuthProvider.test.tsx` seeds `['events']` and `['bookings']` as arbitrary cached content to
+  prove `clear()` on signing in and out — the reset rule rather than what a write refreshes — so it
+  names no key the app reads. It reported rather than edited the optional line in `specs/06`'s
+  data-layer table that could name the new module, and hand-wrapped every docblock to the 100-column
+  convention. It ran no commands, naming the four to run instead.
+- **Developer:** approved the plan and the three judgement calls, reported the frontend suite green, and
+  committed the `refactor:` stage before this documentation update.
+
