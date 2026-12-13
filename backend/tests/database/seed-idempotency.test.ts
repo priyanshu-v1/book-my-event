@@ -1,3 +1,4 @@
+import bcrypt from 'bcrypt';
 import { describe, expect, it } from 'vitest';
 
 import { seedAdmin } from '../../prisma/seed-admin.js';
@@ -13,8 +14,10 @@ useTestDatabase();
  * user and no duplicate event.
  *
  * Each writer is keyed on the unique business key of the row it writes — the email for an account,
- * the event code for an event — so the guarantee is that a run over a seeded database finds what the
- * first run left instead of adding to it. The whole seed is driven here by calling its three writers,
+ * the event code for an event — so the guarantee is that a run over a seeded database adds no row.
+ * The admin's password is the one field a second run re-writes, and the case below pins that the
+ * credential the environment names still verifies afterwards. The whole seed is driven here by
+ * calling its three writers,
  * rather than `prisma/seed.ts`, which is a top-level-await script that also closes the connection;
  * the writers the entry point calls are the same functions. What each writer creates is its own
  * subject, left to the suites that own it — this one is about a second run alone.
@@ -22,12 +25,13 @@ useTestDatabase();
 
 /** The credentials a run is given, so no case depends on the environment it happens to run in. */
 const ADMIN_EMAIL = 'admin@bookmyevent.test';
+const ADMIN_PASSWORD = '123456789';
 const USER_EMAIL = 'user@bookmyevent.test';
 
 const ADMIN_ENVIRONMENT: NodeJS.ProcessEnv = {
   ADMIN_NAME: 'Book My Event Admin',
   ADMIN_EMAIL,
-  ADMIN_PASSWORD: '123456789',
+  ADMIN_PASSWORD,
 };
 
 const USER_ENVIRONMENT: NodeJS.ProcessEnv = {
@@ -57,6 +61,14 @@ describe('running the seed twice', () => {
     expect(await emailsInDatabase()).toEqual([ADMIN_EMAIL, USER_EMAIL]);
     expect(adminAgain.id).toBe(admin.id);
     expect(userAgain.id).toBe(user.id);
+  });
+
+  it('keeps the admin credential the environment names working across repeated runs', async () => {
+    const first = await seedAdmin(ADMIN_ENVIRONMENT);
+    const second = await seedAdmin(ADMIN_ENVIRONMENT);
+
+    expect(second.id).toBe(first.id);
+    await expect(bcrypt.compare(ADMIN_PASSWORD, second.passwordHash)).resolves.toBe(true);
   });
 
   it('creates each sample event once', async () => {

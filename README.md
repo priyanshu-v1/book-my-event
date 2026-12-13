@@ -212,10 +212,10 @@ and no credential is ever hardcoded in the source.
 | Administrator | `admin@bookmyevent.test` | `123456789` |
 | Normal user | `user@bookmyevent.test` | `BookMe123!` |
 
-To reproduce these exactly, set those two passwords in `backend/.env` before running `npm run seed` —
-the env templates ship their own placeholder passwords. They are local demo credentials for this
-assessment, not production secrets, and an account already holding `ADMIN_EMAIL` is reused as it
-stands rather than overwritten.
+These are demo credentials for this assessment rather than production secrets, and the env templates
+ship exactly these values, so a fresh local setup reproduces both accounts. Both are read from
+`backend/.env` when the seed runs: changing `ADMIN_PASSWORD` or `USER_PASSWORD` there and seeding
+again updates that account's password without creating a second account.
 
 ### Creating your own account
 
@@ -236,7 +236,7 @@ submission's database uses are listed under **Demo accounts**.
 
 | Written | Read from | What a repeated run does |
 | --- | --- | --- |
-| The admin account | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | preserves the account it finds — never recreated or overwritten |
+| The admin account | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | reuses the account it finds — never recreated — and refreshes its password |
 | The demo normal user | `USER_NAME`, `USER_EMAIL`, `USER_PASSWORD` | refreshes that same account, so its credentials keep working |
 | Six sample events | built in, across all four categories | leaves every event it finds exactly as it stands |
 
@@ -291,12 +291,12 @@ The complete verification run — both test suites and both production builds �
 
 | Run | Result |
 | --- | --- |
-| Backend suite (`NODE_ENV=test vitest run`) | 31 files · 301 tests · all passed |
+| Backend suite (`NODE_ENV=test vitest run`) | 31 files · 302 tests · all passed |
 | Frontend suite (`vitest run`) | 34 files · 201 tests · all passed |
 | Backend production build (`tsc -p tsconfig.build.json`) | exit 0, no diagnostics |
 | Frontend production build (`tsc -b && vite build`) | exit 0, 133 modules, built in 91 ms |
 
-502 tests across 65 files, with no failure and nothing skipped.
+503 tests across 65 files, with no failure and nothing skipped.
 
 ## My AI Usage
 

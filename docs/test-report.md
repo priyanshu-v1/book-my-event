@@ -12,7 +12,7 @@ printed.
 
 | Run | Command | Result |
 | --- | --- | --- |
-| Backend suite | `npm test` — backend half | 31 files · 301 tests · all passed |
+| Backend suite | `npm test` — backend half | 31 files · 302 tests · all passed |
 | Frontend suite | `npm test` — frontend half | 34 files · 201 tests · all passed |
 | Backend production build | `npm run build` — backend half | exit 0, no diagnostics |
 | Frontend production build | `npm run build` — frontend half | exit 0, 133 modules built |
@@ -21,7 +21,7 @@ Each root script chains the two app scripts: `npm test` runs `NODE_ENV=test vite
 and then `vitest run` in `frontend/`; `npm run build` runs `tsc -p tsconfig.build.json` in `backend/`
 and then `tsc -b && vite build` in `frontend/`.
 
-**Totals: 65 test files, 502 tests, 0 failed, 0 skipped.** Both production builds succeeded.
+**Totals: 65 test files, 503 tests, 0 failed, 0 skipped.** Both production builds succeeded.
 
 Deliberately not part of this run: coverage (`npm run test:coverage`) and lint (`npm run lint`). No
 coverage percentage is reported, because coverage was not measured.
@@ -59,46 +59,50 @@ matched the committed schema before the suite ran. `npm test` and `npm run build
 
 ## Backend suite
 
+The backend was run twice the same day with the same command: the full verification run, and a re-run
+after the seed's admin-password change. The figures in this section are from that second run, which is
+the current state of the suite; the frontend figures below come from the earlier run.
+
 ```
  Test Files  31 passed (31)
-      Tests  301 passed (301)
-   Start at  14:41:08
-   Duration  11.06s (tests 77%, import 21%, transform 1%)
+      Tests  302 passed (302)
+   Start at  14:54:51
+   Duration  11.18s (tests 78%, import 21%, transform 1%)
 ```
 
 Per-file results, in the order the runner printed them:
 
 | Test file | Tests | Time |
 | --- | --- | --- |
-| `tests/modules/auth/login.test.ts` | 8 | 863 ms |
-| `tests/modules/auth/register.test.ts` | 10 | 636 ms |
-| `tests/database/seed-user.test.ts` | 4 | 526 ms |
-| `tests/database/seed.test.ts` | 5 | 476 ms |
-| `tests/modules/events/search.test.ts` | 34 | 473 ms |
-| `tests/modules/events/create.test.ts` | 22 | 360 ms |
-| `tests/modules/events/update.test.ts` | 15 | 308 ms |
-| `tests/modules/bookings/add-seats.test.ts` | 15 | 309 ms |
-| `tests/database/seed-idempotency.test.ts` | 3 | 294 ms |
-| `tests/modules/bookings/cancel.test.ts` | 12 | 293 ms |
-| `tests/database/constraints.test.ts` | 13 | 254 ms |
-| `tests/modules/bookings/cascade.test.ts` | 10 | 271 ms |
-| `tests/modules/events/list.test.ts` | 12 | 251 ms |
-| `tests/modules/bookings/my-bookings.test.ts` | 8 | 219 ms |
-| `tests/modules/events/cancel.test.ts` | 10 | 249 ms |
-| `tests/modules/bookings/book.test.ts` | 7 | 215 ms |
-| `tests/modules/events/event-code.test.ts` | 9 | 229 ms |
-| `tests/modules/bookings/concurrency.test.ts` | 3 | 170 ms |
-| `tests/modules/bookings/event-state.test.ts` | 5 | 174 ms |
-| `tests/database/seed-events.test.ts` | 4 | 146 ms |
-| `tests/modules/bookings/tickets.test.ts` | 2 | 132 ms |
-| `tests/helpers/database.test.ts` | 4 | 126 ms |
-| `tests/modules/bookings/seats.test.ts` | 2 | 140 ms |
-| `tests/app.test.ts` | 1 | 87 ms |
-| `tests/database/prisma.test.ts` | 1 | 57 ms |
-| `tests/modules/auth/authorization.test.ts` | 11 | 29 ms |
-| `tests/http/error-handler.test.ts` | 11 | 31 ms |
-| `tests/config/env.test.ts` | 28 | 6 ms |
-| `tests/database/seed-target.test.ts` | 17 | 4 ms |
+| `tests/modules/auth/login.test.ts` | 8 | 857 ms |
+| `tests/modules/auth/register.test.ts` | 10 | 623 ms |
+| `tests/database/seed-idempotency.test.ts` | 4 | 527 ms |
+| `tests/database/seed.test.ts` | 5 | 523 ms |
+| `tests/database/seed-user.test.ts` | 4 | 504 ms |
+| `tests/modules/events/search.test.ts` | 34 | 466 ms |
+| `tests/modules/events/create.test.ts` | 22 | 329 ms |
+| `tests/modules/bookings/add-seats.test.ts` | 15 | 299 ms |
+| `tests/modules/events/update.test.ts` | 15 | 288 ms |
+| `tests/modules/bookings/cancel.test.ts` | 12 | 297 ms |
+| `tests/modules/bookings/cascade.test.ts` | 10 | 267 ms |
+| `tests/database/constraints.test.ts` | 13 | 253 ms |
+| `tests/modules/events/list.test.ts` | 12 | 244 ms |
+| `tests/modules/events/cancel.test.ts` | 10 | 243 ms |
+| `tests/modules/events/event-code.test.ts` | 9 | 222 ms |
+| `tests/modules/bookings/my-bookings.test.ts` | 8 | 229 ms |
+| `tests/modules/bookings/book.test.ts` | 7 | 228 ms |
+| `tests/modules/bookings/event-state.test.ts` | 5 | 187 ms |
+| `tests/modules/bookings/concurrency.test.ts` | 3 | 178 ms |
+| `tests/database/seed-events.test.ts` | 4 | 141 ms |
+| `tests/modules/bookings/seats.test.ts` | 2 | 139 ms |
+| `tests/modules/bookings/tickets.test.ts` | 2 | 141 ms |
+| `tests/helpers/database.test.ts` | 4 | 121 ms |
+| `tests/app.test.ts` | 1 | 80 ms |
+| `tests/database/prisma.test.ts` | 1 | 52 ms |
+| `tests/http/error-handler.test.ts` | 11 | 29 ms |
+| `tests/modules/auth/authorization.test.ts` | 11 | 28 ms |
+| `tests/config/env.test.ts` | 28 | 5 ms |
+| `tests/database/seed-target.test.ts` | 17 | 3 ms |
 | `tests/errors/app-error.test.ts` | 8 | 2 ms |
 | `tests/http/envelope.test.ts` | 7 | 2 ms |
 

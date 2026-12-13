@@ -124,9 +124,10 @@ One seed script creates the initial admin from the `ADMIN_NAME`, `ADMIN_EMAIL` a
 environment variables, and one demo normal user from `USER_NAME`, `USER_EMAIL` and `USER_PASSWORD`;
 both passwords are hashed exactly like a registered account's. It must be idempotent (safe to run
 repeatedly), must never contain a hardcoded credential, and is the only way an admin account is
-created. An account that already holds the admin email is preserved and reused — the seed never
-recreates or overwrites it — and the seed refuses to run when that email belongs to a non-admin
-account. The demo user exists so a seeded database can be used end to end without registering first;
+created. An account that already holds the admin email is reused and never recreated: each run
+refreshes its password from `ADMIN_PASSWORD` and leaves its name and every other detail as they
+stand, and the seed refuses to run when that email belongs to a non-admin account. The demo user
+exists so a seeded database can be used end to end without registering first;
 every other account registers through the API.
 
 ## Dependencies

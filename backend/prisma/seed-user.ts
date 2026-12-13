@@ -13,9 +13,9 @@ import { hashPassword } from '../src/modules/auth/password.js';
  * over its own, so no credential is ever written in source.
  *
  * Running it again refreshes that same account through the email it is keyed on, which is what keeps a
- * re-seeded database free of duplicate users however many times the seed runs. The admin is the one
- * deliberate difference: `seed-admin.ts` preserves and reuses the account it finds rather than
- * refreshing it.
+ * re-seeded database free of duplicate users however many times the seed runs. It writes the name
+ * beside the password, while `seed-admin.ts` — the other account the seed owns — reuses the admin
+ * it finds and refreshes that account's password alone.
  */
 export async function seedUser(source: NodeJS.ProcessEnv = process.env) {
   const { name, email, password } = loadSeedUserEnv(source);

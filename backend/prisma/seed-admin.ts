@@ -10,14 +10,16 @@ import { hashPassword } from '../src/modules/auth/password.js';
  * hands over the process environment and a test hands over its own, and no credential is ever written
  * in source.
  *
- * An account that already holds the admin email is preserved and reused: nothing about it is written,
- * so a name or password changed after seeding survives a later run (`specs/01-data-model.md`,
- * "Seeding"). The read happens first for exactly that reason — an upsert would still touch the row and
- * move its `updatedAt`, which is a change the rule does not allow and no operator asked for.
+ * An account that already holds the admin email is reused rather than recreated: the row, its id
+ * and its `createdAt` survive every run. Each run refreshes its password from `ADMIN_PASSWORD`, so
+ * a changed password takes effect on the next seed (`specs/01-data-model.md`, "Seeding"). Only the
+ * password is written — the account's name, role and other details stay as they stand, because a
+ * credential change is not a rename. The read comes first so the seed can tell an account it may
+ * reuse from an email it must refuse.
  *
  * That email identifies the account the way it identifies a login, so an account holding it that is
- * not an admin cannot be reused without being overwritten — the one thing this seed never does. It
- * refuses instead, naming the variable the operator has to change.
+ * not an admin is refused rather than promoted, naming the variable the operator has to change — a
+ * refusal raised before anything is hashed or written.
  *
  * @throws {EnvValidationError} when a credential is missing or unusable, or when `ADMIN_EMAIL` is
  * already held by an account that is not an admin.
@@ -36,7 +38,10 @@ export async function seedAdmin(source: NodeJS.ProcessEnv = process.env) {
       ]);
     }
 
-    return existing;
+    return prisma.user.update({
+      where: { id: existing.id },
+      data: { passwordHash: await hashPassword(password) },
+    });
   }
 
   const passwordHash = await hashPassword(password);
