@@ -2263,3 +2263,27 @@ target that had no purpose on its own and then rewritten it. The rest of the pha
 8 (no committed secrets), item 9 (README instructions) and item 10 (the seed suite) each stay in their
 own chat.
 
+## 2026-12-13 — Phase 10's last three items were handled as one change
+
+**Decision:** the phase's final three items — no committed secrets, README seeding instructions, and
+the remaining seed tests — were planned, implemented, verified and committed in one chat and one
+`test:` commit, on the developer's explicit instruction, rather than one item per chat. Item 8 needed
+no code: a read-only audit found nothing to fix, and the audit is what gets recorded. The
+instructions live in a new top-level `Database seeding` section of the README, while the
+`Local setup` placeholder stays a placeholder for Phase 11's wider write-up. Item 10's coverage is the
+new `tests/database/seed-user.test.ts` (the demo user), `tests/database/seed-events.test.ts` (the
+sample set's variety and its relative dates), `tests/database/seed-target.test.ts` (17 cases over
+`loadSeedTarget`, `seedTargetOf` and `databaseLabelOf`, run without a database) and a new
+`describe('loadSeedUserEnv')` in `tests/config/env.test.ts`; `tests/database/seed-idempotency.test.ts`
+is deliberately untouched, so the duplicate-prevention guarantee keeps one home. The loader suite's
+near-identical issue-path helper collapsed into one generic `issuesOf(load, source)` that the two
+existing local helpers delegate to, leaving every committed case as it was.
+
+**Reason:** the three items are one subject seen from three sides — what the seed must not leak, what
+an operator is told, and what a test pins — so a chat per item would have split the same evidence.
+Item 8 asks that no secret be committed, and for that the honest deliverable is the audit: inventing a
+scanner or extra ignore rules would add machinery the assessment does not ask for. Seeding gets its
+own README section because Phase 11 owns the full local setup for backend and frontend. The guards are
+stated as `EnvValidationError` refusals with no database in sight because `prisma/seed.ts` resolves
+the target before calling its first writer, which is the behaviour the cases are really about.
+

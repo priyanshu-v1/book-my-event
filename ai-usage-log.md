@@ -1230,3 +1230,40 @@ conversations live in `prompts/`.
   (`npm run seed` and the refused `npm run seed:production`) as their own check — with the guard's
   tests still with item 10 and the README instructions with item 9.
 
+## 2026-12-13 — Phase 10: the secrets audit, the seeding instructions and the last seed suites (items 8–10)
+
+- **Assistant:** loaded the mandatory context, identified Phase 10's three remaining items, and
+  reviewed what was already in place before proposing anything — the five seed modules, the two
+  existing seed suites, `env.ts`'s three loaders, both `.gitignore`s, the `.env.example` files,
+  `compose.yaml`, `scripts/init-db.sql`, the CI workflow and the README. It put the plan's three open
+  decisions to the developer — whether item 8 needs code, where the instructions live, and where the
+  guard suite lives — and the recommended option was approved in each.
+- **Assistant:** handled item 8 as an audit rather than a change: `git ls-files` shows only the three
+  `.env.example` templates tracked, `git grep` over every tracked file for key, token, private-key and
+  password patterns finds only local dev defaults, a skill placeholder, a test-only fake and the
+  published demo placeholders, CI carries an explicitly throwaway signing secret, and the seed reads
+  every credential from the environment, stores bcrypt hashes only and prints `host:port/db` through
+  `databaseLabelOf`. The finding went into `tasks.md`, the README and the decision log — no scanner,
+  no extra ignore rule.
+- **Assistant:** wrote item 9's `Database seeding` section in the README — what a run creates and what
+  a repeated run does, the local commands, the two-step production command with both guards, and the
+  credentials-never-committed rule. It corrected its own first draft after rereading `prisma/seed.ts`:
+  a missing credential is caught per-writer, so only a refused *target* is checked before the first
+  writer is called, and the paragraph now says exactly that.
+- **Assistant:** wrote item 10's coverage — a new `describe('loadSeedUserEnv')` in
+  `tests/config/env.test.ts`, and the new `tests/database/seed-user.test.ts`,
+  `tests/database/seed-events.test.ts` and `tests/database/seed-target.test.ts` (17 cases over the
+  target, the confirmation and the printed label, needing no database). It read
+  `tests/database/constraints.test.ts` first for the `.toFixed(2)` money idiom rather than inventing
+  one, kept every price assertion exact instead of converting money to a number, left
+  `tests/database/seed-idempotency.test.ts` untouched as instructed, and collapsed the loader suite's
+  two near-identical issue-path helpers into one generic `issuesOf(load, source)` so the new describe
+  would not become a third copy.
+- **Assistant:** ran the verification under one permission — the four touched suites (53 passing, the
+  five new `loadSeedUserEnv` cases included), the full backend suite at 301 passing, typecheck and
+  lint clean, and the Prettier check green after it collapsed one import that fits the 100-column
+  width and dropped a trailing blank line it had left in `env.test.ts`.
+- **Developer:** approved the plan and the three recommended decisions, reviewed the audit finding,
+  the README section and the four suites, and committed the `test:` stage before this documentation
+  update.
+
