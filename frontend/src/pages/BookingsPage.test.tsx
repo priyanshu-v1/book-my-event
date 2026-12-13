@@ -5,6 +5,7 @@ import { http } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { EVENT_LISTS_KEY } from '../hooks/queryKeys';
 import { APP_LOCALE } from '../lib/locale';
 import { formatMoney } from '../lib/money';
 import { storeSession } from '../lib/sessionStorage';
@@ -36,6 +37,7 @@ import { BookingsPage } from './BookingsPage';
  * has, the entry shows the status the API answered with, and the event lists the client was holding
  * are refreshed — because the seats a cancellation returns are shown on a card rather than here,
  * that rule is read from the cache the write refreshed and not from an element this page renders.
+ * The key it is read under is the one `hooks/queryKeys.ts` states for both booking writes.
  *
  * What no case states, deliberately: the wording of the confirmation beyond the action it carries,
  * and the loading and error states — built to `specs/06`'s feedback table, and pinned by no suite,
@@ -56,13 +58,6 @@ const CANCEL_ACTION = 'Cancel booking';
 const EMPTY_TITLE = 'No bookings yet';
 const EMPTY_HINT = 'Events you book will appear here.';
 const BROWSE_EVENTS = 'Browse events';
-
-/**
- * The key the event lists are cached under, which is what a booking write aims at so every list is
- * refreshed at once (`specs/06`, "Query keys" and "Invalidation"). `useEventList` states it today;
- * this suite is the second reader, and the phase's refactor is where it gets one home.
- */
-const EVENT_LISTS_KEY = ['events'];
 
 /** A day, so a fixture's instants sit plainly on either side of the instant a case froze. */
 const DAY_MS = 24 * 60 * 60 * 1000;
